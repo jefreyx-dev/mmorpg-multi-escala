@@ -1,0 +1,612 @@
+extends Node3D
+
+# Combate lateral de demonstração. O personagem e suas fórmulas vêm da ficha salva.
+const CENA_MUNDO := "res://scenes/Main.tscn"
+const Progressao = preload("res://scripts/character_progression.gd")
+const SaveSystem = preload("res://scripts/save_system.gd")
+const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const SistemaHabilidades = preload("res://scripts/skill_system.gd")
+const ID_POCAO_VIDA := "pocao_menor"
+
+const XP_INIMIGO_TREINO := 100
+const DANO_INIMIGO_TREINO := 24
+const LIMIAR_CAMERA_INIMIGO_GRANDE := 2.0
+# Mana recuperada no início de cada turno do jogador.
+const REGEN_MANA_FRACAO := 0.06
+const REGEN_MANA_MINIMO := 2.0
+
+# Ajuste pelo Inspetor na raiz da cena Combat. Em 2.0 ou mais, a câmera
+# enquadra a batalha como uma luta contra um chefe de grande porte.
+@export_range(0.5, 5.0, 0.1) var escala_inimigo := 1.0
+
+var personagem: Dictionary = {}
+var atributos_derivados: Dictionary = {}
+var catalogo_itens: Dictionary = {}
+var dados_habilidades: Dictionary = {}
+var habilidades_combate: Array = []
+var mana_jogador := 0.0
+var mana_maxima_jogador := 1.0
+var recargas: Dictionary = {}
+var bonus_proximo_ataque := 0.0
+var inimigo_atordoado := false
+var vida_jogador := 1
+var vida_maxima_jogador := 1
+var vida_inimigo := 100
+var vida_maxima_inimigo := 100
+var dano_inimigo := DANO_INIMIGO_TREINO
+var recompensa_xp := XP_INIMIGO_TREINO
+var nome_inimigo := "Guardião de treino"
+var id_encontro := ""
+var cena_retorno := CENA_MUNDO
+var defendendo := false
+var turno_ocupado := false
+var combate_encerrado := false
+
+var modelo_jogador: Node3D
+var modelo_inimigo: Node3D
+var barra_vida_jogador: ProgressBar
+var barra_vida_inimigo: ProgressBar
+var barra_mana: ProgressBar
+var rotulo_vida_jogador: Label
+var rotulo_vida_inimigo: Label
+var rotulo_mana: Label
+var rotulo_estado: Label
+var botao_atacar: Button
+var botao_defender: Button
+var botao_pocao: Button
+var botoes_habilidades: Array[Button] = []
+
+
+func _ready() -> void:
+	personagem = _carregar_personagem()
+	if personagem.is_empty():
+		push_error("Não há personagem salvo. Crie um personagem antes de iniciar o combate.")
+		get_tree().change_scene_to_file(CENA_MUNDO)
+		return
+	_aplicar_configuracao_encontro()
+	catalogo_itens = SistemaInventario.carregar_catalogo()
+
+	atributos_derivados = Progressao.calcular_derivados(personagem)
+	vida_maxima_jogador = maxi(1, roundi(float(atributos_derivados["vida_maxima"])))
+	vida_jogador = vida_maxima_jogador
+	mana_maxima_jogador = maxf(1.0, float(atributos_derivados["mana_maxima"]))
+	mana_jogador = mana_maxima_jogador
+	dados_habilidades = SistemaHabilidades.carregar_dados()
+	habilidades_combate = SistemaHabilidades.habilidades_de_combate(personagem, dados_habilidades)
+	for entrada in habilidades_combate:
+		recargas[str(entrada["habilidade"].get("id", ""))] = 0
+	_criar_cenario()
+	_criar_interface()
+	_atualizar_barras()
+	rotulo_estado.text = "Seu turno. Escolha uma ação."
+
+
+# A masmorra define o inimigo e a cena de retorno por metadados da árvore.
+func _aplicar_configuracao_encontro() -> void:
+	var arvore := get_tree()
+	if not arvore.has_meta("config_encontro"):
+		return
+	var encontro: Variant = arvore.get_meta("config_encontro")
+	arvore.remove_meta("config_encontro")
+	if not encontro is Dictionary:
+		return
+	nome_inimigo = str(encontro.get("nome", nome_inimigo))
+	vida_maxima_inimigo = maxi(1, int(encontro.get("vida", vida_maxima_inimigo)))
+	vida_inimigo = vida_maxima_inimigo
+	dano_inimigo = maxi(1, int(encontro.get("dano", dano_inimigo)))
+	recompensa_xp = maxi(0, int(encontro.get("recompensa_xp", recompensa_xp)))
+	escala_inimigo = clampf(float(encontro.get("escala", escala_inimigo)), 0.5, 5.0)
+	id_encontro = str(encontro.get("id", ""))
+	cena_retorno = str(encontro.get("cena_retorno", CENA_MUNDO))
+
+
+# Arena lateral simples feita com formas 3D e materiais de cor chapada.
+func _criar_cenario() -> void:
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_COLOR
+	ambiente.background_color = Color("a9c4d4")
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = Color.WHITE
+	ambiente.ambient_light_energy = 0.65
+	var mundo := WorldEnvironment.new()
+	mundo.environment = ambiente
+	add_child(mundo)
+
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
+	luz.shadow_enabled = true
+	add_child(luz)
+
+	var camera := Camera3D.new()
+	add_child(camera)
+
+	var chao := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(24.0, 18.0)
+	chao.mesh = plano
+	chao.material_override = _material(Color("687d52"))
+	chao.position.y = -0.05
+	add_child(chao)
+
+	modelo_jogador = _criar_figura(Color("3b6fd4"), Color("f2c14e"))
+	modelo_jogador.position = Vector3(-3.2, 0.0, 0.0)
+	add_child(modelo_jogador)
+	modelo_inimigo = _criar_figura(Color("9e3f3f"), Color("d9b58c"))
+	modelo_inimigo.position = Vector3(3.2, 0.0, 0.0)
+	modelo_inimigo.scale = Vector3.ONE * escala_inimigo
+	add_child(modelo_inimigo)
+	_configurar_camera(camera)
+
+
+# A câmera elevada serve para grupos comuns; inimigos grandes usam plano
+# próximo, baixo e por cima do ombro do personagem, mirando o alvo.
+func _configurar_camera(camera: Camera3D) -> void:
+	if escala_inimigo >= LIMIAR_CAMERA_INIMIGO_GRANDE:
+		camera.position = Vector3(-7.0, 2.3, 6.5)
+		camera.fov = 52.0
+		camera.look_at(Vector3(2.5, 1.2 * escala_inimigo, 0.0), Vector3.UP)
+	else:
+		camera.position = Vector3(-5.0, 9.5, 13.5)
+		camera.fov = 50.0
+		camera.look_at(Vector3(0.0, 0.8, 0.0), Vector3.UP)
+	camera.current = true
+
+
+func _criar_figura(cor_corpo: Color, cor_cabeca: Color) -> Node3D:
+	var figura := Node3D.new()
+	var corpo := MeshInstance3D.new()
+	var capsula := CapsuleMesh.new()
+	capsula.radius = 0.42
+	capsula.height = 1.65
+	capsula.radial_segments = 8
+	corpo.mesh = capsula
+	corpo.material_override = _material(cor_corpo)
+	corpo.position.y = 1.05
+	figura.add_child(corpo)
+
+	var cabeca := MeshInstance3D.new()
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.34
+	esfera.height = 0.68
+	esfera.radial_segments = 8
+	esfera.rings = 4
+	cabeca.mesh = esfera
+	cabeca.material_override = _material(cor_cabeca)
+	cabeca.position.y = 2.08
+	figura.add_child(cabeca)
+	return figura
+
+
+func _criar_interface() -> void:
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	var raiz := Control.new()
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(raiz)
+
+	var coluna := VBoxContainer.new()
+	coluna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	coluna.offset_left = 22.0
+	coluna.offset_top = 16.0
+	coluna.offset_right = -22.0
+	coluna.offset_bottom = -18.0
+	coluna.add_theme_constant_override("separation", 10)
+	raiz.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Combate de treino"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 28)
+	coluna.add_child(titulo)
+
+	var nomes := HBoxContainer.new()
+	var nome_jogador := Label.new()
+	nome_jogador.text = "%s — %s" % [personagem.get("nome", "Herói"), personagem.get("raca", "Raça")]
+	nome_jogador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nomes.add_child(nome_jogador)
+	var nome_inimigo := Label.new()
+	nome_inimigo.text = self.nome_inimigo
+	nome_inimigo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	nome_inimigo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nomes.add_child(nome_inimigo)
+	coluna.add_child(nomes)
+
+	var barras := HBoxContainer.new()
+	barra_vida_jogador = _criar_barra(vida_maxima_jogador)
+	barra_vida_jogador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra_vida_inimigo = _criar_barra(vida_maxima_inimigo)
+	barra_vida_inimigo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barras.add_child(barra_vida_jogador)
+	barras.add_child(barra_vida_inimigo)
+	coluna.add_child(barras)
+	_colorir_barra(barra_vida_jogador, Color("43c463"))
+	_colorir_barra(barra_vida_inimigo, Color("c04343"))
+
+	var numeros_vida := HBoxContainer.new()
+	rotulo_vida_jogador = Label.new()
+	rotulo_vida_jogador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	numeros_vida.add_child(rotulo_vida_jogador)
+	rotulo_vida_inimigo = Label.new()
+	rotulo_vida_inimigo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_vida_inimigo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	numeros_vida.add_child(rotulo_vida_inimigo)
+	coluna.add_child(numeros_vida)
+
+	barra_mana = _criar_barra(int(mana_maxima_jogador))
+	barra_mana.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(barra_mana)
+	_colorir_barra(barra_mana, Color("3f7fe0"))
+	rotulo_mana = Label.new()
+	coluna.add_child(rotulo_mana)
+
+	var espaco := Control.new()
+	espaco.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(espaco)
+
+	var painel_acoes := PanelContainer.new()
+	coluna.add_child(painel_acoes)
+	var caixa_acoes := VBoxContainer.new()
+	caixa_acoes.add_theme_constant_override("separation", 8)
+	painel_acoes.add_child(caixa_acoes)
+
+	rotulo_estado = Label.new()
+	rotulo_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caixa_acoes.add_child(rotulo_estado)
+
+	var botoes := HBoxContainer.new()
+	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
+	caixa_acoes.add_child(botoes)
+	botao_atacar = Button.new()
+	botao_atacar.text = "Atacar"
+	botao_atacar.custom_minimum_size = Vector2(150.0, 42.0)
+	botao_atacar.pressed.connect(_ao_atacar)
+	botoes.add_child(botao_atacar)
+	botao_defender = Button.new()
+	botao_defender.text = "Defender"
+	botao_defender.custom_minimum_size = Vector2(150.0, 42.0)
+	botao_defender.pressed.connect(_ao_defender)
+	botoes.add_child(botao_defender)
+	botao_pocao = Button.new()
+	botao_pocao.custom_minimum_size = Vector2(190.0, 42.0)
+	botao_pocao.pressed.connect(_ao_usar_pocao)
+	botoes.add_child(botao_pocao)
+	var sair := Button.new()
+	sair.text = "Voltar ao mundo"
+	sair.custom_minimum_size = Vector2(170.0, 42.0)
+	sair.pressed.connect(_voltar_ao_mundo)
+	botoes.add_child(sair)
+
+	var dica := Label.new()
+	dica.text = "A poção recupera 40 de vida e consome o turno. Defesa reduz o próximo golpe pela metade."
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa_acoes.add_child(dica)
+
+	var titulo_habilidades := Label.new()
+	titulo_habilidades.text = "Habilidades de combate (gastam mana e têm recarga)"
+	titulo_habilidades.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caixa_acoes.add_child(titulo_habilidades)
+
+	var rolagem_habilidades := ScrollContainer.new()
+	rolagem_habilidades.custom_minimum_size = Vector2(0.0, 120.0)
+	rolagem_habilidades.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem_habilidades.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caixa_acoes.add_child(rolagem_habilidades)
+	var lista_habilidades := VBoxContainer.new()
+	lista_habilidades.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_habilidades.add_theme_constant_override("separation", 6)
+	rolagem_habilidades.add_child(lista_habilidades)
+	botoes_habilidades.clear()
+	for i in habilidades_combate.size():
+		var botao := Button.new()
+		botao.custom_minimum_size.y = 34.0
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao.pressed.connect(_ao_usar_habilidade.bind(i))
+		lista_habilidades.add_child(botao)
+		botoes_habilidades.append(botao)
+	if habilidades_combate.is_empty():
+		var vazio := Label.new()
+		vazio.text = "Nenhuma habilidade de combate desbloqueada neste nível."
+		lista_habilidades.add_child(vazio)
+
+
+func _criar_barra(valor_maximo: int) -> ProgressBar:
+	var barra := ProgressBar.new()
+	barra.min_value = 0.0
+	barra.max_value = float(valor_maximo)
+	barra.show_percentage = false
+	barra.custom_minimum_size.y = 22.0
+	return barra
+
+
+func _colorir_barra(barra: ProgressBar, cor: Color) -> void:
+	var fundo := StyleBoxFlat.new()
+	fundo.bg_color = Color(0.0, 0.0, 0.0, 0.35)
+	var preenchimento := StyleBoxFlat.new()
+	preenchimento.bg_color = cor
+	barra.add_theme_stylebox_override("background", fundo)
+	barra.add_theme_stylebox_override("fill", preenchimento)
+
+
+func _ao_atacar():
+	if turno_ocupado or combate_encerrado:
+		return
+	turno_ocupado = true
+	_botao_ativar_acoes(false)
+	var dano := maxi(1, roundi(float(atributos_derivados["dano_corpo_a_corpo"])))
+	if bonus_proximo_ataque > 0.0:
+		dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
+		bonus_proximo_ataque = 0.0
+	vida_inimigo = maxi(0, vida_inimigo - dano)
+	rotulo_estado.text = "%s ataca e causa %d de dano." % [personagem.get("nome", "Você"), dano]
+	_atualizar_barras()
+	await _animar_golpe(modelo_jogador, -2.25)
+	if vida_inimigo <= 0:
+		_finalizar_combate(true)
+		return
+	await get_tree().create_timer(0.45).timeout
+	await _turno_inimigo()
+
+
+func _ao_defender():
+	if turno_ocupado or combate_encerrado:
+		return
+	turno_ocupado = true
+	_botao_ativar_acoes(false)
+	defendendo = true
+	rotulo_estado.text = "%s se prepara para bloquear o próximo golpe." % personagem.get("nome", "Você")
+	await get_tree().create_timer(0.35).timeout
+	await _turno_inimigo()
+
+
+func _ao_usar_pocao():
+	if turno_ocupado or combate_encerrado:
+		return
+	if vida_jogador >= vida_maxima_jogador:
+		rotulo_estado.text = "Sua vida já está cheia; guarde a poção."
+		return
+	var item := SistemaInventario.buscar_item(catalogo_itens, ID_POCAO_VIDA)
+	var quantidade := int(personagem.get("inventario", {}).get(ID_POCAO_VIDA, 0))
+	var cura := int(item.get("cura_vida", 0))
+	if item.is_empty() or cura <= 0 or quantidade <= 0:
+		rotulo_estado.text = "Você não tem uma Poção de Vida Menor."
+		_atualizar_barras()
+		return
+	if not SistemaInventario.remover_item(personagem, ID_POCAO_VIDA, 1):
+		return
+	turno_ocupado = true
+	_botao_ativar_acoes(false)
+	var vida_anterior := vida_jogador
+	vida_jogador = mini(vida_maxima_jogador, vida_jogador + cura)
+	var recuperada := vida_jogador - vida_anterior
+	rotulo_estado.text = "Poção usada: recuperou %d de vida. A poção foi consumida." % recuperada
+	_atualizar_barras()
+	_salvar_personagem()
+	await get_tree().create_timer(0.35).timeout
+	await _turno_inimigo()
+
+
+func _turno_inimigo():
+	if combate_encerrado:
+		return
+	# Habilidades de controle impedem o inimigo de agir neste turno.
+	if inimigo_atordoado:
+		inimigo_atordoado = false
+		rotulo_estado.text = "%s está impedido e perde o turno." % nome_inimigo
+		_atualizar_barras()
+		await get_tree().create_timer(0.5).timeout
+		_iniciar_turno_jogador()
+		return
+	await _animar_golpe(modelo_inimigo, 2.25)
+	var dano := maxi(1, dano_inimigo - roundi(float(atributos_derivados["defesa"])))
+	if defendendo:
+		dano = maxi(1, ceili(float(dano) * 0.5))
+		defendendo = false
+	vida_jogador = maxi(0, vida_jogador - dano)
+	rotulo_estado.text = "%s ataca e causa %d de dano." % [nome_inimigo, dano]
+	_atualizar_barras()
+	if vida_jogador <= 0:
+		_finalizar_combate(false)
+		return
+	_iniciar_turno_jogador()
+
+
+# Começo do turno do jogador: mana volta um pouco e recargas diminuem.
+func _iniciar_turno_jogador() -> void:
+	if combate_encerrado:
+		return
+	var regeneracao := maxf(REGEN_MANA_MINIMO, mana_maxima_jogador * REGEN_MANA_FRACAO)
+	mana_jogador = minf(mana_maxima_jogador, mana_jogador + regeneracao)
+	for id in recargas.keys():
+		recargas[id] = maxi(0, int(recargas[id]) - 1)
+	turno_ocupado = false
+	_botao_ativar_acoes(true)
+	_atualizar_barras()
+
+
+func _animar_golpe(modelo: Node3D, posicao_avanco: float):
+	var posicao_inicial := modelo.position.x
+	var animacao := create_tween()
+	animacao.tween_property(modelo, "position:x", posicao_avanco, 0.12)
+	animacao.tween_property(modelo, "position:x", posicao_inicial, 0.16)
+	await animacao.finished
+
+
+func _finalizar_combate(vitoria: bool) -> void:
+	combate_encerrado = true
+	turno_ocupado = false
+	_botao_ativar_acoes(false)
+	if vitoria:
+		var niveis_ganhos: int = Progressao.conceder_xp(personagem, recompensa_xp)
+		if not id_encontro.is_empty():
+			var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
+			progresso[id_encontro] = true
+			personagem["progresso_masmorra"] = progresso
+		_salvar_personagem()
+		rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
+		if niveis_ganhos > 0:
+			rotulo_estado.text += " Subiu para o nível %d e ganhou %d pontos de atributo." % [
+				personagem["nivel"], niveis_ganhos * Progressao.PONTOS_POR_NIVEL
+			]
+	else:
+		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
+
+
+func _botao_ativar_acoes(ativar: bool) -> void:
+	if botao_atacar != null:
+		botao_atacar.disabled = not ativar
+	if botao_defender != null:
+		botao_defender.disabled = not ativar
+	_atualizar_botao_pocao()
+	_atualizar_botoes_habilidades()
+
+
+func _atualizar_barras() -> void:
+	if barra_vida_jogador == null:
+		return
+	barra_vida_jogador.value = vida_jogador
+	barra_vida_inimigo.value = vida_inimigo
+	rotulo_vida_jogador.text = "Vida: %d / %d" % [vida_jogador, vida_maxima_jogador]
+	rotulo_vida_inimigo.text = "Vida: %d / %d" % [vida_inimigo, vida_maxima_inimigo]
+	if barra_mana != null:
+		barra_mana.max_value = mana_maxima_jogador
+		barra_mana.value = mana_jogador
+		rotulo_mana.text = "Mana: %.0f / %.0f" % [mana_jogador, mana_maxima_jogador]
+	_atualizar_botao_pocao()
+	_atualizar_botoes_habilidades()
+
+
+func _atualizar_botoes_habilidades() -> void:
+	for i in botoes_habilidades.size():
+		var botao := botoes_habilidades[i]
+		var entrada: Dictionary = habilidades_combate[i]
+		var habilidade: Dictionary = entrada["habilidade"]
+		var id := str(habilidade.get("id", ""))
+		var custo := SistemaHabilidades.custo_mana(habilidade)
+		var espera := int(recargas.get(id, 0))
+		var rank := int(personagem.get("ranks_habilidade", {}).get(id, 0))
+		var sufixo := ""
+		if espera > 0:
+			sufixo = " — recarga: %d" % espera
+		elif mana_jogador < float(custo):
+			sufixo = " — sem mana"
+		botao.text = "%s  (R%d)  — %d mana%s" % [
+			str(habilidade.get("nome", "Habilidade")), rank, custo, sufixo
+		]
+		botao.disabled = (
+			turno_ocupado or combate_encerrado
+			or espera > 0 or mana_jogador < float(custo)
+		)
+
+
+# Executa a habilidade escolhida: cobra mana, aplica o efeito e passa o turno.
+func _ao_usar_habilidade(indice: int) -> void:
+	if turno_ocupado or combate_encerrado:
+		return
+	if indice < 0 or indice >= habilidades_combate.size():
+		return
+	var entrada: Dictionary = habilidades_combate[indice]
+	var habilidade: Dictionary = entrada["habilidade"]
+	var tipo := str(entrada["tipo"])
+	var classe: Dictionary = entrada["classe"]
+	var id := str(habilidade.get("id", ""))
+	var custo := SistemaHabilidades.custo_mana(habilidade)
+	if int(recargas.get(id, 0)) > 0 or mana_jogador < float(custo):
+		return
+
+	turno_ocupado = true
+	_botao_ativar_acoes(false)
+	mana_jogador -= float(custo)
+	recargas[id] = SistemaHabilidades.recarga(habilidade)
+	var multiplicador := SistemaHabilidades.multiplicador_rank(personagem, habilidade, tipo, classe)
+	var efeito := str(habilidade.get("efeito", "dano"))
+	var poder := SistemaHabilidades.poder(habilidade)
+	var nome := str(habilidade.get("nome", "Habilidade"))
+
+	match efeito:
+		"dano":
+			var dano := maxi(1, roundi(_dano_base_habilidade(habilidade) * poder * multiplicador))
+			if bonus_proximo_ataque > 0.0:
+				dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
+				bonus_proximo_ataque = 0.0
+			vida_inimigo = maxi(0, vida_inimigo - dano)
+			rotulo_estado.text = "%s usa %s e causa %d de dano." % [personagem.get("nome", "Você"), nome, dano]
+			await _animar_golpe(modelo_jogador, -2.25)
+		"cura":
+			var cura := maxi(1, roundi(float(atributos_derivados["cura"]) * poder * multiplicador))
+			var antes := vida_jogador
+			vida_jogador = mini(vida_maxima_jogador, vida_jogador + cura)
+			rotulo_estado.text = "%s usa %s e recupera %d de vida." % [
+				personagem.get("nome", "Você"), nome, vida_jogador - antes
+			]
+		"mana":
+			var recuperado := maxi(1.0, mana_maxima_jogador * poder * multiplicador)
+			var antes := mana_jogador
+			mana_jogador = minf(mana_maxima_jogador, mana_jogador + recuperado)
+			rotulo_estado.text = "%s usa %s e recupera %.0f de mana." % [
+				personagem.get("nome", "Você"), nome, mana_jogador - antes
+			]
+		"defesa":
+			defendendo = true
+			rotulo_estado.text = "%s usa %s e prepara uma defesa." % [personagem.get("nome", "Você"), nome]
+		"ataque":
+			bonus_proximo_ataque = maxf(bonus_proximo_ataque, poder * multiplicador)
+			rotulo_estado.text = "%s usa %s: próximo ataque +%d%%." % [
+				personagem.get("nome", "Você"), nome, roundi(bonus_proximo_ataque * 100.0)
+			]
+		"atordoar":
+			inimigo_atordoado = true
+			rotulo_estado.text = "%s usa %s: %s fica impedido de agir." % [
+				personagem.get("nome", "Você"), nome, nome_inimigo
+			]
+		_:
+			rotulo_estado.text = "Essa habilidade não funciona em combate."
+
+	_atualizar_barras()
+	_salvar_personagem()
+	if vida_inimigo <= 0:
+		_finalizar_combate(true)
+		return
+	await get_tree().create_timer(0.45).timeout
+	await _turno_inimigo()
+
+
+# Dano base da habilidade conforme o atributo de escala dela.
+func _dano_base_habilidade(habilidade: Dictionary) -> float:
+	match str(habilidade.get("escala", "forca")):
+		"destreza":
+			return float(atributos_derivados["dano_distancia"])
+		"inteligencia", "sabedoria", "carisma":
+			return float(atributos_derivados["dano_magico"])
+		_:
+			return float(atributos_derivados["dano_corpo_a_corpo"])
+
+
+func _atualizar_botao_pocao() -> void:
+	if botao_pocao == null:
+		return
+	var quantidade := int(personagem.get("inventario", {}).get(ID_POCAO_VIDA, 0))
+	botao_pocao.text = "Poção de Vida (×%d)" % quantidade
+	botao_pocao.disabled = (
+		turno_ocupado or combate_encerrado or quantidade <= 0 or vida_jogador >= vida_maxima_jogador
+	)
+
+
+func _voltar_ao_mundo() -> void:
+	get_tree().change_scene_to_file(cena_retorno)
+
+
+func _carregar_personagem() -> Dictionary:
+	return SaveSystem.carregar()
+
+
+func _salvar_personagem() -> void:
+	SaveSystem.salvar(personagem)
+
+
+func _material(cor: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = cor
+	material.roughness = 1.0
+	material.metallic_specular = 0.0
+	return material

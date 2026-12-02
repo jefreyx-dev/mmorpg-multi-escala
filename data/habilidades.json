@@ -1,0 +1,2041 @@
+{
+  "racas": {
+    "humanos": {
+      "inata": {
+        "nome": "Adaptação Humana",
+        "descricao": "Ganha 10% de experiência e 1 ponto de atributo extra a cada 10 níveis.",
+        "atributos": [
+          "carisma",
+          "inteligencia"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "hum_golpe_treinado",
+          "nome": "Golpe Treinado",
+          "atributos": [
+            "forca",
+            "destreza"
+          ],
+          "descricao": "Ataque preciso com a arma equipada.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "hum_lideranca",
+          "nome": "Liderança",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Aumenta os atributos dos aliados próximos.",
+          "nivel_desbloqueio": 5,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "hum_comercio",
+          "nome": "Comércio",
+          "atributos": [
+            "carisma",
+            "inteligencia"
+          ],
+          "descricao": "Melhora preços e espaço para negociar.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "hum_resistencia_obstinada",
+          "nome": "Resistência Obstinada",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Reduz o dano recebido por alguns segundos.",
+          "nivel_desbloqueio": 15,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "hum_estudo_rapido",
+          "nome": "Estudo Rápido",
+          "atributos": [
+            "inteligencia",
+            "sabedoria"
+          ],
+          "descricao": "Reduz o custo de reaprender habilidades.",
+          "nivel_desbloqueio": 20,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "orcs": {
+      "inata": {
+        "nome": "Fúria Orc",
+        "descricao": "Com pouca vida, aumenta o dano; escala com Força e Vitalidade.",
+        "atributos": [
+          "forca",
+          "vitalidade"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "orc_golpe_esmagador",
+          "nome": "Golpe Esmagador",
+          "atributos": [
+            "forca"
+          ],
+          "descricao": "Ataque pesado que derruba o alvo.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "orc_grito_guerra",
+          "nome": "Grito de Guerra",
+          "atributos": [
+            "forca",
+            "carisma"
+          ],
+          "descricao": "Amedronta inimigos e anima aliados.",
+          "nivel_desbloqueio": 5,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "orc_pele_pedra",
+          "nome": "Pele de Pedra",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Reduz dano físico por tempo limitado.",
+          "nivel_desbloqueio": 10,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.45,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "orc_investida",
+          "nome": "Investida",
+          "atributos": [
+            "forca",
+            "destreza"
+          ],
+          "descricao": "Avança contra o inimigo causando dano.",
+          "nivel_desbloqueio": 15,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 23,
+          "recarga": 3,
+          "poder": 1.6,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "orc_banquete_guerra",
+          "nome": "Banquete de Guerra",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Consome carne para recuperar vida rapidamente.",
+          "nivel_desbloqueio": 20,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 1.4,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "elfos": {
+      "inata": {
+        "nome": "Visão Élfica",
+        "descricao": "Enxerga longe e no escuro; aumenta a precisão, escala com Destreza.",
+        "atributos": [
+          "destreza"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "elf_tiro_certeiro",
+          "nome": "Tiro Certeiro",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Disparo longo com alta chance de crítico.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "elf_passo_silvestre",
+          "nome": "Passo Silvestre",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Move-se sem fazer barulho pelas florestas.",
+          "nivel_desbloqueio": 5,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "destreza",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "elf_seducao_elfica",
+          "nome": "Sedução Élfica",
+          "atributos": [
+            "carisma",
+            "inteligencia"
+          ],
+          "descricao": "Encanta alvos humanoides por pouco tempo.",
+          "nivel_desbloqueio": 10,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.35,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "elf_flecha_arcana",
+          "nome": "Flecha Arcana",
+          "atributos": [
+            "inteligencia",
+            "destreza"
+          ],
+          "descricao": "Dispara uma flecha com dano mágico.",
+          "nivel_desbloqueio": 15,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 23,
+          "recarga": 3,
+          "poder": 1.6,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "elf_sintonia_natural",
+          "nome": "Sintonia Natural",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Recupera mana em locais naturais.",
+          "nivel_desbloqueio": 20,
+          "tipo": "cura",
+          "efeito": "mana",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 1.4,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "druidas": {
+      "inata": {
+        "nome": "Comunhão Natural",
+        "descricao": "Entende animais e é ignorado por feras neutras; escala com Sabedoria.",
+        "atributos": [
+          "sabedoria"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "dru_forma_selvagem",
+          "nome": "Forma Selvagem",
+          "atributos": [
+            "sabedoria",
+            "vitalidade"
+          ],
+          "descricao": "Transforma-se em animal e ganha força e vida.",
+          "nivel_desbloqueio": 1,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.25,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "dru_raizes",
+          "nome": "Raízes Prisioneiras",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Prende inimigos no lugar.",
+          "nivel_desbloqueio": 5,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "dru_cura_terra",
+          "nome": "Cura da Terra",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Cura aliados ao longo do tempo.",
+          "nivel_desbloqueio": 10,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 1.1,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "dru_invocar_fera",
+          "nome": "Invocar Fera",
+          "atributos": [
+            "sabedoria",
+            "inteligencia"
+          ],
+          "descricao": "Chama um animal para lutar ao seu lado.",
+          "nivel_desbloqueio": 15,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.4,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "dru_colheita",
+          "nome": "Colheita Abundante",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Aumenta coleta de ervas e produção da fazenda.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.45,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "magos": {
+      "inata": {
+        "nome": "Canalizar Mana",
+        "descricao": "Aumenta reserva e recuperação de mana; escala com Inteligência.",
+        "atributos": [
+          "inteligencia"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "mag_projetil_arcano",
+          "nome": "Projétil Arcano",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Dano mágico à distância com custo baixo.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "mag_escudo_arcano",
+          "nome": "Escudo Arcano",
+          "atributos": [
+            "inteligencia",
+            "sabedoria"
+          ],
+          "descricao": "Cria uma barreira que absorve dano.",
+          "nivel_desbloqueio": 5,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "mag_bola_fogo",
+          "nome": "Bola de Fogo",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Causa dano em área.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "mag_teleporte_curto",
+          "nome": "Teleporte Curto",
+          "atributos": [
+            "inteligencia",
+            "destreza"
+          ],
+          "descricao": "Salta uma curta distância.",
+          "nivel_desbloqueio": 15,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "mag_estudo_tomos",
+          "nome": "Estudo dos Tomos",
+          "atributos": [
+            "sabedoria",
+            "inteligencia"
+          ],
+          "descricao": "Identifica itens e acelera o aprendizado de feitiços.",
+          "nivel_desbloqueio": 20,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.0,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "anoes": {
+      "inata": {
+        "nome": "Mineração Anã",
+        "descricao": "Extrai minérios e gemas exclusivos; escala com Força e Vitalidade.",
+        "atributos": [
+          "forca",
+          "vitalidade"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "ano_martelada",
+          "nome": "Martelada",
+          "atributos": [
+            "forca"
+          ],
+          "descricao": "Golpe pesado com martelo ou machado.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "ano_pele_ferro",
+          "nome": "Pele de Ferro",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Aumenta a defesa usando armadura pesada.",
+          "nivel_desbloqueio": 5,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.4,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "ano_forja",
+          "nome": "Forja Anã",
+          "atributos": [
+            "inteligencia",
+            "forca"
+          ],
+          "descricao": "Cria e melhora armas e armaduras.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "ano_resistencia_bebida",
+          "nome": "Resistência à Bebida",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Resiste a venenos fracos e ganha bônus em banquetes.",
+          "nivel_desbloqueio": 15,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "vitalidade",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "ano_muralha",
+          "nome": "Muralha",
+          "atributos": [
+            "vitalidade",
+            "forca"
+          ],
+          "descricao": "Protege aliados atrás de você e atrai ataques.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.55,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "sereias": {
+      "inata": {
+        "nome": "Filha do Mar",
+        "descricao": "Respira e se move melhor na água; recupera vida perto dela, escala com Sabedoria.",
+        "atributos": [
+          "sabedoria"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "ser_canto_sedutor",
+          "nome": "Canto Sedutor",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Faz inimigos pararem de atacar por alguns segundos.",
+          "nivel_desbloqueio": 1,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.25,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "ser_onda_curativa",
+          "nome": "Onda Curativa",
+          "atributos": [
+            "sabedoria",
+            "carisma"
+          ],
+          "descricao": "Cura aliados com água.",
+          "nivel_desbloqueio": 5,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 15,
+          "recarga": 1,
+          "poder": 1.2,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "ser_jato_mare",
+          "nome": "Jato de Maré",
+          "atributos": [
+            "sabedoria",
+            "inteligencia"
+          ],
+          "descricao": "Causa dano em área com água.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "ser_seducao_marinha",
+          "nome": "Sedução Marinha",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Convence NPCs a dar descontos ou informações.",
+          "nivel_desbloqueio": 15,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "ser_escamas_brilhantes",
+          "nome": "Escamas Brilhantes",
+          "atributos": [
+            "carisma",
+            "destreza"
+          ],
+          "descricao": "Ilude inimigos e aumenta a esquiva.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.55,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "fadas": {
+      "inata": {
+        "nome": "Voo",
+        "descricao": "Voa por curtas distâncias e ignora armadilhas de chão; escala com Destreza.",
+        "atributos": [
+          "destreza"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "fad_po_fada",
+          "nome": "Pó de Fada",
+          "atributos": [
+            "carisma",
+            "inteligencia"
+          ],
+          "descricao": "Cega ou adormece inimigos.",
+          "nivel_desbloqueio": 1,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.25,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "fad_encanto",
+          "nome": "Encanto",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Deixa alvos simpáticos a você por um tempo.",
+          "nivel_desbloqueio": 5,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "fad_luz_curativa",
+          "nome": "Luz Curativa",
+          "atributos": [
+            "sabedoria",
+            "carisma"
+          ],
+          "descricao": "Cura leve e rápida.",
+          "nivel_desbloqueio": 10,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 1.1,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "fad_ilusao",
+          "nome": "Ilusão",
+          "atributos": [
+            "inteligencia",
+            "carisma"
+          ],
+          "descricao": "Cria um clone falso para distrair inimigos.",
+          "nivel_desbloqueio": 15,
+          "tipo": "buff",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "fad_esquiva_eterea",
+          "nome": "Esquiva Etérea",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Evita o próximo ataque recebido.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 24,
+          "recarga": 4,
+          "poder": 0.55,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    "povo_lagarto": {
+      "inata": {
+        "nome": "Regeneração de Escamas",
+        "descricao": "Recupera vida lentamente o tempo todo; escala com Vitalidade.",
+        "atributos": [
+          "vitalidade"
+        ]
+      },
+      "habilidades": [
+        {
+          "id": "lag_mordida_venenosa",
+          "nome": "Mordida Venenosa",
+          "atributos": [
+            "destreza",
+            "forca"
+          ],
+          "descricao": "Ataque que causa dano ao longo do tempo.",
+          "nivel_desbloqueio": 1,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "lag_camuflagem",
+          "nome": "Camuflagem",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Fica quase invisível enquanto parado.",
+          "nivel_desbloqueio": 5,
+          "tipo": "buff",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "lag_chicote_cauda",
+          "nome": "Chicote de Cauda",
+          "atributos": [
+            "forca",
+            "destreza"
+          ],
+          "descricao": "Ataque em arco que derruba inimigos.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "lag_sangue_frio",
+          "nome": "Sangue Frio",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Resiste a venenos e climas extremos.",
+          "nivel_desbloqueio": 15,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "lag_emboscada",
+          "nome": "Emboscada",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "O primeiro ataque causa muito mais dano.",
+          "nivel_desbloqueio": 20,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 27,
+          "recarga": 4,
+          "poder": 1.8,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        }
+      ]
+    }
+  },
+  "classes": [
+    {
+      "id": "guerreiro",
+      "nome": "Guerreiro",
+      "tipo": "específica",
+      "atributos_principais": [
+        "forca",
+        "vitalidade"
+      ],
+      "habilidades": [
+        {
+          "id": "guer_golpe_poderoso",
+          "nome": "Golpe Poderoso",
+          "atributos": [
+            "forca"
+          ],
+          "descricao": "Ataque único de alto dano.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "guer_corte_giratorio",
+          "nome": "Corte Giratório",
+          "atributos": [
+            "forca"
+          ],
+          "descricao": "Causa dano em área ao redor.",
+          "nivel_desbloqueio": 20,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 15,
+          "recarga": 1,
+          "poder": 1.2,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "guer_postura_combate",
+          "nome": "Postura de Combate",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Aumenta a defesa por um tempo.",
+          "nivel_desbloqueio": 30,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.45,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "guer_segundo_folego",
+          "nome": "Segundo Fôlego",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Recupera parte da vida.",
+          "nivel_desbloqueio": 40,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 1.25,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "guardiao",
+      "nome": "Guardião",
+      "tipo": "específica",
+      "atributos_principais": [
+        "vitalidade",
+        "sabedoria"
+      ],
+      "habilidades": [
+        {
+          "id": "guar_provocar",
+          "nome": "Provocar",
+          "atributos": [
+            "vitalidade",
+            "sabedoria"
+          ],
+          "descricao": "Atrai os ataques dos inimigos.",
+          "nivel_desbloqueio": 10,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.25,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "guar_escudo_protetor",
+          "nome": "Escudo Protetor",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Reduz o dano recebido.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.4,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "guar_barreira_sagrada",
+          "nome": "Barreira Sagrada",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Protege um aliado do próximo golpe.",
+          "nivel_desbloqueio": 30,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.45,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "guar_postura_inabalavel",
+          "nome": "Postura Inabalável",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Impede ser derrubado ou empurrado.",
+          "nivel_desbloqueio": 40,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "vitalidade",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "ladino",
+      "nome": "Ladino",
+      "tipo": "específica",
+      "atributos_principais": [
+        "destreza",
+        "carisma"
+      ],
+      "habilidades": [
+        {
+          "id": "lad_golpe_furtivo",
+          "nome": "Golpe Furtivo",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Causa alto dano ao atacar furtivamente.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "lad_furtividade",
+          "nome": "Furtividade",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Fica invisível fora de combate.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "destreza",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "lad_veneno_laminas",
+          "nome": "Veneno nas Lâminas",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Causa dano ao longo do tempo.",
+          "nivel_desbloqueio": 30,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "lad_roubar",
+          "nome": "Roubar",
+          "atributos": [
+            "carisma",
+            "destreza"
+          ],
+          "descricao": "Tenta pegar moedas ou itens de inimigos e NPCs.",
+          "nivel_desbloqueio": 40,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "cacador",
+      "nome": "Caçador",
+      "tipo": "específica",
+      "atributos_principais": [
+        "destreza",
+        "sabedoria"
+      ],
+      "habilidades": [
+        {
+          "id": "cac_flecha_perfurante",
+          "nome": "Flecha Perfurante",
+          "atributos": [
+            "destreza"
+          ],
+          "descricao": "Atravessa vários inimigos em linha.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "cac_armadilha",
+          "nome": "Armadilha",
+          "atributos": [
+            "destreza",
+            "sabedoria"
+          ],
+          "descricao": "Prende ou fere quem passar.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "cac_companheiro_animal",
+          "nome": "Companheiro Animal",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Um animal luta ao seu lado.",
+          "nivel_desbloqueio": 30,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.35,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "cac_marca_presa",
+          "nome": "Marca da Presa",
+          "atributos": [
+            "sabedoria",
+            "destreza"
+          ],
+          "descricao": "O alvo marcado recebe mais dano.",
+          "nivel_desbloqueio": 40,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 23,
+          "recarga": 3,
+          "poder": 1.6,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "inimigo"
+        }
+      ]
+    },
+    {
+      "id": "arcanista",
+      "nome": "Arcanista",
+      "tipo": "específica",
+      "atributos_principais": [
+        "inteligencia",
+        "sabedoria"
+      ],
+      "habilidades": [
+        {
+          "id": "arc_raio_arcano",
+          "nome": "Raio Arcano",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Causa dano mágico direto.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "arc_congelar",
+          "nome": "Congelar",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Reduz a velocidade dos inimigos.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "arc_explosao_mana",
+          "nome": "Explosão de Mana",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Causa dano em área.",
+          "nivel_desbloqueio": 30,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "arc_sobrecarga",
+          "nome": "Sobrecarga",
+          "atributos": [
+            "inteligencia",
+            "sabedoria"
+          ],
+          "descricao": "O próximo feitiço causa mais dano.",
+          "nivel_desbloqueio": 40,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 23,
+          "recarga": 3,
+          "poder": 1.6,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        }
+      ]
+    },
+    {
+      "id": "curandeiro",
+      "nome": "Curandeiro",
+      "tipo": "específica",
+      "atributos_principais": [
+        "sabedoria",
+        "carisma"
+      ],
+      "habilidades": [
+        {
+          "id": "cur_cura_maior",
+          "nome": "Cura Maior",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Restaura muita vida de um aliado.",
+          "nivel_desbloqueio": 10,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.8,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "cur_purificar",
+          "nome": "Purificar",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Remove venenos e maldições.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.4,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "cur_bencao_protecao",
+          "nome": "Bênção de Proteção",
+          "atributos": [
+            "sabedoria",
+            "carisma"
+          ],
+          "descricao": "Aumenta a defesa do grupo.",
+          "nivel_desbloqueio": 30,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.45,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "cur_ressurreicao_rapida",
+          "nome": "Ressurreição Rápida",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Revive um aliado; tem espera longa.",
+          "nivel_desbloqueio": 40,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 1.25,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "encantador",
+      "nome": "Encantador",
+      "tipo": "específica",
+      "atributos_principais": [
+        "carisma",
+        "inteligencia"
+      ],
+      "habilidades": [
+        {
+          "id": "enc_enfeiticar",
+          "nome": "Enfeitiçar",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Controla um inimigo por pouco tempo.",
+          "nivel_desbloqueio": 10,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.25,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "enc_sussurro_sedutor",
+          "nome": "Sussurro Sedutor",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Faz o alvo desistir de lutar.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "enc_ilusao_maior",
+          "nome": "Ilusão Maior",
+          "atributos": [
+            "inteligencia",
+            "carisma"
+          ],
+          "descricao": "Cria vários clones falsos.",
+          "nivel_desbloqueio": 30,
+          "tipo": "buff",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.35,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "enc_confusao",
+          "nome": "Confusão",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Faz inimigos atacarem uns aos outros.",
+          "nivel_desbloqueio": 40,
+          "tipo": "buff",
+          "efeito": "atordoar",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "artesao",
+      "nome": "Artesão",
+      "tipo": "específica",
+      "atributos_principais": [
+        "inteligencia",
+        "vitalidade"
+      ],
+      "habilidades": [
+        {
+          "id": "art_forja",
+          "nome": "Forja",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Cria e melhora equipamentos.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "art_plantio_rapido",
+          "nome": "Plantio Rápido",
+          "atributos": [
+            "vitalidade",
+            "inteligencia"
+          ],
+          "descricao": "Acelera a produção da fazenda.",
+          "nivel_desbloqueio": 20,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "vitalidade",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "art_construcao",
+          "nome": "Construção",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Acelera a construção da base.",
+          "nivel_desbloqueio": 30,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "art_reparo",
+          "nome": "Reparo",
+          "atributos": [
+            "inteligencia",
+            "vitalidade"
+          ],
+          "descricao": "Conserta itens sem custo alto.",
+          "nivel_desbloqueio": 40,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "paladino",
+      "nome": "Paladino",
+      "tipo": "mista",
+      "atributos_principais": [
+        "forca",
+        "sabedoria",
+        "carisma"
+      ],
+      "habilidades": [
+        {
+          "id": "pal_golpe_sagrado",
+          "nome": "Golpe Sagrado",
+          "atributos": [
+            "forca",
+            "sabedoria"
+          ],
+          "descricao": "Causa dano e cura um aliado próximo.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "pal_aura_coragem",
+          "nome": "Aura de Coragem",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Aumenta o ataque dos aliados.",
+          "nivel_desbloqueio": 20,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 15,
+          "recarga": 1,
+          "poder": 1.2,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "pal_maos_curativas",
+          "nome": "Mãos Curativas",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Cura levemente por toque.",
+          "nivel_desbloqueio": 30,
+          "tipo": "cura",
+          "efeito": "cura",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 1.1,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "pal_escudo_fe",
+          "nome": "Escudo da Fé",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Absorve dano por alguns segundos.",
+          "nivel_desbloqueio": 40,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "sabedoria",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "bardo",
+      "nome": "Bardo",
+      "tipo": "mista",
+      "atributos_principais": [
+        "carisma",
+        "destreza",
+        "inteligencia"
+      ],
+      "habilidades": [
+        {
+          "id": "bar_cancao_coragem",
+          "nome": "Canção de Coragem",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Aumenta o ataque do grupo.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "bar_cancao_descanso",
+          "nome": "Canção de Descanso",
+          "atributos": [
+            "carisma",
+            "sabedoria"
+          ],
+          "descricao": "Recupera mana do grupo.",
+          "nivel_desbloqueio": 20,
+          "tipo": "cura",
+          "efeito": "mana",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.95,
+          "escala": "carisma",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "bar_acorde_dissonante",
+          "nome": "Acorde Dissonante",
+          "atributos": [
+            "inteligencia",
+            "carisma"
+          ],
+          "descricao": "Causa dano em área e atordoa.",
+          "nivel_desbloqueio": 30,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 19,
+          "recarga": 2,
+          "poder": 1.4,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "bar_danca_agil",
+          "nome": "Dança Ágil",
+          "atributos": [
+            "destreza",
+            "carisma"
+          ],
+          "descricao": "Aumenta a esquiva do grupo.",
+          "nivel_desbloqueio": 40,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.5,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "combatente_arcano",
+      "nome": "Combatente Arcano",
+      "tipo": "mista",
+      "atributos_principais": [
+        "forca",
+        "inteligencia",
+        "destreza"
+      ],
+      "habilidades": [
+        {
+          "id": "coa_lamina_encantada",
+          "nome": "Lâmina Encantada",
+          "atributos": [
+            "forca",
+            "inteligencia"
+          ],
+          "descricao": "A arma também causa dano mágico.",
+          "nivel_desbloqueio": 10,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 11,
+          "recarga": 1,
+          "poder": 1.0,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "coa_passo_arcano",
+          "nome": "Passo Arcano",
+          "atributos": [
+            "destreza",
+            "inteligencia"
+          ],
+          "descricao": "Avança contra o inimigo causando dano.",
+          "nivel_desbloqueio": 20,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 15,
+          "recarga": 1,
+          "poder": 1.2,
+          "escala": "destreza",
+          "em_combate": true,
+          "alvo": "inimigo"
+        },
+        {
+          "id": "coa_barreira_combate",
+          "nome": "Barreira de Combate",
+          "atributos": [
+            "inteligencia",
+            "vitalidade"
+          ],
+          "descricao": "Cria uma barreira que absorve dano.",
+          "nivel_desbloqueio": 30,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.45,
+          "escala": "inteligencia",
+          "em_combate": true,
+          "alvo": "proprio"
+        },
+        {
+          "id": "coa_explosao_aco",
+          "nome": "Explosão de Aço",
+          "atributos": [
+            "forca",
+            "inteligencia"
+          ],
+          "descricao": "Golpe que libera uma onda mágica.",
+          "nivel_desbloqueio": 40,
+          "tipo": "dano",
+          "efeito": "dano",
+          "custo_mana": 23,
+          "recarga": 3,
+          "poder": 1.6,
+          "escala": "forca",
+          "em_combate": true,
+          "alvo": "inimigo"
+        }
+      ]
+    },
+    {
+      "id": "explorador",
+      "nome": "Explorador",
+      "tipo": "mista",
+      "atributos_principais": [
+        "destreza",
+        "vitalidade",
+        "sabedoria"
+      ],
+      "habilidades": [
+        {
+          "id": "exp_rastrear",
+          "nome": "Rastrear",
+          "atributos": [
+            "sabedoria"
+          ],
+          "descricao": "Revela inimigos e recursos próximos.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "exp_sobrevivencia",
+          "nome": "Sobrevivência",
+          "atributos": [
+            "vitalidade"
+          ],
+          "descricao": "Resiste a clima extremo e fome.",
+          "nivel_desbloqueio": 20,
+          "tipo": "defesa",
+          "efeito": "defesa",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.4,
+          "escala": "vitalidade",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "exp_mapeamento",
+          "nome": "Mapeamento",
+          "atributos": [
+            "sabedoria",
+            "inteligencia"
+          ],
+          "descricao": "Revela pontos de interesse.",
+          "nivel_desbloqueio": 30,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "exp_corrida",
+          "nome": "Corrida",
+          "atributos": [
+            "destreza",
+            "vitalidade"
+          ],
+          "descricao": "Viaja mais rápido pelo terreno.",
+          "nivel_desbloqueio": 40,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "destreza",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "mercador",
+      "nome": "Mercador",
+      "tipo": "mista",
+      "atributos_principais": [
+        "carisma",
+        "inteligencia",
+        "sabedoria"
+      ],
+      "habilidades": [
+        {
+          "id": "mer_negociar",
+          "nome": "Negociar",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Consegue melhores preços nas lojas.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "mer_avaliar",
+          "nome": "Avaliar",
+          "atributos": [
+            "inteligencia"
+          ],
+          "descricao": "Identifica valor e raridade dos itens.",
+          "nivel_desbloqueio": 20,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "mer_rota_comercial",
+          "nome": "Rota Comercial",
+          "atributos": [
+            "inteligencia",
+            "sabedoria"
+          ],
+          "descricao": "Gera moeda de forma passiva.",
+          "nivel_desbloqueio": 30,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "inteligencia",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "mer_suborno",
+          "nome": "Suborno",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Evita um combate ou compra informação.",
+          "nivel_desbloqueio": 40,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.0,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    },
+    {
+      "id": "andarilho",
+      "nome": "Andarilho",
+      "tipo": "mista",
+      "atributos_principais": [
+        "forca",
+        "destreza",
+        "inteligencia",
+        "vitalidade",
+        "sabedoria",
+        "carisma"
+      ],
+      "habilidades": [
+        {
+          "id": "and_improviso",
+          "nome": "Improviso",
+          "atributos": [
+            "forca",
+            "destreza",
+            "inteligencia",
+            "vitalidade",
+            "sabedoria",
+            "carisma"
+          ],
+          "descricao": "Usa uma habilidade de baixo nível de outra classe.",
+          "nivel_desbloqueio": 10,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 8,
+          "recarga": 1,
+          "poder": 0.0,
+          "escala": "forca",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "and_adaptacao",
+          "nome": "Adaptação",
+          "atributos": [
+            "forca",
+            "destreza",
+            "inteligencia",
+            "vitalidade",
+            "sabedoria",
+            "carisma"
+          ],
+          "descricao": "Ganha +1 em um atributo à escolha a cada 5 níveis.",
+          "nivel_desbloqueio": 20,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 12,
+          "recarga": 1,
+          "poder": 0.3,
+          "escala": "forca",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "and_instinto",
+          "nome": "Instinto",
+          "atributos": [
+            "sabedoria",
+            "destreza"
+          ],
+          "descricao": "Avisa sobre perigos próximos.",
+          "nivel_desbloqueio": 30,
+          "tipo": "utilidade",
+          "efeito": "utilidade",
+          "custo_mana": 16,
+          "recarga": 2,
+          "poder": 0.0,
+          "escala": "sabedoria",
+          "em_combate": false,
+          "alvo": "proprio"
+        },
+        {
+          "id": "and_sorte_viajante",
+          "nome": "Sorte do Viajante",
+          "atributos": [
+            "carisma"
+          ],
+          "descricao": "Aumenta itens e eventos raros.",
+          "nivel_desbloqueio": 40,
+          "tipo": "buff",
+          "efeito": "ataque",
+          "custo_mana": 20,
+          "recarga": 3,
+          "poder": 0.4,
+          "escala": "carisma",
+          "em_combate": false,
+          "alvo": "proprio"
+        }
+      ]
+    }
+  ]
+}

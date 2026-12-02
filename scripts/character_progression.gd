@@ -1,0 +1,97 @@
+extends RefCounted
+
+# Regras de progressão da Fase 1. Os métodos são estáticos para poderem ser
+# chamados pelo mundo, combate e missões sem duplicar fórmulas.
+const NIVEL_MAXIMO := 100
+const PONTOS_POR_NIVEL := 5
+const ATRIBUTOS := ["forca", "destreza", "inteligencia", "vitalidade", "sabedoria", "carisma"]
+
+
+# XP exigido para avançar do nível informado para o próximo.
+static func xp_para_proximo_nivel(nivel: int) -> int:
+	return roundi(100.0 * pow(float(maxi(nivel, 1)), 1.5))
+
+
+# Completa quantos níveis forem possíveis com o XP recebido; retorna níveis ganhos.
+static func conceder_xp(personagem: Dictionary, quantidade: int) -> int:
+	if quantidade <= 0:
+		return 0
+	# A habilidade inata humana aumenta em 10% toda a experiência recebida.
+	var xp_recebido := quantidade
+	if str(personagem.get("raca_id", "")) == "humanos":
+		xp_recebido = roundi(float(quantidade) * 1.1)
+
+	var nivel := int(personagem.get("nivel", 1))
+	var xp_atual := int(personagem.get("xp_atual", 0))
+	var xp_restante := xp_recebido
+	var niveis_ganhos := 0
+
+	personagem["xp_total"] = int(personagem.get("xp_total", 0)) + xp_recebido
+	while nivel < NIVEL_MAXIMO:
+		var falta := xp_para_proximo_nivel(nivel) - xp_atual
+		if xp_restante < falta:
+			xp_atual += xp_restante
+			xp_restante = 0
+			break
+
+		xp_restante -= falta
+		nivel += 1
+		xp_atual = 0
+		niveis_ganhos += 1
+		personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) + PONTOS_POR_NIVEL
+		# A passiva humana também concede um ponto extra a cada 10 níveis.
+		if nivel % 10 == 0 and str(personagem.get("raca_id", "")) == "humanos":
+			personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) + 1
+		# O GDD concede 1 ponto de habilidade a cada dois níveis.
+		if nivel % 2 == 0:
+			personagem["pontos_habilidade"] = int(personagem.get("pontos_habilidade", 0)) + 1
+
+	personagem["nivel"] = nivel
+	personagem["xp_atual"] = 0 if nivel >= NIVEL_MAXIMO else xp_atual
+	return niveis_ganhos
+
+
+# Total de pontos de atributo que o personagem deveria ter recebido até o nível atual.
+# Usado pela migração do Marco 10 para devolver pontos a personagens antigos.
+static func pontos_totais_ganhos(personagem: Dictionary) -> int:
+	var nivel := maxi(1, int(personagem.get("nivel", 1)))
+	var total := PONTOS_POR_NIVEL * (nivel - 1)
+	# A passiva humana também dá 1 ponto extra a cada 10 níveis.
+	if str(personagem.get("raca_id", "")) == "humanos":
+		total += nivel / 10
+	return maxi(0, total)
+
+
+# Gasta um ponto livre e aumenta o atributo pelo multiplicador da raça.
+static func distribuir_ponto(personagem: Dictionary, atributo: String) -> bool:
+	if not ATRIBUTOS.has(atributo) or int(personagem.get("pontos_atributo", 0)) <= 0:
+		return false
+
+	var valores: Dictionary = personagem.get("atributos", {}).duplicate(true)
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var ganho := float(multiplicadores.get(atributo, 1.0))
+	valores[atributo] = float(valores.get(atributo, 0.0)) + ganho
+	personagem["atributos"] = valores
+	personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) - 1
+	return true
+
+
+# Valores derivados definidos na seção 8 do GDD (armas e armaduras = 0 por ora).
+static func calcular_derivados(personagem: Dictionary) -> Dictionary:
+	var atributos: Dictionary = personagem.get("atributos", {})
+	var nivel := int(personagem.get("nivel", 1))
+	var forca := float(atributos.get("forca", 0.0))
+	var destreza := float(atributos.get("destreza", 0.0))
+	var inteligencia := float(atributos.get("inteligencia", 0.0))
+	var vitalidade := float(atributos.get("vitalidade", 0.0))
+	var sabedoria := float(atributos.get("sabedoria", 0.0))
+	return {
+		"vida_maxima": 50.0 + vitalidade * 10.0 + float(nivel) * 5.0,
+		"mana_maxima": 20.0 + inteligencia * 6.0 + sabedoria * 4.0 + float(nivel) * 2.0,
+		"dano_corpo_a_corpo": forca * 2.0,
+		"dano_distancia": destreza * 2.0,
+		"dano_magico": inteligencia * 2.0,
+		"defesa": vitalidade * 1.5,
+		"esquiva": minf(destreza * 0.2, 40.0),
+		"cura": sabedoria * 2.0
+	}

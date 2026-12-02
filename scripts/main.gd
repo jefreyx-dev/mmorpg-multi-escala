@@ -1,0 +1,973 @@
+# Cena principal: monta luz, terreno low-poly, jogador, câmera e HUD de ajuda.
+extends Node3D
+
+const Cfg = preload("res://data/game_config.gd")
+const JogadorScript = preload("res://scripts/player.gd")
+const CameraScript = preload("res://scripts/camera_rig.gd")
+const Progressao = preload("res://scripts/character_progression.gd")
+const SistemaHabilidades = preload("res://scripts/skill_system.gd")
+const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const SaveSystem = preload("res://scripts/save_system.gd")
+const CENA_COMBATE := "res://scenes/Combat.tscn"
+const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
+const ID_BAU_MASMORRA := "cripta_bau_aberto"
+const ID_SAQUE_BAU_MASMORRA := "cripta_fragmento_reivindicado"
+const ID_POCAO_BAU_MASMORRA := "cripta_pocao_reivindicada"
+
+var personagem: Dictionary = {}
+var jogador_atual: CharacterBody3D
+var camera_rig: Node3D
+var rotulo_progresso: Label
+var painel_ficha: PanelContainer
+var rotulo_ficha: Label
+var lista_atributos: VBoxContainer
+# Marco 10: pontos clicados no "+" ficam pendentes até o jogador confirmar.
+var pontos_pendentes: Dictionary = {}
+var rotulo_pendentes: Label
+var botao_confirmar_pontos: Button
+var botao_cancelar_pontos: Button
+var dados_habilidades: Dictionary = {}
+var painel_habilidades: PanelContainer
+var rotulo_pontos_habilidade: Label
+var rotulo_habilidade_inata: Label
+var rotulo_estado_classe: Label
+var seletor_classe: OptionButton
+var botao_escolher_classe: Button
+var lista_habilidades: VBoxContainer
+var catalogo_itens: Dictionary = {}
+var painel_inventario: PanelContainer
+var rotulo_contagem_itens: Label
+var lista_itens: VBoxContainer
+
+
+func _ready() -> void:
+	personagem = _carregar_personagem()
+	if not personagem.is_empty():
+		_normalizar_dados_progresso()
+	_criar_acoes_de_input()
+	_criar_ambiente()
+	_criar_terreno()
+	_criar_decoracao()
+	jogador_atual = _criar_jogador()
+	_restaurar_posicao(jogador_atual)
+	_criar_camera(jogador_atual)
+	_criar_hud()
+	_atualizar_hud_progresso()
+	_atualizar_ficha()
+	_atualizar_habilidades()
+	_atualizar_inventario()
+
+
+# Inicializa campos novos para personagens criados antes deste marco.
+func _normalizar_dados_progresso() -> void:
+	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
+	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
+	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
+	personagem["pontos_atributo"] = maxi(0, int(personagem.get("pontos_atributo", 0)))
+	# Concede os pontos que personagens antigos já teriam acumulado até o nível atual.
+	if not personagem.has("pontos_habilidade"):
+		personagem["pontos_habilidade"] = floori(float(personagem["nivel"]) / 2.0)
+	personagem["pontos_habilidade"] = maxi(0, int(personagem["pontos_habilidade"]))
+	if not personagem.has("ranks_habilidade"):
+		personagem["ranks_habilidade"] = {}
+	if not personagem.has("classe_id"):
+		personagem["classe_id"] = ""
+	if not personagem.has("atributos"):
+		personagem["atributos"] = {}
+	if not personagem.has("multiplicadores"):
+		personagem["multiplicadores"] = {}
+	if not personagem.has("inventario"):
+		personagem["inventario"] = {}
+	_migrar_marco10()
+	# Entrega saque de migração a quem já havia aberto o baú antes destes itens.
+	var progresso_masmorra: Dictionary = personagem.get("progresso_masmorra", {})
+	if bool(progresso_masmorra.get(ID_BAU_MASMORRA, false)):
+		var catalogo := SistemaInventario.carregar_catalogo()
+		var alterou_saque := false
+		if not bool(progresso_masmorra.get(ID_SAQUE_BAU_MASMORRA, false)):
+			if SistemaInventario.adicionar_item(personagem, "fragmento_cripta", 1, catalogo):
+				progresso_masmorra[ID_SAQUE_BAU_MASMORRA] = true
+				alterou_saque = true
+		if not bool(progresso_masmorra.get(ID_POCAO_BAU_MASMORRA, false)):
+			if SistemaInventario.adicionar_item(personagem, "pocao_menor", 1, catalogo):
+				progresso_masmorra[ID_POCAO_BAU_MASMORRA] = true
+				alterou_saque = true
+		if alterou_saque:
+			personagem["progresso_masmorra"] = progresso_masmorra
+	_salvar_personagem()
+
+
+# Marco 10: garante que personagens antigos recebam os 5 pontos por nível já
+# conquistados, descontando o que foi gasto (calculado pela base racial).
+# Roda uma única vez por save graças à flag "marco10_migrado".
+func _migrar_marco10() -> void:
+	if bool(personagem.get("marco10_migrado", false)):
+		return
+
+	var valores: Dictionary = personagem.get("atributos", {})
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var bases: Dictionary = personagem.get("atributos_base", {})
+
+	# Saves antigos não guardavam a base racial; recupera do racas.json.
+	if bases.is_empty():
+		var arquivo := FileAccess.open("res://data/racas.json", FileAccess.READ)
+		if arquivo != null:
+			var dados: Variant = JSON.parse_string(arquivo.get_as_text())
+			if dados is Dictionary:
+				for raca in dados.get("racas", []):
+					if str(raca.get("id", "")) == str(personagem.get("raca_id", "")):
+						bases = raca.get("atributos", {}).duplicate(true)
+						break
+		if not bases.is_empty():
+			personagem["atributos_base"] = bases
+
+	var gastos := 0
+	for atributo in Progressao.ATRIBUTOS:
+		var base := float(bases.get(atributo, valores.get(atributo, 0.0)))
+		var multiplicador := maxf(float(multiplicadores.get(atributo, 1.0)), 0.01)
+		gastos += maxi(0, roundi((float(valores.get(atributo, base)) - base) / multiplicador))
+
+	personagem["pontos_atributo"] = maxi(0, Progressao.pontos_totais_ganhos(personagem) - gastos)
+	personagem["marco10_migrado"] = true
+	if gastos > 0 or int(personagem["pontos_atributo"]) > 0:
+		print("Migração Marco 10: %d pontos devolvidos (gastos: %d)." % [
+			int(personagem["pontos_atributo"]), gastos
+		])
+
+
+func _exit_tree() -> void:
+	# Salva a posição ao sair do mundo, fechar o jogo ou ir para o combate.
+	if not personagem.is_empty() and is_instance_valid(jogador_atual):
+		_guardar_posicao_jogador()
+		SaveSystem.salvar(personagem)
+
+
+func _restaurar_posicao(jogador: CharacterBody3D) -> void:
+	var posicao: Dictionary = personagem.get("posicao_mundo", {})
+	if posicao.is_empty():
+		return
+	jogador.position = Vector3(
+			float(posicao.get("x", Cfg.POSICAO_INICIAL.x)),
+			float(posicao.get("y", Cfg.POSICAO_INICIAL.y)),
+			float(posicao.get("z", Cfg.POSICAO_INICIAL.z))
+	)
+
+
+func _guardar_posicao_jogador() -> void:
+	if not is_instance_valid(jogador_atual) or not jogador_atual.is_inside_tree():
+		return
+	var posicao := jogador_atual.position
+	personagem["posicao_mundo"] = {"x": posicao.x, "y": posicao.y, "z": posicao.z}
+
+
+# Cria as ações de teclado por código (WASD e setas), sem mexer no Project Settings.
+func _criar_acoes_de_input() -> void:
+	var mapa := {
+		"mover_frente": [KEY_W, KEY_UP],
+		"mover_tras": [KEY_S, KEY_DOWN],
+		"mover_esquerda": [KEY_A, KEY_LEFT],
+		"mover_direita": [KEY_D, KEY_RIGHT],
+	}
+	for acao in mapa:
+		if not InputMap.has_action(acao):
+			InputMap.add_action(acao)
+		for tecla in mapa[acao]:
+			var evento := InputEventKey.new()
+			evento.physical_keycode = tecla
+			InputMap.action_add_event(acao, evento)
+
+
+# Céu de cor chapada, luz ambiente e sol com sombras.
+func _criar_ambiente() -> void:
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_COLOR
+	ambiente.background_color = Color("9fd3ee")
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = Color.WHITE
+	ambiente.ambient_light_energy = 0.5
+	var mundo := WorldEnvironment.new()
+	mundo.environment = ambiente
+	add_child(mundo)
+
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 120.0
+	add_child(sol)
+
+
+# Terreno plano grande com colisão (única camada que o clique do mouse enxerga).
+func _criar_terreno() -> void:
+	var tamanho := Cfg.TAMANHO_TERRENO
+	var chao := StaticBody3D.new()
+	chao.collision_layer = Cfg.CAMADA_CHAO
+	chao.collision_mask = 0
+	add_child(chao)
+
+	var malha := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(tamanho, tamanho)
+	malha.mesh = plano
+	malha.material_override = Cfg.criar_material(Color("6aa84f"))
+	chao.add_child(malha)
+
+	var colisao := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(tamanho, 1.0, tamanho)
+	colisao.shape = caixa
+	colisao.position.y = -0.5       # Topo da caixa fica em y = 0
+	chao.add_child(colisao)
+
+
+# Manchas de grama, árvores e pedras low-poly (dão noção de movimento e escala).
+func _criar_decoracao() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345                # Seed fixa: o mapa é sempre igual
+	var limite := Cfg.TAMANHO_TERRENO * 0.45
+
+	# Manchas de grama (caixas finíssimas, sem colisão).
+	var cores_grama := [Color("5b9744"), Color("78b85c"), Color("8bc46a")]
+	for i in 30:
+		var mancha := MeshInstance3D.new()
+		var caixa := BoxMesh.new()
+		caixa.size = Vector3(rng.randf_range(4.0, 14.0), 0.02, rng.randf_range(4.0, 14.0))
+		mancha.mesh = caixa
+		mancha.material_override = Cfg.criar_material(cores_grama[rng.randi() % cores_grama.size()])
+		mancha.position = Vector3(rng.randf_range(-limite, limite), 0.011, rng.randf_range(-limite, limite))
+		mancha.rotation.y = rng.randf_range(0.0, TAU)
+		add_child(mancha)
+
+	# Árvores (tronco + copa em cone com poucos lados).
+	for i in 60:
+		var pos := Vector3(rng.randf_range(-limite, limite), 0.0, rng.randf_range(-limite, limite))
+		if Vector2(pos.x, pos.z).length() < 8.0:
+			continue                # Mantém a área inicial livre
+		_criar_arvore(pos, rng.randf_range(0.8, 1.4))
+
+	# Pedras (caixas cinzas giradas).
+	for i in 30:
+		var pos := Vector3(rng.randf_range(-limite, limite), 0.0, rng.randf_range(-limite, limite))
+		if Vector2(pos.x, pos.z).length() < 6.0:
+			continue
+		_criar_pedra(pos, rng.randf_range(0.8, 2.2), rng.randf_range(0.0, TAU))
+
+
+func _criar_arvore(posicao: Vector3, escala: float) -> void:
+	var arvore := StaticBody3D.new()
+	arvore.collision_layer = Cfg.CAMADA_OBSTACULOS
+	arvore.collision_mask = 0
+	arvore.position = posicao
+	arvore.scale = Vector3.ONE * escala
+	add_child(arvore)
+
+	var tronco := MeshInstance3D.new()
+	var cil_tronco := CylinderMesh.new()
+	cil_tronco.top_radius = 0.2
+	cil_tronco.bottom_radius = 0.3
+	cil_tronco.height = 1.2
+	cil_tronco.radial_segments = 6
+	cil_tronco.rings = 1
+	tronco.mesh = cil_tronco
+	tronco.material_override = Cfg.criar_material(Color("7a4e2d"))
+	tronco.position.y = 0.6
+	arvore.add_child(tronco)
+
+	var copa := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 1.4
+	cone.height = 3.0
+	cone.radial_segments = 6
+	cone.rings = 1
+	copa.mesh = cone
+	copa.material_override = Cfg.criar_material(Color("2f6b3a"))
+	copa.position.y = 2.6
+	arvore.add_child(copa)
+
+	var colisao := CollisionShape3D.new()
+	var forma := CylinderShape3D.new()
+	forma.radius = 0.4
+	forma.height = 3.0
+	colisao.shape = forma
+	colisao.position.y = 1.5
+	arvore.add_child(colisao)
+
+
+func _criar_pedra(posicao: Vector3, tamanho: float, giro: float) -> void:
+	var pedra := StaticBody3D.new()
+	pedra.collision_layer = Cfg.CAMADA_OBSTACULOS
+	pedra.collision_mask = 0
+	pedra.position = posicao + Vector3(0.0, tamanho * 0.4, 0.0)
+	pedra.rotation.y = giro
+	add_child(pedra)
+
+	var dimensoes := Vector3(tamanho, tamanho * 0.8, tamanho * 1.2)
+	var malha := MeshInstance3D.new()
+	var caixa := BoxMesh.new()
+	caixa.size = dimensoes
+	malha.mesh = caixa
+	malha.material_override = Cfg.criar_material(Color("8d8d95"))
+	pedra.add_child(malha)
+
+	var colisao := CollisionShape3D.new()
+	var forma := BoxShape3D.new()
+	forma.size = dimensoes
+	colisao.shape = forma
+	pedra.add_child(colisao)
+
+
+func _criar_jogador() -> CharacterBody3D:
+	var jogador := JogadorScript.new() as CharacterBody3D
+	jogador.position = Cfg.POSICAO_INICIAL
+	add_child(jogador)
+	return jogador
+
+
+func _criar_camera(jogador: Node3D) -> void:
+	var rig := CameraScript.new() as Node3D
+	rig.set("alvo", jogador)        # Define o alvo antes de entrar na árvore
+	add_child(rig)
+	camera_rig = rig
+
+
+# Texto de ajuda no canto da tela.
+func _criar_hud() -> void:
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	var resumo := Label.new()
+	if personagem.is_empty():
+		resumo.text = "Personagem: ainda não criado"
+	else:
+		resumo.text = "%s — %s (%s)" % [
+			str(personagem.get("nome", "")),
+			str(personagem.get("raca", "")),
+			str(personagem.get("genero", ""))
+		]
+	resumo.position = Vector2(12.0, 10.0)
+	resumo.add_theme_color_override("font_outline_color", Color.BLACK)
+	resumo.add_theme_constant_override("outline_size", 6)
+	camada.add_child(resumo)
+
+	var texto := Label.new()
+	texto.text = "WASD/setas: mover   |   Clique: andar   |   Roda: zoom   |   N: masmorra   |   B: combate   |   C: ficha   |   K: habilidades   |   I: inventário"
+	texto.position = Vector2(12.0, 34.0)
+	texto.add_theme_color_override("font_outline_color", Color.BLACK)
+	texto.add_theme_constant_override("outline_size", 6)
+	camada.add_child(texto)
+
+	rotulo_progresso = Label.new()
+	rotulo_progresso.position = Vector2(12.0, 58.0)
+	rotulo_progresso.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_progresso.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_progresso)
+
+	dados_habilidades = SistemaHabilidades.carregar_dados()
+	catalogo_itens = SistemaInventario.carregar_catalogo()
+	_criar_ficha(camada)
+	_criar_painel_habilidades(camada)
+	_criar_painel_inventario(camada)
+
+
+# Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
+func _criar_ficha(camada: CanvasLayer) -> void:
+	painel_ficha = PanelContainer.new()
+	painel_ficha.anchor_left = 0.0
+	painel_ficha.anchor_top = 0.0
+	painel_ficha.anchor_right = 0.0
+	painel_ficha.anchor_bottom = 1.0
+	painel_ficha.offset_left = 18.0
+	painel_ficha.offset_right = 388.0
+	painel_ficha.offset_top = 92.0
+	painel_ficha.offset_bottom = -18.0
+	painel_ficha.custom_minimum_size = Vector2(370.0, 0.0)
+	painel_ficha.visible = false
+	camada.add_child(painel_ficha)
+
+	# Rolagem vertical: em telas baixas a ficha continua acessível e nunca
+	# estica o painel para fora da tela.
+	var rolagem_ficha := ScrollContainer.new()
+	rolagem_ficha.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem_ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem_ficha.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_ficha.add_child(rolagem_ficha)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem_ficha.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Ficha do personagem (C)"
+	titulo.add_theme_font_size_override("font_size", 20)
+	coluna.add_child(titulo)
+
+	rotulo_ficha = Label.new()
+	rotulo_ficha.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_ficha)
+
+	var titulo_atributos := Label.new()
+	titulo_atributos.text = "Atributos — o + deixa o ponto na prévia"
+	coluna.add_child(titulo_atributos)
+
+	lista_atributos = VBoxContainer.new()
+	lista_atributos.add_theme_constant_override("separation", 4)
+	coluna.add_child(lista_atributos)
+
+	rotulo_pendentes = Label.new()
+	rotulo_pendentes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_pendentes)
+
+	var linha_confirmar := HBoxContainer.new()
+	linha_confirmar.add_theme_constant_override("separation", 8)
+	coluna.add_child(linha_confirmar)
+	botao_confirmar_pontos = Button.new()
+	botao_confirmar_pontos.text = "Confirmar pontos"
+	botao_confirmar_pontos.custom_minimum_size.y = 36.0
+	botao_confirmar_pontos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_confirmar_pontos.pressed.connect(_confirmar_pontos_pendentes)
+	linha_confirmar.add_child(botao_confirmar_pontos)
+	botao_cancelar_pontos = Button.new()
+	botao_cancelar_pontos.text = "Cancelar"
+	botao_cancelar_pontos.custom_minimum_size.y = 36.0
+	botao_cancelar_pontos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_cancelar_pontos.pressed.connect(_cancelar_pontos_pendentes)
+	linha_confirmar.add_child(botao_cancelar_pontos)
+
+	var dica := Label.new()
+	dica.text = "Fechar a ficha confirma a prévia.  |  F5: salvar  |  F6/F7: XP de demonstração"
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(dica)
+	var botao_salvar := Button.new()
+	botao_salvar.text = "Salvar jogo agora"
+	botao_salvar.pressed.connect(_salvar_manualmente)
+	coluna.add_child(botao_salvar)
+
+
+# Árvore racial e escolha da classe no nível 10.
+func _criar_painel_habilidades(camada: CanvasLayer) -> void:
+	painel_habilidades = PanelContainer.new()
+	painel_habilidades.anchor_left = 0.0
+	painel_habilidades.anchor_top = 0.0
+	painel_habilidades.anchor_right = 0.0
+	painel_habilidades.anchor_bottom = 1.0
+	painel_habilidades.offset_left = 18.0
+	painel_habilidades.offset_top = 92.0
+	painel_habilidades.offset_right = 518.0
+	painel_habilidades.offset_bottom = -18.0
+	painel_habilidades.custom_minimum_size = Vector2(500.0, 0.0)
+	painel_habilidades.visible = false
+	camada.add_child(painel_habilidades)
+
+	# Uma única rolagem envolve todo o painel: nada estica para fora da tela.
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_habilidades.add_child(rolagem)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "Habilidades (K)"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_pontos_habilidade = Label.new()
+	rotulo_pontos_habilidade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_pontos_habilidade)
+	rotulo_habilidade_inata = Label.new()
+	rotulo_habilidade_inata.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_habilidade_inata)
+
+	seletor_classe = OptionButton.new()
+	seletor_classe.fit_to_longest_item = false
+	seletor_classe.clip_text = true
+	seletor_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seletor_classe.add_item("Selecione uma classe")
+	seletor_classe.set_item_metadata(0, "")
+	for classe in dados_habilidades.get("classes", []):
+		seletor_classe.add_item(str(classe.get("nome", "Classe")))
+		seletor_classe.set_item_metadata(seletor_classe.item_count - 1, classe.get("id", ""))
+	coluna.add_child(seletor_classe)
+	botao_escolher_classe = Button.new()
+	botao_escolher_classe.text = "Escolher classe"
+	botao_escolher_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_escolher_classe.pressed.connect(_escolher_classe)
+	coluna.add_child(botao_escolher_classe)
+
+	rotulo_estado_classe = Label.new()
+	rotulo_estado_classe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_estado_classe)
+
+	lista_habilidades = VBoxContainer.new()
+	lista_habilidades.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_habilidades.add_theme_constant_override("separation", 6)
+	coluna.add_child(lista_habilidades)
+
+
+func _criar_painel_inventario(camada: CanvasLayer) -> void:
+	painel_inventario = PanelContainer.new()
+	painel_inventario.anchor_left = 0.0
+	painel_inventario.anchor_top = 0.0
+	painel_inventario.anchor_right = 0.0
+	painel_inventario.anchor_bottom = 1.0
+	painel_inventario.offset_left = 18.0
+	painel_inventario.offset_top = 92.0
+	painel_inventario.offset_right = 448.0
+	painel_inventario.offset_bottom = -18.0
+	painel_inventario.custom_minimum_size = Vector2(430.0, 0.0)
+	painel_inventario.visible = false
+	camada.add_child(painel_inventario)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_inventario.add_child(rolagem)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem.add_child(coluna)
+	var titulo := Label.new()
+	titulo.text = "Inventário (I)"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+	rotulo_contagem_itens = Label.new()
+	rotulo_contagem_itens.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_contagem_itens)
+	lista_itens = VBoxContainer.new()
+	lista_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_itens.add_theme_constant_override("separation", 10)
+	coluna.add_child(lista_itens)
+
+
+# C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_C:
+		_alternar_ficha()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_K:
+		_alternar_habilidades()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_I:
+		_alternar_inventario()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F6:
+		_conceder_xp(100)
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F7:
+		_conceder_xp(12000)
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F5:
+		_salvar_manualmente()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_B and not personagem.is_empty():
+		get_viewport().set_input_as_handled()
+		# Troca de cena depois que o evento terminar, evitando remover este nó
+		# da árvore enquanto _unhandled_input ainda está sendo executado.
+		call_deferred("_abrir_cena_combate")
+	elif event.keycode == KEY_N and not personagem.is_empty():
+		get_viewport().set_input_as_handled()
+		call_deferred("_abrir_cena_masmorra")
+
+
+# --- Ficha de atributos: abertura, prévia e zoom de perfil (Marco 10) ---
+
+func _alternar_ficha() -> void:
+	if painel_ficha.visible:
+		_fechar_ficha()
+		return
+	painel_habilidades.visible = false
+	painel_inventario.visible = false
+	painel_ficha.visible = true
+	if camera_rig:
+		camera_rig.call("entrar_zoom_perfil")
+	_definir_interacao_aba(true)
+
+
+# Fechar a ficha confirma a prévia (nenhum ponto é perdido) e devolve o zoom.
+func _fechar_ficha() -> void:
+	if not painel_ficha.visible:
+		return
+	_confirmar_pontos_pendentes()
+	painel_ficha.visible = false
+	if camera_rig:
+		camera_rig.call("sair_zoom_perfil")
+	_definir_interacao_aba(false)
+
+
+# Trava/destrava o personagem enquanto uma aba está aberta.
+func _definir_interacao_aba(ativa: bool) -> void:
+	if is_instance_valid(jogador_atual):
+		jogador_atual.call("definir_interacao_ativa", ativa)
+
+
+func _alternar_habilidades() -> void:
+	if painel_habilidades.visible:
+		painel_habilidades.visible = false
+		if camera_rig:
+			camera_rig.call("sair_zoom_perfil")
+		_definir_interacao_aba(false)
+		return
+	_fechar_ficha()
+	painel_inventario.visible = false
+	painel_habilidades.visible = true
+	if camera_rig:
+		camera_rig.call("entrar_zoom_perfil")
+	_definir_interacao_aba(true)
+
+
+func _alternar_inventario() -> void:
+	if painel_inventario.visible:
+		painel_inventario.visible = false
+		if camera_rig:
+			camera_rig.call("sair_zoom_perfil")
+		_definir_interacao_aba(false)
+		return
+	_fechar_ficha()
+	painel_habilidades.visible = false
+	painel_inventario.visible = true
+	if camera_rig:
+		camera_rig.call("entrar_zoom_perfil")
+	_definir_interacao_aba(true)
+
+
+# Aplica de uma vez todos os pontos que estavam só na prévia.
+func _confirmar_pontos_pendentes() -> void:
+	if pontos_pendentes.is_empty() or personagem.is_empty():
+		return
+	for atributo in pontos_pendentes.keys():
+		var quantidade := int(pontos_pendentes[atributo])
+		for i in quantidade:
+			if not Progressao.distribuir_ponto(personagem, str(atributo)):
+				break
+	pontos_pendentes.clear()
+	_salvar_personagem()
+	_atualizar_hud_progresso()
+	_atualizar_ficha()
+
+
+func _cancelar_pontos_pendentes() -> void:
+	pontos_pendentes.clear()
+	_atualizar_ficha()
+
+
+func _total_pontos_pendentes() -> int:
+	var total := 0
+	for quantidade in pontos_pendentes.values():
+		total += int(quantidade)
+	return total
+
+
+# Cópia do personagem com a prévia aplicada, usada só para exibir números.
+func _personagem_previa() -> Dictionary:
+	var previa := personagem.duplicate(true)
+	if pontos_pendentes.is_empty():
+		return previa
+	var valores: Dictionary = previa.get("atributos", {}).duplicate(true)
+	var multiplicadores: Dictionary = previa.get("multiplicadores", {})
+	for atributo in pontos_pendentes:
+		valores[atributo] = float(valores.get(atributo, 0.0)) \
+			+ float(multiplicadores.get(atributo, 1.0)) * float(pontos_pendentes[atributo])
+	previa["atributos"] = valores
+	return previa
+
+
+func _abrir_cena_combate() -> void:
+	if is_inside_tree() and not personagem.is_empty():
+		_salvar_personagem()
+		get_tree().change_scene_to_file(CENA_COMBATE)
+
+
+func _abrir_cena_masmorra() -> void:
+	if is_inside_tree() and not personagem.is_empty():
+		_salvar_personagem()
+		get_tree().change_scene_to_file(CENA_MASMORRA)
+
+
+func _conceder_xp(quantidade: int) -> void:
+	if personagem.is_empty():
+		return
+	var niveis_ganhos: int = Progressao.conceder_xp(personagem, quantidade)
+	_salvar_personagem()
+	_atualizar_hud_progresso()
+	_atualizar_ficha()
+	_atualizar_habilidades()
+	if niveis_ganhos > 0:
+		print("Subiu %d nível(is)! Agora está no nível %d." % [niveis_ganhos, personagem["nivel"]])
+
+
+func _ao_pedir_ponto(atributo: String) -> void:
+	if personagem.is_empty() or not Progressao.ATRIBUTOS.has(atributo):
+		return
+	if _total_pontos_pendentes() >= int(personagem.get("pontos_atributo", 0)):
+		return
+	pontos_pendentes[atributo] = int(pontos_pendentes.get(atributo, 0)) + 1
+	_atualizar_ficha()
+
+
+func _escolher_classe() -> void:
+	if not SistemaHabilidades.pode_escolher_classe(personagem):
+		return
+	var classe_id := str(seletor_classe.get_item_metadata(seletor_classe.selected))
+	var classe := SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
+	if classe.is_empty():
+		rotulo_estado_classe.text = "Selecione uma classe válida."
+		return
+	personagem["classe_id"] = classe_id
+	_salvar_personagem()
+	_atualizar_habilidades()
+
+
+func _ao_subir_rank(habilidade_id: String, tipo: String) -> void:
+	var habilidade := _buscar_habilidade(habilidade_id, tipo)
+	if SistemaHabilidades.subir_rank(personagem, habilidade, tipo):
+		_salvar_personagem()
+		_atualizar_habilidades()
+
+
+func _buscar_habilidade(habilidade_id: String, tipo: String) -> Dictionary:
+	var habilidades: Array = []
+	if tipo == "racial":
+		var raca: Dictionary = dados_habilidades.get("racas", {}).get(str(personagem.get("raca_id", "")), {})
+		habilidades = raca.get("habilidades", [])
+	else:
+		var classe := SistemaHabilidades.obter_classe(dados_habilidades, str(personagem.get("classe_id", "")))
+		habilidades = classe.get("habilidades", [])
+	for habilidade in habilidades:
+		if str(habilidade.get("id", "")) == habilidade_id:
+			return habilidade
+	return {}
+
+
+func _atualizar_habilidades() -> void:
+	if lista_habilidades == null or personagem.is_empty():
+		return
+	for filho in lista_habilidades.get_children():
+		filho.queue_free()
+
+	var nivel := int(personagem.get("nivel", 1))
+	var pontos := int(personagem.get("pontos_habilidade", 0))
+	rotulo_pontos_habilidade.text = "Nível %d  |  Pontos de habilidade: %d" % [nivel, pontos]
+	var raca_id := str(personagem.get("raca_id", ""))
+	var raca: Dictionary = dados_habilidades.get("racas", {}).get(raca_id, {})
+	var inata: Dictionary = raca.get("inata", {})
+	rotulo_habilidade_inata.text = "Inata — %s: %s" % [inata.get("nome", "—"), inata.get("descricao", "")]
+
+	var classe_id := str(personagem.get("classe_id", ""))
+	var classe: Dictionary = SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
+	if classe_id.is_empty():
+		seletor_classe.visible = true
+		botao_escolher_classe.visible = true
+		seletor_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
+		botao_escolher_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
+		rotulo_estado_classe.text = "A escolha de classe fica disponível no nível 10." if nivel < 10 else "Escolha uma classe. A escolha fica registrada no personagem."
+	else:
+		seletor_classe.visible = false
+		botao_escolher_classe.visible = false
+		var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
+		rotulo_estado_classe.text = "Classe: %s (%s) — afinidade racial: %s" % [
+			classe.get("nome", ""), classe.get("tipo", ""), "+10%" if afinidade else "não"
+		]
+
+	_adicionar_titulo_habilidade("Habilidades raciais")
+	for habilidade in raca.get("habilidades", []):
+		_adicionar_linha_habilidade(habilidade, "racial", {})
+
+	if not classe.is_empty():
+		_adicionar_titulo_habilidade("Habilidades de classe")
+		for habilidade in classe.get("habilidades", []):
+			_adicionar_linha_habilidade(habilidade, "classe", classe)
+	elif nivel >= 10:
+		_adicionar_titulo_habilidade("Escolha uma classe para ver suas habilidades")
+
+
+func _tipo_habilidade_texto(tipo: String) -> String:
+	match tipo:
+		"dano": return "Dano"
+		"cura": return "Cura"
+		"defesa": return "Defesa"
+		"buff": return "Suporte"
+		_: return "Fora de combate"
+
+
+func _adicionar_titulo_habilidade(texto: String) -> void:
+	var titulo := Label.new()
+	titulo.text = texto
+	titulo.add_theme_font_size_override("font_size", 17)
+	lista_habilidades.add_child(titulo)
+
+
+func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: Dictionary) -> void:
+	var id := str(habilidade.get("id", ""))
+	var ranks: Dictionary = personagem.get("ranks_habilidade", {})
+	var rank := int(ranks.get(id, 0))
+	var requisito := int(habilidade.get("nivel_desbloqueio", 1))
+	var desbloqueada := int(personagem.get("nivel", 1)) >= requisito
+	var efeito := SistemaHabilidades.efeito_percentual(personagem, habilidade, tipo, classe)
+	var bloco := VBoxContainer.new()
+	var nome := Label.new()
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nome.text = "%s — Rank %d/%d%s" % [
+		str(habilidade.get("nome", "Habilidade")), rank, SistemaHabilidades.MAXIMO_RANK,
+		" — efeito %d%%" % efeito if rank > 0 else " — sem rank"
+	]
+	bloco.add_child(nome)
+	var descricao := Label.new()
+	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descricao.text = str(habilidade.get("descricao", ""))
+	var atributos: PackedStringArray = []
+	var nomes_atributos := {
+		"forca":"Força", "destreza":"Destreza", "inteligencia":"Inteligência",
+		"vitalidade":"Vitalidade", "sabedoria":"Sabedoria", "carisma":"Carisma"
+	}
+	for atributo in habilidade.get("atributos", []):
+		atributos.append(str(nomes_atributos.get(str(atributo), atributo)))
+	descricao.text += "\nEscala com: %s" % ", ".join(atributos)
+	descricao.text += "\nMana: %d  |  Recarga: %d turno(s)  |  %s" % [
+		SistemaHabilidades.custo_mana(habilidade),
+		SistemaHabilidades.recarga(habilidade),
+		_tipo_habilidade_texto(str(habilidade.get("tipo", "")))
+	]
+	if not desbloqueada:
+		descricao.text += "  |  Desbloqueia no nível %d" % requisito
+	if tipo == "classe" and SistemaHabilidades.tem_afinidade(personagem, classe):
+		descricao.text += "  |  Afinidade: +10%"
+	bloco.add_child(descricao)
+	var botao := Button.new()
+	botao.text = "Aumentar rank (1 ponto)"
+	botao.disabled = not SistemaHabilidades.pode_subir_rank(personagem, habilidade, tipo)
+	botao.pressed.connect(_ao_subir_rank.bind(id, tipo))
+	bloco.add_child(botao)
+	lista_habilidades.add_child(bloco)
+
+
+func _atualizar_inventario() -> void:
+	if lista_itens == null or personagem.is_empty():
+		return
+	for filho in lista_itens.get_children():
+		filho.queue_free()
+	var itens := SistemaInventario.listar_itens(personagem, catalogo_itens)
+	var total := 0
+	for item in itens:
+		total += int(item.get("quantidade", 0))
+	rotulo_contagem_itens.text = "Tipos de item: %d  |  Itens totais: %d" % [itens.size(), total]
+	if itens.is_empty():
+		var vazio := Label.new()
+		vazio.text = "A mochila está vazia. Explore a masmorra para encontrar o primeiro saque."
+		vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lista_itens.add_child(vazio)
+		return
+
+	for item in itens:
+		var bloco := VBoxContainer.new()
+		var titulo := Label.new()
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		titulo.text = "%s × %d  —  %s / %s" % [
+			str(item.get("nome", "Item")), int(item.get("quantidade", 0)),
+			str(item.get("raridade", "Comum")), str(item.get("categoria", "Item"))
+		]
+		bloco.add_child(titulo)
+		var descricao := Label.new()
+		descricao.text = str(item.get("descricao", ""))
+		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bloco.add_child(descricao)
+		lista_itens.add_child(bloco)
+
+
+func _atualizar_hud_progresso() -> void:
+	if rotulo_progresso == null:
+		return
+	if personagem.is_empty():
+		rotulo_progresso.text = "Sem personagem carregado"
+		return
+	var nivel := int(personagem.get("nivel", 1))
+	var atual := int(personagem.get("xp_atual", 0))
+	var necessario := Progressao.xp_para_proximo_nivel(nivel)
+	if nivel >= Progressao.NIVEL_MAXIMO:
+		rotulo_progresso.text = "Nível %d — nível máximo" % nivel
+	else:
+		rotulo_progresso.text = "Nível %d — XP: %d / %d — pontos livres: %d" % [
+			nivel, atual, necessario, int(personagem.get("pontos_atributo", 0))
+		]
+
+
+func _atualizar_ficha() -> void:
+	if rotulo_ficha == null or personagem.is_empty():
+		return
+	var nivel := int(personagem.get("nivel", 1))
+	var xp_atual := int(personagem.get("xp_atual", 0))
+	var xp_necessario := Progressao.xp_para_proximo_nivel(nivel)
+	var pontos := int(personagem.get("pontos_atributo", 0))
+	var pendentes := _total_pontos_pendentes()
+	# Os derivados usam a prévia: os números reagem ao "+" antes de confirmar.
+	var previa := _personagem_previa()
+	var derivados: Dictionary = Progressao.calcular_derivados(previa)
+	var sufixo_previa := "  (prévia)" if pendentes > 0 else ""
+	rotulo_ficha.text = "Nível %d  |  XP %d / %d  |  XP total %d  |  Pontos livres %d%s\nVida máx. %.0f  |  Mana máx. %.0f\nDano FOR %.1f  |  distância DES %.1f  |  mágico INT %.1f\nDefesa %.1f  |  esquiva %.1f%%  |  cura SAB %.1f" % [
+		nivel, xp_atual, xp_necessario, int(personagem.get("xp_total", 0)), pontos, sufixo_previa,
+		float(derivados["vida_maxima"]), float(derivados["mana_maxima"]),
+		float(derivados["dano_corpo_a_corpo"]), float(derivados["dano_distancia"]),
+		float(derivados["dano_magico"]), float(derivados["defesa"]),
+		float(derivados["esquiva"]), float(derivados["cura"])
+	]
+	if rotulo_pendentes != null:
+		rotulo_pendentes.text = "Livres: %d  |  prévia: %d" % [pontos, pendentes]
+	if botao_confirmar_pontos != null:
+		botao_confirmar_pontos.disabled = pendentes <= 0
+	if botao_cancelar_pontos != null:
+		botao_cancelar_pontos.disabled = pendentes <= 0
+
+	for filho in lista_atributos.get_children():
+		filho.queue_free()
+	var valores: Dictionary = personagem.get("atributos", {})
+	var valores_previa: Dictionary = previa.get("atributos", {})
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var nomes := {
+		"forca": "Força", "destreza": "Destreza", "inteligencia": "Inteligência",
+		"vitalidade": "Vitalidade", "sabedoria": "Sabedoria", "carisma": "Carisma"
+	}
+	for atributo in Progressao.ATRIBUTOS:
+		var linha := HBoxContainer.new()
+		var valor := float(valores.get(atributo, 0.0))
+		var valor_previa := float(valores_previa.get(atributo, valor))
+		var multiplicador := float(multiplicadores.get(atributo, 1.0))
+		var adicionados := int(pontos_pendentes.get(atributo, 0))
+		var texto := Label.new()
+		if adicionados > 0:
+			texto.text = "%s: %.1f → %.1f  (×%.2f)  [+%d]" % [
+				nomes[atributo], valor, valor_previa, multiplicador, adicionados
+			]
+			texto.add_theme_color_override("font_color", Color("8ee06a"))
+		else:
+			texto.text = "%s: %.1f  (×%.2f)" % [nomes[atributo], valor, multiplicador]
+		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(texto)
+		var botao := Button.new()
+		botao.text = "+"
+		botao.custom_minimum_size = Vector2(38.0, 30.0)
+		botao.disabled = pontos <= 0 or pendentes >= pontos
+		botao.pressed.connect(_ao_pedir_ponto.bind(atributo))
+		linha.add_child(botao)
+		lista_atributos.add_child(linha)
+
+
+# O resumo só demonstra que os dados escolhidos chegaram ao jogo.
+func _carregar_personagem() -> Dictionary:
+	return SaveSystem.carregar()
+
+
+func _salvar_personagem() -> void:
+	_guardar_posicao_jogador()
+	SaveSystem.salvar(personagem)
+
+
+func _salvar_manualmente() -> void:
+	_guardar_posicao_jogador()
+	if SaveSystem.salvar(personagem):
+		print("Jogo salvo em user://personagem.json")

@@ -1,0 +1,8 @@
+{
+  "itens": [
+    {"id":"fragmento_cripta","nome":"Fragmento da Cripta","categoria":"Material","raridade":"Raro","descricao":"Um pedaço de pedra antiga que ainda guarda energia da cripta."},
+    {"id":"pocao_menor","nome":"Poção de Vida Menor","categoria":"Consumível","raridade":"Comum","descricao":"Recupera 40 pontos de vida ao ser usada durante o combate.","cura_vida":40},
+    {"id":"madeira_bruta","nome":"Madeira Bruta","categoria":"Material","raridade":"Normal","descricao":"Madeira comum usada em receitas e construções."},
+    {"id":"gema_lunar","nome":"Gema Lunar","categoria":"Material","raridade":"Superior","descricao":"Uma gema rara que brilha sob a luz da lua."}
+  ]
+}
