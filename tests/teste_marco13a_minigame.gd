@@ -1,9 +1,10 @@
-# Teste da revisão do Marco 13A: minijogo de precisão do farm.
+# Teste da revisão do Marco 13A: barra de precisão, acertos parciais e desgaste.
 extends SceneTree
 
 const Profissoes = preload("res://scripts/profession_system.gd")
 const Inventario = preload("res://scripts/inventory_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
+const FarmMinigameBar = preload("res://scripts/farm_minigame_bar.gd")
 
 var falhas := 0
 
@@ -20,17 +21,17 @@ func _initialize() -> void:
 	_run()
 
 
-func _personagem() -> Dictionary:
+func _personagem(raca_id: String = "anoes") -> Dictionary:
 	return {
-		"nome": "Borin", "raca_id": "anoes", "raca": "Anões", "genero": "Masculino",
+		"nome": "Borin", "raca_id": raca_id, "raca": "Anões", "genero": "Masculino",
 		"atributos": {"forca": 15, "destreza": 8, "inteligencia": 8, "vitalidade": 16, "sabedoria": 8, "carisma": 5},
 		"atributos_base": {"forca": 15, "destreza": 8, "inteligencia": 8, "vitalidade": 16, "sabedoria": 8, "carisma": 5},
 		"multiplicadores": {"forca": 1.5, "destreza": 1.0, "inteligencia": 1.0, "vitalidade": 2.0, "sabedoria": 1.0, "carisma": 1.0},
 		"nivel": 12, "xp_atual": 0, "xp_total": 0, "pontos_atributo": 0,
 		"pontos_habilidade": 0, "ranks_habilidade": {}, "classe_id": "",
-		"inventario": {}, "equipamento": {"arma": "picareta", "armadura": "", "acessorio": ""},
+		"historico_classes": [], "inventario": {}, "equipamento": {"arma": "picareta", "armadura": "", "acessorio": ""},
 		"sorte_profissao": {}, "coletas_profissao": {}, "ferramenta_inicial_entregue": true,
-		"mobs_respawn": {}
+		"desgaste_ferramentas": {}, "mobs_respawn": {}
 	}
 
 
@@ -52,33 +53,49 @@ func _run() -> void:
 	var dados := Profissoes.carregar_dados()
 	var catalogo := Inventario.carregar_catalogo()
 
-	# 1) Parâmetros: ferramenta deixa a bolinha mais lenta e dá chance de quebra.
-	var anao := _personagem()
+	# 1) Zonas da barra: centro 25%, amarelo dos dois lados e erro nas pontas.
+	var barra_teste: Control = FarmMinigameBar.new()
+	root.add_child(barra_teste)
+	_verificar(str(barra_teste.call("zona", 0.10)) == "erro", "ponta esquerda é erro")
+	_verificar(str(barra_teste.call("zona", 0.30)) == "acerto", "área amarela esquerda é acerto parcial")
+	_verificar(str(barra_teste.call("zona", 0.50)) == "coleta", "centro coleta na hora")
+	_verificar(str(barra_teste.call("zona", 0.70)) == "acerto", "área amarela direita é acerto parcial")
+	_verificar(str(barra_teste.call("zona", 0.90)) == "erro", "ponta direita é erro")
+	barra_teste.queue_free()
+
+	# 2) Afinidade deixa a bolinha mais lenta; fragilidade acelera.
+	var anao := _personagem("anoes")
 	var com_ferramenta := Profissoes.parametros_minigame(anao, dados, "mineracao", catalogo)
-	_verificar(bool(com_ferramenta.get("usa_ferramenta", false)), "picareta equipada é reconhecida no minijogo")
-	_verificar(str(com_ferramenta.get("ferramenta_nome", "")) == "Picareta", "nome da ferramenta aparece no HUD")
-	_verificar(is_equal_approx(float(com_ferramenta.get("fragilidade", 0.0)), 0.10), "picareta tem fragilidade 10%")
-	_verificar(float(com_ferramenta.get("chance_quebra", 0.0)) > 0.0, "ferramenta tem chance de quebrar no erro total")
-	_verificar(is_equal_approx(float(com_ferramenta.get("faixa_acerto", 0.0)), 0.075), "faixa de acerto com ferramenta")
+	var humano := _personagem("humanos")
+	var humano_params := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
+	_verificar(bool(com_ferramenta.get("usa_ferramenta", false)), "picareta equipada é reconhecida")
+	_verificar(float(com_ferramenta.get("velocidade", 0.0)) < float(humano_params.get("velocidade", 0.0)),
+		"anão com afinidade tem bolinha mais lenta que humano sem afinidade")
+	_verificar(int(com_ferramenta.get("acertos_parciais", 0)) == 3, "são necessários 3 acertos parciais")
+	_verificar(is_equal_approx(float(com_ferramenta.get("meia_faixa_central", 0.0)), 0.125),
+		"centro de coleta tem 25% de largura total")
 
 	anao["equipamento"]["arma"] = ""
 	var maos_nuas := Profissoes.parametros_minigame(anao, dados, "mineracao", catalogo)
 	_verificar(not bool(maos_nuas.get("usa_ferramenta", false)), "mãos nuas são detectadas")
 	_verificar(float(maos_nuas.get("velocidade", 0.0)) > float(com_ferramenta.get("velocidade", 0.0)),
 		"mãos nuas deixam a bolinha mais rápida")
-	_verificar(float(maos_nuas.get("faixa_acerto", 0.0)) < float(com_ferramenta.get("faixa_acerto", 0.0)),
-		"mãos nuas deixam a faixa de acerto menor")
-	_verificar(is_equal_approx(float(maos_nuas.get("chance_quebra", 0.0)), 0.0), "mãos nuas não quebram ferramenta")
 
-	# 2) Quebra da ferramenta remove a arma equipada e registra o evento.
+	# 3) Desgaste: 5% a 100%, quebra garantida ao chegar em 100%.
 	anao["equipamento"]["arma"] = "picareta"
-	var quebrada := Profissoes.quebrar_ferramenta(anao, dados, "mineracao", catalogo)
-	_verificar(quebrada == "Picareta", "quebra devolve o nome da ferramenta")
-	_verificar(str(anao["equipamento"]["arma"]).is_empty(), "arma quebrada sai do equipamento")
+	anao["desgaste_ferramentas"] = {"picareta": 0.0}
+	var desgaste1 := Profissoes.aplicar_desgaste(anao, dados, "mineracao", catalogo, 0.0)
+	_verificar(not bool(desgaste1.get("quebrou", true)), "desgaste não quebra quando a chance é zero")
+	_verificar(float(desgaste1.get("desgaste", 0.0)) >= 5.0, "erro desgasta pelo menos 5%")
+	_verificar(str(anao["equipamento"]["arma"]) == "picareta", "ferramenta continua equipada após desgaste")
+	anao["desgaste_ferramentas"] = {"picareta": 95.0}
+	var desgaste2 := Profissoes.aplicar_desgaste(anao, dados, "mineracao", catalogo, 0.0)
+	_verificar(bool(desgaste2.get("quebrou", false)), "ao chegar em 100% a ferramenta quebra")
+	_verificar(str(anao["equipamento"]["arma"]).is_empty(), "ferramenta quebrada sai do equipamento")
 	_verificar(int(anao.get("ferramentas_quebradas", 0)) == 1, "quebra foi registrada no personagem")
 
-	# 3) Mundo: E abre a barra, +2 tentativas e centro coleta.
-	var heroi := _personagem()
+	# 4) Mundo: E abre o minijogo, câmera de perfil e personagem encarando o nó.
+	var heroi := _personagem("anoes")
 	heroi["raca"] = "Anões"
 	SaveSystem.salvar(heroi)
 	var cena: Node = load("res://scenes/Main.tscn").instantiate()
@@ -97,24 +114,17 @@ func _run() -> void:
 	await process_frame
 	cena.call("_ao_pressionar_coletar")
 	await process_frame
-	_verificar(bool(cena.get("_minigame_ativo")), "E abre o minijogo em vez de coletar na hora")
+	_verificar(bool(cena.get("_minigame_ativo")), "E abre o minijogo")
 	_verificar(cena.painel_minigame.visible, "painel grande do minijogo aparece")
 	_verificar(bool(cena.jogador_atual.get("interacao_bloqueada")), "movimento fica bloqueado durante a coleta")
+	_verificar(bool(cena.jogador_atual.get("_tem_ponto_olhar")), "personagem encara o objeto coletado")
+	_verificar(bool(cena.camera_rig.get("_zoom_coleta_ativo")), "câmera entra no zoom de perfil da coleta")
 	_verificar(str(cena.rotulo_minigame_titulo.text).contains("Mineração"), "título mostra a profissão")
-	_verificar(int(cena.get("_tentativas_minigame")) == 3, "começa com 3 tentativas")
 	var barra: Control = cena.get("barra_minigame")
 	_verificar(bool(barra.get("ativa")), "bolinha começa correndo")
 	_verificar(float(barra.get("velocidade")) > 0.0, "velocidade da bolinha foi configurada")
 
-	# Ponto +2: consome a tentativa atual e devolve duas.
-	barra.set("progresso", 0.25)
-	cena.call("_parar_minigame")
-	_verificar(bool(cena.get("_minigame_ativo")), "ponto +2 mantém o minijogo ativo")
-	_verificar(int(cena.get("_tentativas_minigame")) == 4, "+2 tentativas entram no contador")
-	_verificar(float(cena.get("_pausa_minigame")) > 0.0, "há uma pausa antes da bolinha voltar")
-	_verificar(str(cena.rotulo_minigame_resultado.text).contains("+2"), "aviso confirma as tentativas extras")
-
-	# Centro: coleta na hora e fecha o painel.
+	# Centro coleta na hora.
 	var antes := _total_itens(cena.personagem)
 	barra.set("progresso", 0.5)
 	cena.call("_parar_minigame")
@@ -123,20 +133,48 @@ func _run() -> void:
 	_verificar(not cena.painel_minigame.visible, "painel fecha depois da coleta")
 	_verificar(not bool(no.call("disponivel")), "nó entra em recarga depois da coleta")
 	_verificar(_total_itens(cena.personagem) > antes, "material entrou no inventário")
-	_verificar(not bool(cena.jogador_atual.get("interacao_bloqueada")), "movimento volta ao normal")
+	_verificar(not bool(cena.camera_rig.get("_zoom_coleta_ativo")), "câmera volta ao normal")
+	_verificar(not bool(cena.jogador_atual.get("_tem_ponto_olhar")), "personagem deixa de encarar o nó")
 
-	# 4) Erro total com chance forçada quebra a ferramenta.
+	# 5) Área amarela exige 3 acertos; erro no meio perde um acerto sem dano.
 	no.call("avancar_tempo", 999.0)
 	cena.call("_iniciar_minigame", no)
 	await process_frame
-	var dados_minigame: Dictionary = cena.get("_dados_minigame")
-	dados_minigame["chance_quebra"] = 1.0
-	cena.set("_dados_minigame", dados_minigame)
+	barra.set("progresso", 0.30)
+	cena.call("_parar_minigame")
+	_verificar(int(cena.get("_acertos_parciais")) == 1, "primeiro acerto parcial conta")
+	_verificar(bool(cena.get("_minigame_ativo")), "um acerto parcial não coleta ainda")
+	barra.set("progresso", 0.70)
+	cena.call("_parar_minigame")
+	_verificar(int(cena.get("_acertos_parciais")) == 2, "segundo acerto parcial conta")
+	barra.set("progresso", 0.30)
+	cena.call("_parar_minigame")
+	await process_frame
+	_verificar(not bool(cena.get("_minigame_ativo")), "terceiro acerto parcial coleta")
+	_verificar(not bool(no.call("disponivel")), "nó entra em recarga no terceiro acerto")
+
+	no.call("avancar_tempo", 999.0)
+	cena.call("_iniciar_minigame", no)
+	await process_frame
+	barra.set("progresso", 0.30)
+	cena.call("_parar_minigame")
+	barra.set("progresso", 0.10)
+	cena.call("_parar_minigame")
+	await process_frame
+	_verificar(not bool(cena.get("_minigame_ativo")), "erro com acerto parcial zera e encerra")
+	_verificar(str(cena.personagem["equipamento"]["arma"]) == "picareta", "erro sem acertos não danifica a ferramenta")
+	_verificar(str(cena.rotulo_mensagem_farm.text).contains("sem dano"), "mensagem avisa que não houve dano")
+
+	# 6) Erro total na ponta desgasta e pode quebrar ao chegar em 100%.
+	no.call("avancar_tempo", 999.0)
+	cena.personagem["desgaste_ferramentas"] = {"picareta": 95.0}
+	cena.call("_iniciar_minigame", no)
+	await process_frame
 	barra.set("progresso", 0.0)
 	cena.call("_parar_minigame")
 	await process_frame
 	_verificar(not bool(cena.get("_minigame_ativo")), "erro total encerra o minijogo")
-	_verificar(str(cena.personagem["equipamento"]["arma"]).is_empty(), "erro total quebrou a picareta")
+	_verificar(str(cena.personagem["equipamento"]["arma"]).is_empty(), "erro total em 100% quebrou a picareta")
 	_verificar(int(cena.personagem.get("ferramentas_quebradas", 0)) == 1, "quebra foi contabilizada no save")
 	_verificar(str(cena.rotulo_mensagem_farm.text).contains("quebrou"), "mensagem avisa que a ferramenta quebrou")
 

@@ -25,8 +25,9 @@ func _run() -> void:
 	for raca in dados.get("racas", {}).values():
 		todas.append_array(raca.get("habilidades", []))
 	for classe in dados.get("classes", []):
-		todas.append_array(classe.get("habilidades", []))
-	# As linhagens evolutivas herdam habilidades dos arquétipos; conta ids únicos.
+		# As linhagens evolutivas geram versões novas; a base são os 14 arquétipos.
+		if str(classe.get("tipo", "")) != "evolutiva":
+			todas.append_array(classe.get("habilidades", []))
 	var unicas := {}
 	for habilidade in todas:
 		if habilidade is Dictionary:

@@ -9,6 +9,9 @@ var _tempo_travado := 0.0               # Detecta quando bate em obstáculo e pa
 var _marcador: MeshInstance3D           # Marcador visual do ponto clicado
 var interacao_bloqueada := false        # Ficha/habilidades/inventário abertos
 var multiplicador_velocidade := 1.0     # Passiva racial (fadas +12%)
+# Marco 13A revisado: durante a coleta o personagem encara o objeto.
+var _ponto_olhar := Vector3.ZERO
+var _tem_ponto_olhar := false
 
 
 func _ready() -> void:
@@ -67,6 +70,18 @@ func definir_interacao_ativa(ativa: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_marcador.visible = false
+	else:
+		_tem_ponto_olhar = false
+
+
+# Faz o personagem encarar um ponto do mundo (usado na coleta).
+func definir_olhar_para(ponto: Vector3) -> void:
+	_ponto_olhar = ponto
+	_tem_ponto_olhar = true
+
+
+func limpar_olhar() -> void:
+	_tem_ponto_olhar = false
 
 
 # Clique esquerdo no chão = definir novo destino.
@@ -106,7 +121,10 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		else:
 			velocity.y -= Cfg.GRAVIDADE * delta
-		_olhar_para_camera(delta)
+		if _tem_ponto_olhar:
+			_olhar_para_ponto(_ponto_olhar, delta)
+		else:
+			_olhar_para_camera(delta)
 		move_and_slide()
 		_marcador.visible = false
 		return
@@ -178,4 +196,14 @@ func _olhar_para_camera(delta: float) -> void:
 		return
 	# Mesma convenção do movimento: a frente do corpo é -Z.
 	var angulo_alvo := atan2(-para_camera.x, -para_camera.z)
+	rotation.y = lerp_angle(rotation.y, angulo_alvo, clampf(Cfg.VELOCIDADE_GIRO * delta, 0.0, 1.0))
+
+
+# Gira o personagem para encarar um ponto fixo (objeto da coleta).
+func _olhar_para_ponto(ponto: Vector3, delta: float) -> void:
+	var direcao := ponto - global_position
+	direcao.y = 0.0
+	if direcao.length_squared() < 0.0001:
+		return
+	var angulo_alvo := atan2(-direcao.x, -direcao.z)
 	rotation.y = lerp_angle(rotation.y, angulo_alvo, clampf(Cfg.VELOCIDADE_GIRO * delta, 0.0, 1.0))

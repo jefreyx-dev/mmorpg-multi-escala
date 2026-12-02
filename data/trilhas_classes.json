@@ -1,73 +1,198 @@
 {
-  "niveis_evolucao": [10, 30, 60],
+  "niveis": {
+    "inicial": 10,
+    "evolucao": 30,
+    "final": 60
+  },
   "racas": {
     "humanos": [
       {
         "id": "humano_guerreiro",
         "nome": "Guerreiro",
         "arquetipo": "guerreiro",
-        "atributos_principais": ["forca", "vitalidade"],
-        "estagios": [
-          {"id": "humano_guerreiro_1", "nome": "Guerreiro", "nivel": 10},
-          {"id": "humano_guerreiro_2", "nome": "Lanceiro", "nivel": 30, "bonus_atributos": {"forca": 2, "vitalidade": 1}},
-          {"id": "humano_guerreiro_3", "nome": "Lord da Guerra", "nivel": 60, "bonus_atributos": {"forca": 4, "vitalidade": 2, "sabedoria": 1}}
+        "atributos_principais": [
+          "forca",
+          "vitalidade"
+        ],
+        "ramos": [
+          {
+            "id": "humano_lanceiro",
+            "nome": "Lanceiro",
+            "foco": "dano",
+            "final": {
+              "id": "humano_lord_guerra",
+              "nome": "Lord da Guerra",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "humano_guardiao_linha",
+            "nome": "Guardião de Linha",
+            "foco": "defesa",
+            "final": {
+              "id": "humano_bastiao_real",
+              "nome": "Bastião Real",
+              "foco": "defesa"
+            }
+          }
         ]
       },
       {
         "id": "humano_soldado",
         "nome": "Soldado",
         "arquetipo": "paladino",
-        "atributos_principais": ["forca", "sabedoria", "carisma"],
-        "estagios": [
-          {"id": "humano_soldado_1", "nome": "Soldado", "nivel": 10},
-          {"id": "humano_soldado_2", "nome": "Cavaleiro", "nivel": 30, "bonus_atributos": {"forca": 2, "vitalidade": 1}},
-          {"id": "humano_soldado_3", "nome": "Templário", "nivel": 60, "bonus_atributos": {"forca": 3, "vitalidade": 2, "sabedoria": 2}}
+        "atributos_principais": [
+          "forca",
+          "sabedoria",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "humano_cavaleiro",
+            "nome": "Cavaleiro",
+            "foco": "defesa",
+            "final": {
+              "id": "humano_templario",
+              "nome": "Templário",
+              "foco": "defesa"
+            }
+          },
+          {
+            "id": "humano_inquisidor",
+            "nome": "Inquisidor",
+            "foco": "dano",
+            "final": {
+              "id": "humano_executor_sagrado",
+              "nome": "Executor Sagrado",
+              "foco": "dano"
+            }
+          }
         ]
       },
       {
-        "id": "humano_pirata",
-        "nome": "Pirata",
+        "id": "humano_batedor",
+        "nome": "Batedor",
         "arquetipo": "ladino",
-        "atributos_principais": ["destreza", "carisma"],
-        "estagios": [
-          {"id": "humano_pirata_1", "nome": "Pirata", "nivel": 10},
-          {"id": "humano_pirata_2", "nome": "Marujo", "nivel": 30, "bonus_atributos": {"destreza": 2, "vitalidade": 1}},
-          {"id": "humano_pirata_3", "nome": "Capitão", "nivel": 60, "bonus_atributos": {"destreza": 4, "carisma": 2, "vitalidade": 1}}
+        "atributos_principais": [
+          "destreza",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "humano_espadachim",
+            "nome": "Espadachim",
+            "foco": "dano",
+            "final": {
+              "id": "humano_mestre_lamina",
+              "nome": "Mestre de Lâminas",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "humano_infiltrador",
+            "nome": "Infiltrador",
+            "foco": "controle",
+            "final": {
+              "id": "humano_mestre_sombras",
+              "nome": "Mestre das Sombras",
+              "foco": "controle"
+            }
+          }
         ]
       }
     ],
     "orcs": [
       {
-        "id": "orc_guerreiro",
+        "id": "orc_bruto",
         "nome": "Bruto",
         "arquetipo": "guerreiro",
-        "atributos_principais": ["forca", "vitalidade"],
-        "estagios": [
-          {"id": "orc_guerreiro_1", "nome": "Bruto", "nivel": 10},
-          {"id": "orc_guerreiro_2", "nome": "Berserker", "nivel": 30, "bonus_atributos": {"forca": 3, "vitalidade": 1}},
-          {"id": "orc_guerreiro_3", "nome": "Senhor da Guerra", "nivel": 60, "bonus_atributos": {"forca": 5, "vitalidade": 2}}
+        "atributos_principais": [
+          "forca",
+          "vitalidade"
+        ],
+        "ramos": [
+          {
+            "id": "orc_berserker",
+            "nome": "Berserker",
+            "foco": "dano",
+            "final": {
+              "id": "orc_senhor_guerra",
+              "nome": "Senhor da Guerra",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "orc_quebra_escudos",
+            "nome": "Quebra-Escudos",
+            "foco": "defesa",
+            "final": {
+              "id": "orc_colosso_guerra",
+              "nome": "Colosso de Guerra",
+              "foco": "defesa"
+            }
+          }
         ]
       },
       {
         "id": "orc_xama",
         "nome": "Xamã",
         "arquetipo": "curandeiro",
-        "atributos_principais": ["sabedoria", "vitalidade"],
-        "estagios": [
-          {"id": "orc_xama_1", "nome": "Xamã", "nivel": 10},
-          {"id": "orc_xama_2", "nome": "Caçador de Espíritos", "nivel": 30, "bonus_atributos": {"sabedoria": 2, "vitalidade": 1}},
-          {"id": "orc_xama_3", "nome": "Xamã Ancestral", "nivel": 60, "bonus_atributos": {"sabedoria": 4, "vitalidade": 2, "carisma": 1}}
+        "atributos_principais": [
+          "sabedoria",
+          "vitalidade"
+        ],
+        "ramos": [
+          {
+            "id": "orc_curandeiro_espiritual",
+            "nome": "Curandeiro Espiritual",
+            "foco": "cura",
+            "final": {
+              "id": "orc_xama_ancestral",
+              "nome": "Xamã Ancestral",
+              "foco": "cura"
+            }
+          },
+          {
+            "id": "orc_porta_voz_mortos",
+            "nome": "Porta-Voz dos Mortos",
+            "foco": "magia",
+            "final": {
+              "id": "orc_senhor_espiritos",
+              "nome": "Senhor dos Espíritos",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "orc_cacador",
         "nome": "Caçador",
         "arquetipo": "cacador",
-        "atributos_principais": ["destreza", "sabedoria"],
-        "estagios": [
-          {"id": "orc_cacador_1", "nome": "Caçador", "nivel": 10},
-          {"id": "orc_cacador_2", "nome": "Rastreador", "nivel": 30, "bonus_atributos": {"destreza": 2, "sabedoria": 1}},
-          {"id": "orc_cacador_3", "nome": "Matador de Feras", "nivel": 60, "bonus_atributos": {"destreza": 4, "sabedoria": 2, "vitalidade": 1}}
+        "atributos_principais": [
+          "destreza",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "orc_rastreador",
+            "nome": "Rastreador",
+            "foco": "dano",
+            "final": {
+              "id": "orc_matador_feras",
+              "nome": "Matador de Feras",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "orc_domador",
+            "nome": "Domador",
+            "foco": "controle",
+            "final": {
+              "id": "orc_senhor_feras",
+              "nome": "Senhor das Feras",
+              "foco": "controle"
+            }
+          }
         ]
       }
     ],
@@ -76,33 +201,93 @@
         "id": "elfo_arqueiro",
         "nome": "Arqueiro",
         "arquetipo": "cacador",
-        "atributos_principais": ["destreza", "sabedoria"],
-        "estagios": [
-          {"id": "elfo_arqueiro_1", "nome": "Arqueiro", "nivel": 10},
-          {"id": "elfo_arqueiro_2", "nome": "Patrulheiro", "nivel": 30, "bonus_atributos": {"destreza": 2, "sabedoria": 1}},
-          {"id": "elfo_arqueiro_3", "nome": "Mestre Arqueiro", "nivel": 60, "bonus_atributos": {"destreza": 5, "sabedoria": 2}}
+        "atributos_principais": [
+          "destreza",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "elfo_patrulheiro",
+            "nome": "Patrulheiro",
+            "foco": "dano",
+            "final": {
+              "id": "elfo_mestre_arqueiro",
+              "nome": "Mestre Arqueiro",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "elfo_sentinela",
+            "nome": "Sentinela",
+            "foco": "defesa",
+            "final": {
+              "id": "elfo_guardiao_floresta",
+              "nome": "Guardião da Floresta",
+              "foco": "defesa"
+            }
+          }
         ]
       },
       {
         "id": "elfo_arcanista",
         "nome": "Arcanista",
         "arquetipo": "arcanista",
-        "atributos_principais": ["inteligencia", "sabedoria"],
-        "estagios": [
-          {"id": "elfo_arcanista_1", "nome": "Arcanista", "nivel": 10},
-          {"id": "elfo_arcanista_2", "nome": "Evocador Élfico", "nivel": 30, "bonus_atributos": {"inteligencia": 2, "sabedoria": 1}},
-          {"id": "elfo_arcanista_3", "nome": "Arquimago Lunar", "nivel": 60, "bonus_atributos": {"inteligencia": 4, "sabedoria": 3}}
+        "atributos_principais": [
+          "inteligencia",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "elfo_evocador",
+            "nome": "Evocador",
+            "foco": "magia",
+            "final": {
+              "id": "elfo_arquimago_lunar",
+              "nome": "Arquimago Lunar",
+              "foco": "magia"
+            }
+          },
+          {
+            "id": "elfo_tecelao_ilusao",
+            "nome": "Tecelão de Ilusões",
+            "foco": "controle",
+            "final": {
+              "id": "elfo_mestre_espelhos",
+              "nome": "Mestre dos Espelhos",
+              "foco": "controle"
+            }
+          }
         ]
       },
       {
-        "id": "elfo_lamina",
+        "id": "elfo_dancarino_lamina",
         "nome": "Dançarino das Lâminas",
         "arquetipo": "ladino",
-        "atributos_principais": ["destreza", "carisma"],
-        "estagios": [
-          {"id": "elfo_lamina_1", "nome": "Dançarino das Lâminas", "nivel": 10},
-          {"id": "elfo_lamina_2", "nome": "Lâmina do Vento", "nivel": 30, "bonus_atributos": {"destreza": 2, "carisma": 1}},
-          {"id": "elfo_lamina_3", "nome": "Senhor das Folhas", "nivel": 60, "bonus_atributos": {"destreza": 4, "carisma": 2, "vitalidade": 1}}
+        "atributos_principais": [
+          "destreza",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "elfo_lamina_vento",
+            "nome": "Lâmina do Vento",
+            "foco": "dano",
+            "final": {
+              "id": "elfo_senhor_folhas",
+              "nome": "Senhor das Folhas",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "elfo_assassino_sombrio",
+            "nome": "Assassino Sombrio",
+            "foco": "controle",
+            "final": {
+              "id": "elfo_ceifador",
+              "nome": "Ceifador Élfico",
+              "foco": "controle"
+            }
+          }
         ]
       }
     ],
@@ -111,33 +296,94 @@
         "id": "druida_curandeiro",
         "nome": "Curandeiro",
         "arquetipo": "curandeiro",
-        "atributos_principais": ["sabedoria", "carisma"],
-        "estagios": [
-          {"id": "druida_curandeiro_1", "nome": "Curandeiro", "nivel": 10},
-          {"id": "druida_curandeiro_2", "nome": "Guardião da Vida", "nivel": 30, "bonus_atributos": {"sabedoria": 2, "carisma": 1}},
-          {"id": "druida_curandeiro_3", "nome": "Hierofante", "nivel": 60, "bonus_atributos": {"sabedoria": 4, "carisma": 2, "vitalidade": 1}}
+        "atributos_principais": [
+          "sabedoria",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "druida_guardiao_vida",
+            "nome": "Guardião da Vida",
+            "foco": "cura",
+            "final": {
+              "id": "druida_hierofante",
+              "nome": "Hierofante",
+              "foco": "cura"
+            }
+          },
+          {
+            "id": "druida_purificador",
+            "nome": "Purificador",
+            "foco": "magia",
+            "final": {
+              "id": "druida_voz_primavera",
+              "nome": "Voz da Primavera",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "druida_guardiao",
         "nome": "Guardião",
         "arquetipo": "guardiao",
-        "atributos_principais": ["vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "druida_guardiao_1", "nome": "Guardião", "nivel": 10},
-          {"id": "druida_guardiao_2", "nome": "Protetor da Floresta", "nivel": 30, "bonus_atributos": {"vitalidade": 2, "sabedoria": 1}},
-          {"id": "druida_guardiao_3", "nome": "Colosso Verde", "nivel": 60, "bonus_atributos": {"vitalidade": 5, "sabedoria": 2}}
+        "atributos_principais": [
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "druida_protetor_floresta",
+            "nome": "Protetor da Floresta",
+            "foco": "defesa",
+            "final": {
+              "id": "druida_colosso_verde",
+              "nome": "Colosso Verde",
+              "foco": "defesa"
+            }
+          },
+          {
+            "id": "druida_senhor_raizes",
+            "nome": "Senhor das Raízes",
+            "foco": "controle",
+            "final": {
+              "id": "druida_coracao_mata",
+              "nome": "Coração da Mata",
+              "foco": "controle"
+            }
+          }
         ]
       },
       {
         "id": "druida_explorador",
         "nome": "Explorador",
         "arquetipo": "explorador",
-        "atributos_principais": ["destreza", "vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "druida_explorador_1", "nome": "Explorador", "nivel": 10},
-          {"id": "druida_explorador_2", "nome": "Andarilho Selvagem", "nivel": 30, "bonus_atributos": {"destreza": 2, "vitalidade": 1}},
-          {"id": "druida_explorador_3", "nome": "Avatar da Natureza", "nivel": 60, "bonus_atributos": {"destreza": 3, "vitalidade": 2, "sabedoria": 2}}
+        "atributos_principais": [
+          "destreza",
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "druida_andarilho_selvagem",
+            "nome": "Andarilho Selvagem",
+            "foco": "dano",
+            "final": {
+              "id": "druida_avatar_natureza",
+              "nome": "Avatar da Natureza",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "druida_domador_feras",
+            "nome": "Domador de Feras",
+            "foco": "suporte",
+            "final": {
+              "id": "druida_senhor_animais",
+              "nome": "Senhor dos Animais",
+              "foco": "suporte"
+            }
+          }
         ]
       }
     ],
@@ -146,33 +392,94 @@
         "id": "mago_arcanista",
         "nome": "Arcanista",
         "arquetipo": "arcanista",
-        "atributos_principais": ["inteligencia", "sabedoria"],
-        "estagios": [
-          {"id": "mago_arcanista_1", "nome": "Arcanista", "nivel": 10},
-          {"id": "mago_arcanista_2", "nome": "Evocador", "nivel": 30, "bonus_atributos": {"inteligencia": 2, "sabedoria": 1}},
-          {"id": "mago_arcanista_3", "nome": "Arquimago", "nivel": 60, "bonus_atributos": {"inteligencia": 5, "sabedoria": 2}}
+        "atributos_principais": [
+          "inteligencia",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "mago_evocador",
+            "nome": "Evocador",
+            "foco": "magia",
+            "final": {
+              "id": "mago_arquimago",
+              "nome": "Arquimago",
+              "foco": "magia"
+            }
+          },
+          {
+            "id": "mago_elementalista",
+            "nome": "Elementalista",
+            "foco": "dano",
+            "final": {
+              "id": "mago_senhor_elementos",
+              "nome": "Senhor dos Elementos",
+              "foco": "dano"
+            }
+          }
         ]
       },
       {
         "id": "mago_encantador",
         "nome": "Encantador",
         "arquetipo": "encantador",
-        "atributos_principais": ["carisma", "inteligencia"],
-        "estagios": [
-          {"id": "mago_encantador_1", "nome": "Encantador", "nivel": 10},
-          {"id": "mago_encantador_2", "nome": "Ilusionista", "nivel": 30, "bonus_atributos": {"carisma": 2, "inteligencia": 1}},
-          {"id": "mago_encantador_3", "nome": "Mestre dos Encantos", "nivel": 60, "bonus_atributos": {"carisma": 4, "inteligencia": 3}}
+        "atributos_principais": [
+          "carisma",
+          "inteligencia"
+        ],
+        "ramos": [
+          {
+            "id": "mago_ilusionista",
+            "nome": "Ilusionista",
+            "foco": "controle",
+            "final": {
+              "id": "mago_mestre_encantos",
+              "nome": "Mestre dos Encantos",
+              "foco": "controle"
+            }
+          },
+          {
+            "id": "mago_mente_arcana",
+            "nome": "Mente-Arcana",
+            "foco": "magia",
+            "final": {
+              "id": "mago_senhor_vontade",
+              "nome": "Senhor da Vontade",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "mago_combatente",
         "nome": "Combatente Arcano",
         "arquetipo": "combatente_arcano",
-        "atributos_principais": ["forca", "inteligencia", "destreza"],
-        "estagios": [
-          {"id": "mago_combatente_1", "nome": "Combatente Arcano", "nivel": 10},
-          {"id": "mago_combatente_2", "nome": "Cavaleiro Rúnico", "nivel": 30, "bonus_atributos": {"forca": 2, "inteligencia": 1}},
-          {"id": "mago_combatente_3", "nome": "Lorde Arcano", "nivel": 60, "bonus_atributos": {"forca": 3, "inteligencia": 3, "destreza": 1}}
+        "atributos_principais": [
+          "forca",
+          "inteligencia",
+          "destreza"
+        ],
+        "ramos": [
+          {
+            "id": "mago_cavaleiro_runico",
+            "nome": "Cavaleiro Rúnico",
+            "foco": "dano",
+            "final": {
+              "id": "mago_lorde_arcano",
+              "nome": "Lorde Arcano",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "mago_guardiao_runico",
+            "nome": "Guardião Rúnico",
+            "foco": "defesa",
+            "final": {
+              "id": "mago_bastiao_arcano",
+              "nome": "Bastião Arcano",
+              "foco": "defesa"
+            }
+          }
         ]
       }
     ],
@@ -181,33 +488,93 @@
         "id": "anao_guerreiro",
         "nome": "Guerreiro",
         "arquetipo": "guerreiro",
-        "atributos_principais": ["forca", "vitalidade"],
-        "estagios": [
-          {"id": "anao_guerreiro_1", "nome": "Guerreiro", "nivel": 10},
-          {"id": "anao_guerreiro_2", "nome": "Machadeiro de Guerra", "nivel": 30, "bonus_atributos": {"forca": 2, "vitalidade": 1}},
-          {"id": "anao_guerreiro_3", "nome": "Senhor da Forja", "nivel": 60, "bonus_atributos": {"forca": 4, "vitalidade": 3}}
+        "atributos_principais": [
+          "forca",
+          "vitalidade"
+        ],
+        "ramos": [
+          {
+            "id": "anao_machadeiro_guerra",
+            "nome": "Machadeiro de Guerra",
+            "foco": "dano",
+            "final": {
+              "id": "anao_senhor_forja",
+              "nome": "Senhor da Forja",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "anao_escudeiro_ferro",
+            "nome": "Escudeiro de Ferro",
+            "foco": "defesa",
+            "final": {
+              "id": "anao_guardiao_martelo",
+              "nome": "Guardião do Martelo",
+              "foco": "defesa"
+            }
+          }
         ]
       },
       {
         "id": "anao_guardiao",
         "nome": "Guardião",
         "arquetipo": "guardiao",
-        "atributos_principais": ["vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "anao_guardiao_1", "nome": "Guardião", "nivel": 10},
-          {"id": "anao_guardiao_2", "nome": "Escudeiro Rúnico", "nivel": 30, "bonus_atributos": {"vitalidade": 2, "sabedoria": 1}},
-          {"id": "anao_guardiao_3", "nome": "Guardião do Martelo", "nivel": 60, "bonus_atributos": {"vitalidade": 5, "sabedoria": 2}}
+        "atributos_principais": [
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "anao_protetor_forja",
+            "nome": "Protetor da Forja",
+            "foco": "defesa",
+            "final": {
+              "id": "anao_bastiao_ferro",
+              "nome": "Bastião de Ferro",
+              "foco": "defesa"
+            }
+          },
+          {
+            "id": "anao_purificador_runas",
+            "nome": "Purificador de Runas",
+            "foco": "magia",
+            "final": {
+              "id": "anao_runemestre",
+              "nome": "Runemestre",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "anao_artesao",
         "nome": "Artesão",
         "arquetipo": "artesao",
-        "atributos_principais": ["inteligencia", "vitalidade"],
-        "estagios": [
-          {"id": "anao_artesao_1", "nome": "Artesão", "nivel": 10},
-          {"id": "anao_artesao_2", "nome": "Engenheiro", "nivel": 30, "bonus_atributos": {"inteligencia": 2, "vitalidade": 1}},
-          {"id": "anao_artesao_3", "nome": "Mestre Artífice", "nivel": 60, "bonus_atributos": {"inteligencia": 4, "vitalidade": 2, "destreza": 1}}
+        "atributos_principais": [
+          "inteligencia",
+          "vitalidade"
+        ],
+        "ramos": [
+          {
+            "id": "anao_engenheiro",
+            "nome": "Engenheiro",
+            "foco": "suporte",
+            "final": {
+              "id": "anao_mestre_artifice",
+              "nome": "Mestre Artífice",
+              "foco": "suporte"
+            }
+          },
+          {
+            "id": "anao_ferreiro_guerra",
+            "nome": "Ferreiro de Guerra",
+            "foco": "dano",
+            "final": {
+              "id": "anao_senhor_chamas",
+              "nome": "Senhor das Chamas",
+              "foco": "dano"
+            }
+          }
         ]
       }
     ],
@@ -216,33 +583,94 @@
         "id": "sereia_curandeira",
         "nome": "Curandeira",
         "arquetipo": "curandeiro",
-        "atributos_principais": ["sabedoria", "carisma"],
-        "estagios": [
-          {"id": "sereia_curandeira_1", "nome": "Curandeira", "nivel": 10},
-          {"id": "sereia_curandeira_2", "nome": "Sirena Coral", "nivel": 30, "bonus_atributos": {"sabedoria": 2, "carisma": 1}},
-          {"id": "sereia_curandeira_3", "nome": "Sacerdotisa das Marés", "nivel": 60, "bonus_atributos": {"sabedoria": 4, "carisma": 3}}
+        "atributos_principais": [
+          "sabedoria",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "sereia_sirena_coral",
+            "nome": "Sirena Coral",
+            "foco": "cura",
+            "final": {
+              "id": "sereia_sacerdotisa_mares",
+              "nome": "Sacerdotisa das Marés",
+              "foco": "cura"
+            }
+          },
+          {
+            "id": "sereia_voz_profundezas",
+            "nome": "Voz das Profundezas",
+            "foco": "magia",
+            "final": {
+              "id": "sereia_oraculo_mar",
+              "nome": "Oráculo do Mar",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "sereia_encantadora",
         "nome": "Encantadora",
         "arquetipo": "encantador",
-        "atributos_principais": ["carisma", "inteligencia"],
-        "estagios": [
-          {"id": "sereia_encantadora_1", "nome": "Encantadora", "nivel": 10},
-          {"id": "sereia_encantadora_2", "nome": "Cantora das Ondas", "nivel": 30, "bonus_atributos": {"carisma": 2, "inteligencia": 1}},
-          {"id": "sereia_encantadora_3", "nome": "Rainha das Profundezas", "nivel": 60, "bonus_atributos": {"carisma": 5, "inteligencia": 2}}
+        "atributos_principais": [
+          "carisma",
+          "inteligencia"
+        ],
+        "ramos": [
+          {
+            "id": "sereia_cantora_ondas",
+            "nome": "Cantora das Ondas",
+            "foco": "controle",
+            "final": {
+              "id": "sereia_rainha_profundezas",
+              "nome": "Rainha das Profundezas",
+              "foco": "controle"
+            }
+          },
+          {
+            "id": "sereia_tecela_mares",
+            "nome": "Tecelã de Marés",
+            "foco": "magia",
+            "final": {
+              "id": "sereia_senhora_tempestades",
+              "nome": "Senhora das Tempestades",
+              "foco": "magia"
+            }
+          }
         ]
       },
       {
         "id": "sereia_mergulhadora",
         "nome": "Mergulhadora",
         "arquetipo": "explorador",
-        "atributos_principais": ["destreza", "vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "sereia_mergulhadora_1", "nome": "Mergulhadora", "nivel": 10},
-          {"id": "sereia_mergulhadora_2", "nome": "Caçadora de Pérolas", "nivel": 30, "bonus_atributos": {"destreza": 2, "sabedoria": 1}},
-          {"id": "sereia_mergulhadora_3", "nome": "Senhora das Marés", "nivel": 60, "bonus_atributos": {"destreza": 4, "sabedoria": 2, "vitalidade": 1}}
+        "atributos_principais": [
+          "destreza",
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "sereia_cacadora_perolas",
+            "nome": "Caçadora de Pérolas",
+            "foco": "dano",
+            "final": {
+              "id": "sereia_senhora_mares",
+              "nome": "Senhora das Marés",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "sereia_guardia_recifes",
+            "nome": "Guardiã dos Recifes",
+            "foco": "defesa",
+            "final": {
+              "id": "sereia_muralha_oceano",
+              "nome": "Muralha do Oceano",
+              "foco": "defesa"
+            }
+          }
         ]
       }
     ],
@@ -251,33 +679,95 @@
         "id": "fada_encantadora",
         "nome": "Encantadora",
         "arquetipo": "encantador",
-        "atributos_principais": ["carisma", "inteligencia"],
-        "estagios": [
-          {"id": "fada_encantadora_1", "nome": "Encantadora", "nivel": 10},
-          {"id": "fada_encantadora_2", "nome": "Fada Lumina", "nivel": 30, "bonus_atributos": {"carisma": 2, "inteligencia": 1}},
-          {"id": "fada_encantadora_3", "nome": "Rainha das Fadas", "nivel": 60, "bonus_atributos": {"carisma": 5, "inteligencia": 2}}
+        "atributos_principais": [
+          "carisma",
+          "inteligencia"
+        ],
+        "ramos": [
+          {
+            "id": "fada_lumina",
+            "nome": "Fada Lumina",
+            "foco": "cura",
+            "final": {
+              "id": "fada_rainha_fadas",
+              "nome": "Rainha das Fadas",
+              "foco": "cura"
+            }
+          },
+          {
+            "id": "fada_ilusionista",
+            "nome": "Ilusionista",
+            "foco": "controle",
+            "final": {
+              "id": "fada_senhora_sonhos",
+              "nome": "Senhora dos Sonhos",
+              "foco": "controle"
+            }
+          }
         ]
       },
       {
-        "id": "fada_bardo",
+        "id": "fada_trovadora",
         "nome": "Trovadora",
         "arquetipo": "bardo",
-        "atributos_principais": ["carisma", "destreza", "inteligencia"],
-        "estagios": [
-          {"id": "fada_bardo_1", "nome": "Trovadora", "nivel": 10},
-          {"id": "fada_bardo_2", "nome": "Menestrel", "nivel": 30, "bonus_atributos": {"carisma": 2, "destreza": 1}},
-          {"id": "fada_bardo_3", "nome": "Menestrel Eterno", "nivel": 60, "bonus_atributos": {"carisma": 4, "destreza": 2, "inteligencia": 1}}
+        "atributos_principais": [
+          "carisma",
+          "destreza",
+          "inteligencia"
+        ],
+        "ramos": [
+          {
+            "id": "fada_menestrel",
+            "nome": "Menestrel",
+            "foco": "suporte",
+            "final": {
+              "id": "fada_menestrel_eterno",
+              "nome": "Menestrel Eterno",
+              "foco": "suporte"
+            }
+          },
+          {
+            "id": "fada_lamina_cantante",
+            "nome": "Lâmina Cantante",
+            "foco": "dano",
+            "final": {
+              "id": "fada_duelista_feerico",
+              "nome": "Duelista Feérico",
+              "foco": "dano"
+            }
+          }
         ]
       },
       {
         "id": "fada_exploradora",
         "nome": "Exploradora",
         "arquetipo": "explorador",
-        "atributos_principais": ["destreza", "vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "fada_exploradora_1", "nome": "Exploradora", "nivel": 10},
-          {"id": "fada_exploradora_2", "nome": "Guardiã do Bosque", "nivel": 30, "bonus_atributos": {"destreza": 2, "sabedoria": 1}},
-          {"id": "fada_exploradora_3", "nome": "Semideusa da Primavera", "nivel": 60, "bonus_atributos": {"destreza": 3, "vitalidade": 2, "sabedoria": 2}}
+        "atributos_principais": [
+          "destreza",
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "fada_guardia_bosque",
+            "nome": "Guardiã do Bosque",
+            "foco": "defesa",
+            "final": {
+              "id": "fada_semideusa_primavera",
+              "nome": "Semideusa da Primavera",
+              "foco": "defesa"
+            }
+          },
+          {
+            "id": "fada_cacadora_reliquias",
+            "nome": "Caçadora de Relíquias",
+            "foco": "dano",
+            "final": {
+              "id": "fada_senhora_descobertas",
+              "nome": "Senhora das Descobertas",
+              "foco": "dano"
+            }
+          }
         ]
       }
     ],
@@ -286,33 +776,94 @@
         "id": "lagarto_cacador",
         "nome": "Caçador",
         "arquetipo": "cacador",
-        "atributos_principais": ["destreza", "sabedoria"],
-        "estagios": [
-          {"id": "lagarto_cacador_1", "nome": "Caçador", "nivel": 10},
-          {"id": "lagarto_cacador_2", "nome": "Batedor do Pântano", "nivel": 30, "bonus_atributos": {"destreza": 2, "sabedoria": 1}},
-          {"id": "lagarto_cacador_3", "nome": "Predador Alfa", "nivel": 60, "bonus_atributos": {"destreza": 5, "sabedoria": 2}}
+        "atributos_principais": [
+          "destreza",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "lagarto_batedor_pantano",
+            "nome": "Batedor do Pântano",
+            "foco": "dano",
+            "final": {
+              "id": "lagarto_predador_alfa",
+              "nome": "Predador Alfa",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "lagarto_domador_serpentes",
+            "nome": "Domador de Serpentes",
+            "foco": "controle",
+            "final": {
+              "id": "lagarto_senhor_lodo",
+              "nome": "Senhor do Lodo",
+              "foco": "controle"
+            }
+          }
         ]
       },
       {
         "id": "lagarto_ladino",
         "nome": "Ladino",
         "arquetipo": "ladino",
-        "atributos_principais": ["destreza", "carisma"],
-        "estagios": [
-          {"id": "lagarto_ladino_1", "nome": "Ladino", "nivel": 10},
-          {"id": "lagarto_ladino_2", "nome": "Assassino das Sombras", "nivel": 30, "bonus_atributos": {"destreza": 2, "carisma": 1}},
-          {"id": "lagarto_ladino_3", "nome": "Mestre das Lâminas", "nivel": 60, "bonus_atributos": {"destreza": 4, "carisma": 2, "inteligencia": 1}}
+        "atributos_principais": [
+          "destreza",
+          "carisma"
+        ],
+        "ramos": [
+          {
+            "id": "lagarto_assassino_sombras",
+            "nome": "Assassino das Sombras",
+            "foco": "dano",
+            "final": {
+              "id": "lagarto_mestre_lamina",
+              "nome": "Mestre das Lâminas",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "lagarto_trapaceiro",
+            "nome": "Trapaceiro",
+            "foco": "controle",
+            "final": {
+              "id": "lagarto_senhor_segredos",
+              "nome": "Senhor dos Segredos",
+              "foco": "controle"
+            }
+          }
         ]
       },
       {
         "id": "lagarto_explorador",
         "nome": "Explorador",
         "arquetipo": "explorador",
-        "atributos_principais": ["destreza", "vitalidade", "sabedoria"],
-        "estagios": [
-          {"id": "lagarto_explorador_1", "nome": "Explorador", "nivel": 10},
-          {"id": "lagarto_explorador_2", "nome": "Rastreador Escamoso", "nivel": 30, "bonus_atributos": {"destreza": 2, "vitalidade": 1}},
-          {"id": "lagarto_explorador_3", "nome": "Soberano do Pântano", "nivel": 60, "bonus_atributos": {"destreza": 3, "vitalidade": 2, "sabedoria": 2}}
+        "atributos_principais": [
+          "destreza",
+          "vitalidade",
+          "sabedoria"
+        ],
+        "ramos": [
+          {
+            "id": "lagarto_rastreador_escamoso",
+            "nome": "Rastreador Escamoso",
+            "foco": "dano",
+            "final": {
+              "id": "lagarto_soberano_pantano",
+              "nome": "Soberano do Pântano",
+              "foco": "dano"
+            }
+          },
+          {
+            "id": "lagarto_guardiao_lodo",
+            "nome": "Guardião do Lodo",
+            "foco": "defesa",
+            "final": {
+              "id": "lagarto_muralha_viva",
+              "nome": "Muralha Viva",
+              "foco": "defesa"
+            }
+          }
         ]
       }
     ]

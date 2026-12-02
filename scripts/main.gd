@@ -41,6 +41,9 @@ var rotulo_estado_classe: Label
 var seletor_classe: OptionButton
 var botao_escolher_classe: Button
 var rotulo_previa_classe: Label
+# Marco 14 revisado: escolha do ramo no nível 30.
+var seletor_evolucao: OptionButton
+var botao_evoluir: Button
 var lista_habilidades: VBoxContainer
 var catalogo_itens: Dictionary = {}
 var painel_inventario: PanelContainer
@@ -64,7 +67,7 @@ var rotulo_minigame_tentativas: Label
 var rotulo_minigame_resultado: Label
 var _minigame_ativo := false
 var _no_minigame: Node = null
-var _tentativas_minigame := 3
+var _acertos_parciais := 0
 var _pausa_minigame := 0.0
 var _dados_minigame: Dictionary = {}
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
@@ -757,6 +760,21 @@ func _criar_painel_habilidades(camada: CanvasLayer) -> void:
 	rotulo_habilidade_inata.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_habilidade_inata)
 
+	# Escolha do ramo no nível 30: fica no topo para não exigir rolagem.
+	seletor_evolucao = OptionButton.new()
+	seletor_evolucao.fit_to_longest_item = false
+	seletor_evolucao.clip_text = true
+	seletor_evolucao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seletor_evolucao.visible = false
+	seletor_evolucao.item_selected.connect(_ao_selecionar_evolucao)
+	coluna.add_child(seletor_evolucao)
+	botao_evoluir = Button.new()
+	botao_evoluir.text = "Escolher este ramo"
+	botao_evoluir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_evoluir.visible = false
+	botao_evoluir.pressed.connect(_evoluir_classe)
+	coluna.add_child(botao_evoluir)
+
 	seletor_classe = OptionButton.new()
 	seletor_classe.fit_to_longest_item = false
 	seletor_classe.clip_text = true
@@ -1163,14 +1181,14 @@ func _ao_pressionar_coletar() -> void:
 
 
 # Abre a barra de precisão. A velocidade considera afinidade, ferramenta e
-# fragilidade; em mãos nuas a bolinha acelera e a faixa de acerto encolhe.
+# fragilidade. O personagem encara o nó e a câmera vai para o perfil.
 func _iniciar_minigame(no: Node) -> void:
 	if _minigame_ativo or not is_instance_valid(no):
 		return
 	var prof_id := str(no.get("profissao_id"))
 	_dados_minigame = Profissoes.parametros_minigame(personagem, dados_profissoes, prof_id, catalogo_itens)
 	_no_minigame = no
-	_tentativas_minigame = 3
+	_acertos_parciais = 0
 	_pausa_minigame = 0.0
 	_minigame_ativo = true
 	if painel_minigame != null:
@@ -1179,10 +1197,14 @@ func _iniciar_minigame(no: Node) -> void:
 		rotulo_minigame_titulo.text = "Coleta — %s" % str(no.get("nome_profissao"))
 	_atualizar_rotulo_minigame()
 	if rotulo_minigame_resultado != null:
-		rotulo_minigame_resultado.text = "Pare a bolinha no centro para coletar. Os pontos +2 devolvem duas tentativas."
+		rotulo_minigame_resultado.text = "Centro: coleta na hora. Áreas amarelas: 3 acertos. Pontas: erro e desgaste."
 	if barra_minigame != null:
-		barra_minigame.call("configurar", float(_dados_minigame.get("velocidade", 0.5)), float(_dados_minigame.get("faixa_acerto", 0.075)))
+		barra_minigame.call("configurar", float(_dados_minigame.get("velocidade", 0.85)))
 	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", no.global_position + Vector3(0.0, 0.9, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_coleta", no)
 	if rotulo_interacao != null:
 		rotulo_interacao.text = ""
 
@@ -1191,10 +1213,11 @@ func _atualizar_rotulo_minigame() -> void:
 	if rotulo_minigame_tentativas == null:
 		return
 	var ferramenta := str(_dados_minigame.get("ferramenta_nome", "Mãos nuas"))
-	var fragilidade := float(_dados_minigame.get("fragilidade", 0.0))
-	rotulo_minigame_tentativas.text = "Tentativas: %d  |  Ferramenta: %s  |  Fragilidade: %.0f%%  |  Velocidade: %.2f" % [
-		_tentativas_minigame, ferramenta, fragilidade * 100.0,
-		float(_dados_minigame.get("velocidade", 0.5))
+	var desgaste := float(_dados_minigame.get("desgaste_atual", 0.0))
+	var alvo := int(_dados_minigame.get("acertos_parciais", 3))
+	rotulo_minigame_tentativas.text = "Acertos parciais: %d/%d  |  Ferramenta: %s  |  Desgaste: %.0f%%  |  Velocidade: %.2f" % [
+		_acertos_parciais, alvo, ferramenta, desgaste,
+		float(_dados_minigame.get("velocidade", 0.85))
 	]
 
 
@@ -1203,53 +1226,66 @@ func _parar_minigame() -> void:
 		return
 	barra_minigame.call("parar")
 	var progresso := float(barra_minigame.get("progresso"))
-	var faixa := float(barra_minigame.get("faixa_acerto"))
-	if absf(progresso - 0.5) <= faixa:
-		var no := _no_minigame
+	var zona := str(barra_minigame.call("zona", progresso))
+	var no := _no_minigame
+	if zona == "coleta":
 		_encerrar_minigame()
 		if no != null:
 			_coletar_no(no)
 		return
-	if absf(progresso - 0.25) <= faixa or absf(progresso - 0.75) <= faixa:
-		_tentativas_minigame = maxi(0, _tentativas_minigame - 1) + 2
+	if zona == "acerto":
+		_acertos_parciais += 1
+		var alvo := int(_dados_minigame.get("acertos_parciais", 3))
+		if _acertos_parciais >= alvo:
+			_encerrar_minigame()
+			if no != null:
+				_coletar_no(no)
+			return
 		_atualizar_rotulo_minigame()
 		if rotulo_minigame_resultado != null:
-			rotulo_minigame_resultado.text = "Boa! Você ganhou +2 tentativas."
-		_pausa_minigame = 0.85
+			rotulo_minigame_resultado.text = "Acerto parcial %d/%d. Continue na área amarela." % [
+				_acertos_parciais, alvo
+			]
+		_pausa_minigame = 0.65
 		return
-	if progresso <= faixa or progresso >= 1.0 - faixa:
-		_falhar_minigame(true)
+	# Pontas: erro. Se havia acertos parciais, perde um; se zerar, falha sem dano.
+	if _acertos_parciais > 0:
+		_acertos_parciais -= 1
+		if _acertos_parciais <= 0:
+			_falhar_minigame(false)
+			return
+		_atualizar_rotulo_minigame()
+		if rotulo_minigame_resultado != null:
+			rotulo_minigame_resultado.text = "Errou! Perdeu um acerto parcial. Restam %d." % _acertos_parciais
+		_pausa_minigame = 0.65
 		return
-	_tentativas_minigame = maxi(0, _tentativas_minigame - 1)
-	if _tentativas_minigame <= 0:
-		_falhar_minigame(false)
-		return
-	_atualizar_rotulo_minigame()
-	if rotulo_minigame_resultado != null:
-		rotulo_minigame_resultado.text = "Quase! Tente de novo."
-	_pausa_minigame = 0.65
+	_falhar_minigame(true)
 
 
 func _falhar_minigame(erro_total: bool) -> void:
-	var texto := "Erro total! Nada foi coletado."
-	var cor := Color("ff9090")
-	if erro_total and bool(_dados_minigame.get("usa_ferramenta", false)):
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		if rng.randf() < float(_dados_minigame.get("chance_quebra", 0.0)):
-			var nome_quebrado := Profissoes.quebrar_ferramenta(
-				personagem, dados_profissoes, str(_no_minigame.get("profissao_id")) if _no_minigame != null else "", catalogo_itens
-			)
-			texto += " Sua %s quebrou!" % nome_quebrado
-			cor = Color("ff5c5c")
+	var texto := "A coleta falhou."
+	var cor := Color("ffd8a8")
+	var prof_id := str(_no_minigame.get("profissao_id")) if _no_minigame != null else ""
+	if erro_total:
+		texto = "Erro total! Nada foi coletado."
+		cor = Color("ff9090")
+		if bool(_dados_minigame.get("usa_ferramenta", false)):
+			var resultado := Profissoes.aplicar_desgaste(personagem, dados_profissoes, prof_id, catalogo_itens)
+			_dados_minigame["desgaste_atual"] = float(resultado.get("desgaste", 0.0))
+			if bool(resultado.get("quebrou", false)):
+				texto += " Sua %s quebrou!" % str(resultado.get("nome", "ferramenta"))
+				cor = Color("ff5c5c")
+				_atualizar_inventario()
+			else:
+				texto += " A ferramenta sofreu %.0f%% de desgaste (agora %.0f%%)." % [
+					float(resultado.get("incremento", 0.0)), float(resultado.get("desgaste", 0.0))
+				]
 			_salvar_personagem()
-			_atualizar_inventario()
+			_atualizar_painel_profissoes()
 		else:
-			texto += " A ferramenta resistiu, mas a coleta falhou."
-	elif erro_total:
-		texto += " Sem ferramenta, o erro é ainda mais grave."
+			texto += " Sem ferramenta, o erro é ainda mais grave."
 	else:
-		texto = "Tentativas esgotadas. Nada foi coletado."
+		texto = "Você perdeu os acertos parciais. Nada foi coletado e a ferramenta ficou sem dano."
 	_encerrar_minigame()
 	_mostrar_mensagem_farm(texto, cor)
 
@@ -1265,6 +1301,10 @@ func _encerrar_minigame() -> void:
 		painel_minigame.visible = false
 	if rotulo_minigame_resultado != null:
 		rotulo_minigame_resultado.text = ""
+	if camera_rig != null:
+		camera_rig.call("sair_zoom_coleta")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
 	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
 
 
@@ -1366,12 +1406,12 @@ func _atualizar_painel_profissoes() -> void:
 			var chance := Profissoes.chance_achado(personagem, dados_profissoes, prof_id)
 			var coletas: Dictionary = personagem.get("coletas_profissao", {})
 			var params := Profissoes.parametros_minigame(personagem, dados_profissoes, prof_id, catalogo_itens)
-			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s\nMinijogo: velocidade %.2f, fragilidade %.0f%%, quebra no erro %.0f%%" % [
+			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s\nMinijogo: velocidade %.2f, fragilidade %.0f%%, desgaste %.0f%%, quebra %.0f%%" % [
 				Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id),
 				chance * 100.0, int(coletas.get(prof_id, 0)),
 				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta",
-				float(params.get("velocidade", 0.5)), float(params.get("fragilidade", 0.0)) * 100.0,
-				float(params.get("chance_quebra", 0.0)) * 100.0
+				float(params.get("velocidade", 0.85)), float(params.get("fragilidade", 0.0)) * 100.0,
+				float(params.get("desgaste_atual", 0.0)), float(params.get("chance_quebra", 0.0)) * 100.0
 			]
 			detalhe.add_theme_color_override("font_color", Color("c8d6c0"))
 		else:
@@ -1449,21 +1489,30 @@ func _conceder_xp(quantidade: int) -> void:
 		print("Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
 
 
-# Marco 14 revisado: evolui automaticamente ao atingir os níveis 30 e 60.
-# Devolve os nomes alcançados para aviso no painel/combate.
+# Marco 14 revisado: no nível 30 o jogador escolhe o ramo no painel K;
+# no nível 60 a forma final é automática. Devolve os nomes alcançados.
 func _verificar_evolucao_classe(mostrar_aviso: bool) -> Array:
 	if personagem.is_empty():
 		return []
 	var nomes := SistemaHabilidades.evoluir_se_possivel(personagem, dados_habilidades)
-	if nomes.is_empty():
-		return []
-	_salvar_personagem()
-	if mostrar_aviso:
-		_mostrar_mensagem_farm(
-			"Classe evoluída para %s! Atributos bônus aplicados." % str(nomes[nomes.size() - 1]),
-			Color("ffd23f")
-		)
-	return nomes
+	if not nomes.is_empty():
+		_salvar_personagem()
+		if mostrar_aviso:
+			_mostrar_mensagem_farm(
+				"Classe evoluída para %s! Atributos bônus aplicados." % str(nomes[nomes.size() - 1]),
+				Color("ffd23f")
+			)
+		return nomes
+	if mostrar_aviso and not bool(personagem.get("aviso_ramo_mostrado", false)):
+		var opcoes := SistemaHabilidades.opcoes_evolucao(dados_habilidades, personagem)
+		if not opcoes.is_empty():
+			personagem["aviso_ramo_mostrado"] = true
+			_salvar_personagem()
+			_mostrar_mensagem_farm(
+				"Nível 30: escolha seu ramo no painel K (tecla K).",
+				Color("ffd23f")
+			)
+	return []
 
 
 func _ao_pedir_ponto(atributo: String) -> void:
@@ -1508,7 +1557,7 @@ func _ao_selecionar_classe(indice: int) -> void:
 	rotulo_previa_classe.visible = true
 	rotulo_previa_classe.text = _texto_previa_classe(classe)
 	if botao_escolher_classe != null:
-		botao_escolher_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
+		botao_escolher_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem, dados_habilidades)
 
 
 func _texto_previa_classe(classe: Dictionary) -> String:
@@ -1525,12 +1574,30 @@ func _texto_previa_classe(classe: Dictionary) -> String:
 	for etapa in caminho:
 		if etapa is Dictionary:
 			estagios.append("%s (nv %d)" % [str(etapa.get("nome", "")), int(etapa.get("nivel", 0))])
+	var arvore := SistemaHabilidades.arvore_linhagem(dados_habilidades, str(classe.get("linhagem", "")))
+	var trilhas: PackedStringArray = []
+	for entrada in arvore.get("ramos", []):
+		if not entrada is Dictionary:
+			continue
+		var ramo: Dictionary = entrada.get("ramo", {})
+		var final: Dictionary = entrada.get("final", {})
+		trilhas.append("%s (nv 30) → %s (nv 60)" % [
+			str(ramo.get("nome", "")), str(final.get("nome", ""))
+		])
+	var texto_arvore := ""
+	if not trilhas.is_empty():
+		var inicial: Dictionary = arvore.get("inicial", {})
+		texto_arvore = "\nÁrvore: %s → [%s]" % [str(inicial.get("nome", "")), " ou ".join(trilhas)]
+	var foco := str(classe.get("foco", ""))
 	var linhas := PackedStringArray()
 	for habilidade in classe.get("habilidades", []):
-		linhas.append("• %s (nível %d) — %s, %d mana, recarga %d" % [
+		var marca := ""
+		if habilidade.has("substitui_nome"):
+			marca = " (substitui %s)" % str(habilidade.get("substitui_nome", ""))
+		linhas.append("• %s (nível %d) — %s, %d mana, recarga %d%s" % [
 			str(habilidade.get("nome", "")), int(habilidade.get("nivel_desbloqueio", 1)),
 			_tipo_habilidade_texto(str(habilidade.get("tipo", ""))),
-			SistemaHabilidades.custo_mana(habilidade), SistemaHabilidades.recarga(habilidade)
+			SistemaHabilidades.custo_mana(habilidade), SistemaHabilidades.recarga(habilidade), marca
 		])
 	var bonus: Dictionary = classe.get("bonus_atributos", {})
 	var texto_bonus := ""
@@ -1539,12 +1606,23 @@ func _texto_previa_classe(classe: Dictionary) -> String:
 		for atributo in bonus:
 			partes.append("+%d %s" % [int(bonus[atributo]), str(nomes.get(str(atributo), atributo))])
 		texto_bonus = "\nBônus deste estágio: " + ", ".join(partes)
-	return "%s — %s\nLinhagem: %s\nAtributos principais: %s%s%s\n%s" % [
+	return "%s — %s\nCaminho atual: %s\nFoco: %s | Atributos principais: %s%s%s%s\n%d habilidades ativas\n%s" % [
 		str(classe.get("nome", "")), str(classe.get("tipo", "")),
-		" → ".join(estagios), ", ".join(atributos),
-		"  |  afinidade racial +10%" if afinidade else "", texto_bonus,
-		"\n".join(linhas)
+		" → ".join(estagios), _nome_foco(foco) if not foco.is_empty() else "—",
+		", ".join(atributos), "  |  afinidade racial +10%" if afinidade else "",
+		texto_bonus, texto_arvore, classe.get("habilidades", []).size(), "\n".join(linhas)
 	]
+
+
+func _nome_foco(foco: String) -> String:
+	match foco:
+		"dano": return "Dano"
+		"defesa": return "Defesa"
+		"cura": return "Cura"
+		"magia": return "Magia"
+		"controle": return "Controle"
+		"suporte": return "Suporte"
+		_: return "—"
 
 
 func _escolher_classe() -> void:
@@ -1557,6 +1635,62 @@ func _escolher_classe() -> void:
 		return
 	_salvar_personagem()
 	_atualizar_habilidades()
+
+
+# Preenche o seletor do nível 30 com os 2 ramos da linhagem.
+func _montar_seletor_evolucao(opcoes: Array) -> void:
+	if seletor_evolucao == null:
+		return
+	seletor_evolucao.clear()
+	seletor_evolucao.add_item("Selecione o ramo do nível 30")
+	seletor_evolucao.set_item_metadata(0, "")
+	for opcao in opcoes:
+		if not opcao is Dictionary:
+			continue
+		var classe: Dictionary = opcao
+		seletor_evolucao.add_item("%s — foco %s" % [
+			str(classe.get("nome", "Ramo")), _nome_foco(str(classe.get("foco", "")))
+		])
+		seletor_evolucao.set_item_metadata(seletor_evolucao.item_count - 1, str(classe.get("id", "")))
+	seletor_evolucao.select(0)
+
+
+func _ao_selecionar_evolucao(indice: int) -> void:
+	if rotulo_previa_classe == null or seletor_evolucao == null:
+		return
+	var classe_id := ""
+	if indice >= 0 and indice < seletor_evolucao.item_count:
+		classe_id = str(seletor_evolucao.get_item_metadata(indice))
+	var classe := SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
+	if classe.is_empty():
+		rotulo_previa_classe.visible = false
+		rotulo_previa_classe.text = ""
+		if botao_evoluir != null:
+			botao_evoluir.disabled = true
+		return
+	rotulo_previa_classe.visible = true
+	rotulo_previa_classe.text = _texto_previa_classe(classe)
+	if botao_evoluir != null:
+		botao_evoluir.disabled = false
+
+
+func _evoluir_classe() -> void:
+	if seletor_evolucao == null or seletor_evolucao.selected < 0:
+		return
+	var classe_id := str(seletor_evolucao.get_item_metadata(seletor_evolucao.selected))
+	var erro := SistemaHabilidades.evoluir_classe(personagem, dados_habilidades, classe_id)
+	if not erro.is_empty():
+		rotulo_estado_classe.text = erro
+		return
+	_salvar_personagem()
+	_atualizar_habilidades()
+	var classe := SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
+	_mostrar_mensagem_farm(
+		"Ramo escolhido: %s (%s)." % [
+			str(classe.get("nome", "Ramo")), _nome_foco(str(classe.get("foco", "")))
+		],
+		Color("ffd23f")
+	)
 
 
 func _ao_subir_rank(habilidade_id: String, tipo: String) -> void:
@@ -1599,11 +1733,13 @@ func _atualizar_habilidades() -> void:
 
 	var classe_id := str(personagem.get("classe_id", ""))
 	var classe: Dictionary = SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
-	if classe_id.is_empty():
+	if classe_id.is_empty() or classe.is_empty():
 		if seletor_classe.item_count <= 1:
 			_montar_seletor_classes()
 		seletor_classe.visible = true
 		botao_escolher_classe.visible = true
+		seletor_evolucao.visible = false
+		botao_evoluir.visible = false
 		rotulo_previa_classe.visible = false
 		if nivel < 10:
 			rotulo_estado_classe.text = "As 3 linhagens da sua raça estão no seletor. A escolha fica disponível no nível 10."
@@ -1613,8 +1749,20 @@ func _atualizar_habilidades() -> void:
 	else:
 		seletor_classe.visible = false
 		botao_escolher_classe.visible = false
-		rotulo_previa_classe.visible = false
-		rotulo_previa_classe.text = ""
+		var opcoes := SistemaHabilidades.opcoes_evolucao(dados_habilidades, personagem)
+		if not opcoes.is_empty():
+			if seletor_evolucao.item_count != opcoes.size() + 1:
+				_montar_seletor_evolucao(opcoes)
+			seletor_evolucao.visible = true
+			botao_evoluir.visible = true
+			rotulo_previa_classe.visible = false
+			rotulo_previa_classe.text = ""
+			_ao_selecionar_evolucao(seletor_evolucao.selected)
+		else:
+			seletor_evolucao.visible = false
+			botao_evoluir.visible = false
+			rotulo_previa_classe.visible = false
+			rotulo_previa_classe.text = ""
 		var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
 		var estagio := int(classe.get("estagio", 0)) + 1
 		var total := maxi(1, int(classe.get("total_estagios", 1)))
@@ -1623,17 +1771,22 @@ func _atualizar_habilidades() -> void:
 		for etapa in caminho:
 			if etapa is Dictionary:
 				nomes_caminho.append(str(etapa.get("nome", "")))
-		var texto_status := "Classe: %s — evolução %d/%d | afinidade racial: %s\nLinhagem: %s" % [
+		var texto_status := "Classe: %s — estágio %d/%d | foco: %s | afinidade racial: %s\nCaminho: %s" % [
 			str(classe.get("nome", "")), estagio, total,
-			"+10%" if afinidade else "não", " → ".join(nomes_caminho)
+			_nome_foco(str(classe.get("foco", ""))), "+10%" if afinidade else "não",
+			" → ".join(nomes_caminho)
 		]
-		var proximo := SistemaHabilidades.obter_classe(dados_habilidades, str(classe.get("evolucao", "")))
-		if proximo.is_empty():
-			texto_status += "\nForma final da linhagem."
+		if int(classe.get("estagio", 0)) == 0:
+			if nivel < 30:
+				texto_status += "\nNo nível 30 você escolhe entre 2 ramos."
+			else:
+				texto_status += "\nEscolha um dos 2 ramos abaixo para continuar."
+		elif int(classe.get("estagio", 0)) == 1:
+			texto_status += "\nNo nível 60 a evolução para %s é automática." % str(
+				SistemaHabilidades.obter_classe(dados_habilidades, str(classe.get("evolucao", ""))).get("nome", "a forma final")
+			)
 		else:
-			texto_status += "\nPróxima evolução: %s no nível %d." % [
-				str(proximo.get("nome", "")), int(proximo.get("nivel", 0))
-			]
+			texto_status += "\nForma final da linhagem."
 		rotulo_estado_classe.text = texto_status
 
 	_adicionar_titulo_habilidade("Habilidades raciais")

@@ -18,6 +18,14 @@ var _nivel_guardado := -1
 var _deslocamento := Vector3.ZERO        # Deslocamento lateral atual (suavizado)
 var _deslocamento_alvo := Vector3.ZERO   # Para onde o deslocamento deve ir
 
+# --- Zoom de coleta (Marco 13A revisado) ---
+# O foco vai para o meio do personagem e do nó, e a câmera fica de perfil
+# para o espectador enxergar o personagem encarando o objeto.
+var _zoom_coleta_ativo := false
+var _alvo_guardado: Node3D = null
+var _giro_guardado := 0.0
+var _foco_temporario: Node3D = null
+
 
 func _ready() -> void:
 	rotation_degrees.y = Cfg.CAMERA_GUINADA      # Giro fixo estilo isométrico
@@ -71,6 +79,45 @@ func sair_zoom_perfil() -> void:
 	nivel = _nivel_guardado
 	_nivel_guardado = -1
 	_deslocamento_alvo = Vector3.ZERO
+
+
+# Aproxima a câmera e coloca o personagem e o objeto de perfil.
+func entrar_zoom_coleta(objeto: Node3D) -> void:
+	if _zoom_coleta_ativo or alvo == null or objeto == null:
+		return
+	_zoom_coleta_ativo = true
+	_nivel_guardado = nivel
+	_alvo_guardado = alvo
+	_giro_guardado = rotation.y
+	var meio := (alvo.global_position + objeto.global_position) * 0.5
+	# Foco baixo: o personagem e o nó sobem na tela e não ficam atrás do painel.
+	meio.y += 0.20
+	_foco_temporario = Node3D.new()
+	var pai := get_parent()
+	if pai != null:
+		pai.add_child(_foco_temporario)
+	else:
+		add_child(_foco_temporario)
+	_foco_temporario.global_position = meio
+	alvo = _foco_temporario
+	var direcao := objeto.global_position - _alvo_guardado.global_position
+	rotation.y = atan2(direcao.x, direcao.z) + PI * 0.5
+	nivel = Cfg.NIVEL_ZOOM_PERFIL
+	_deslocamento_alvo = Vector3.ZERO
+
+
+func sair_zoom_coleta() -> void:
+	if not _zoom_coleta_ativo:
+		return
+	_zoom_coleta_ativo = false
+	nivel = _nivel_guardado if _nivel_guardado >= 0 else nivel
+	_nivel_guardado = -1
+	rotation.y = _giro_guardado
+	alvo = _alvo_guardado
+	_alvo_guardado = null
+	if is_instance_valid(_foco_temporario):
+		_foco_temporario.queue_free()
+	_foco_temporario = null
 
 
 func _process(delta: float) -> void:

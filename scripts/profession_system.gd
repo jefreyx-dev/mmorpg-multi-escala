@@ -85,8 +85,8 @@ static func multiplicador_coleta(personagem: Dictionary, dados: Dictionary, prof
 
 
 # Marco 13A revisado: parâmetros da barra de precisão.
-# Mais proficiência deixa a bolinha mais lenta; fragilidade da ferramenta
-# acelera e aumenta a chance de quebra no erro total.
+# A velocidade padrão é alta; raças com afinidade na coleta deixam a bolinha
+# mais lenta. A fragilidade acelera um pouco e aumenta o desgaste.
 static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> Dictionary:
 	var multiplicador := multiplicador_coleta(personagem, dados, prof_id)
 	var ferramenta := ferramenta_da_profissao(dados, prof_id)
@@ -97,19 +97,21 @@ static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_
 		var item := Inventario.buscar_item(catalogo, ferramenta)
 		fragilidade = maxf(0.0, float(item.get("fragilidade", 0.10)))
 		nome_ferramenta = str(item.get("nome", ferramenta))
-	var velocidade := regra(dados, "minigame_velocidade_base", 0.50)
+	var velocidade := regra(dados, "minigame_velocidade_base", 0.85)
 	velocidade /= maxf(0.5, multiplicador)
 	velocidade *= 1.0 + fragilidade
 	if not equipada:
-		velocidade *= regra(dados, "minigame_penalidade_maos_nuas", 1.35)
-	var faixa := regra(dados, "minigame_faixa_acerto", 0.075)
-	if not equipada:
-		faixa *= regra(dados, "minigame_faixa_maos_nuas", 0.75)
+		velocidade *= regra(dados, "minigame_penalidade_maos_nuas", 1.15)
+	var desgaste := desgaste_ferramenta(personagem, ferramenta) if equipada else 0.0
+	var incremento := 0.0
 	var chance_quebra := 0.0
 	if equipada:
-		chance_quebra = regra(dados, "minigame_chance_quebra_base", 0.10) \
-			+ fragilidade * regra(dados, "minigame_multiplicador_fragilidade", 1.20)
-		chance_quebra = clampf(chance_quebra, 0.0, regra(dados, "minigame_chance_quebra_maxima", 0.65))
+		incremento = regra(dados, "minigame_desgaste_minimo", 5.0) \
+			+ fragilidade * regra(dados, "minigame_desgaste_por_fragilidade", 50.0)
+		chance_quebra = regra(dados, "minigame_chance_quebra_base", 0.05) \
+			+ fragilidade * regra(dados, "minigame_multiplicador_fragilidade", 0.60) \
+			+ (desgaste / 100.0) * 0.25
+		chance_quebra = clampf(chance_quebra, 0.05, regra(dados, "minigame_chance_quebra_maxima", 0.90))
 	return {
 		"multiplicador": multiplicador,
 		"ferramenta": ferramenta,
@@ -117,12 +119,77 @@ static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_
 		"usa_ferramenta": equipada,
 		"fragilidade": fragilidade,
 		"velocidade": velocidade,
-		"faixa_acerto": faixa,
+		"meia_faixa_central": regra(dados, "minigame_meia_faixa_central", 0.125),
+		"limite_erro": regra(dados, "minigame_limite_erro", 0.25),
+		"acertos_parciais": int(regra(dados, "minigame_acertos_parciais", 3.0)),
+		"desgaste_atual": desgaste,
+		"desgaste_incremento": incremento,
 		"chance_quebra": chance_quebra,
 	}
 
 
-# Erro total com ferramenta equipada pode destruí-la de vez.
+static func desgaste_ferramenta(personagem: Dictionary, ferramenta: String) -> float:
+	if ferramenta.is_empty():
+		return 0.0
+	var desgastes: Dictionary = personagem.get("desgaste_ferramentas", {})
+	return clampf(float(desgastes.get(ferramenta, 0.0)), 0.0, 100.0)
+
+
+# Cada erro total desgasta a ferramenta de 5% até 100%. Ao chegar a 100%,
+# ou ao cair na taxa mínima de quebra, a ferramenta é destruída.
+static func aplicar_desgaste(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary, chance_forcada: float = -1.0) -> Dictionary:
+	var ferramenta := ferramenta_da_profissao(dados, prof_id)
+	var equipamento: Dictionary = personagem.get("equipamento", {})
+	if ferramenta.is_empty() or str(equipamento.get("arma", "")) != ferramenta:
+		return {
+			"quebrou": false, "nome": "Mãos nuas", "desgaste": 0.0,
+			"incremento": 0.0, "chance": 0.0
+		}
+	var item := Inventario.buscar_item(catalogo, ferramenta)
+	var fragilidade := maxf(0.0, float(item.get("fragilidade", 0.10)))
+	var incremento := regra(dados, "minigame_desgaste_minimo", 5.0) \
+		+ fragilidade * regra(dados, "minigame_desgaste_por_fragilidade", 50.0)
+	var desgastes: Dictionary = personagem.get("desgaste_ferramentas", {}).duplicate(true)
+	var atual := clampf(float(desgastes.get(ferramenta, 0.0)), 0.0, 100.0)
+	var novo := minf(regra(dados, "minigame_desgaste_quebra", 100.0), atual + incremento)
+	desgastes[ferramenta] = novo
+	personagem["desgaste_ferramentas"] = desgastes
+	var chance := regra(dados, "minigame_chance_quebra_base", 0.05) \
+		+ fragilidade * regra(dados, "minigame_multiplicador_fragilidade", 0.60) \
+		+ (novo / 100.0) * 0.25
+	chance = clampf(chance, 0.05, regra(dados, "minigame_chance_quebra_maxima", 0.90))
+	if chance_forcada >= 0.0:
+		chance = clampf(chance_forcada, 0.0, 1.0)
+	var quebrou := novo >= regra(dados, "minigame_desgaste_quebra", 100.0)
+	if not quebrou:
+		if chance_forcada >= 0.0:
+			quebrou = chance_forcada >= 1.0
+		else:
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			quebrou = rng.randf() < chance
+	var nome := str(item.get("nome", ferramenta))
+	if quebrou:
+		_remover_ferramenta(personagem, ferramenta)
+		desgastes[ferramenta] = 0.0
+		personagem["desgaste_ferramentas"] = desgastes
+	return {
+		"quebrou": quebrou, "nome": nome, "desgaste": novo,
+		"incremento": incremento, "chance": chance
+	}
+
+
+static func _remover_ferramenta(personagem: Dictionary, ferramenta: String) -> void:
+	var equipamento: Dictionary = personagem.get("equipamento", {}).duplicate(true)
+	if str(equipamento.get("arma", "")) != ferramenta:
+		return
+	equipamento["arma"] = ""
+	personagem["equipamento"] = equipamento
+	personagem["ferramentas_quebradas"] = int(personagem.get("ferramentas_quebradas", 0)) + 1
+	personagem["ultima_ferramenta_quebrada"] = ferramenta
+
+
+# Usado pelos testes e por efeitos que forçam a quebra.
 static func quebrar_ferramenta(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> String:
 	var ferramenta := ferramenta_da_profissao(dados, prof_id)
 	if ferramenta.is_empty():
@@ -131,10 +198,10 @@ static func quebrar_ferramenta(personagem: Dictionary, dados: Dictionary, prof_i
 	if str(equipamento.get("arma", "")) != ferramenta:
 		return ""
 	var item := Inventario.buscar_item(catalogo, ferramenta)
-	equipamento["arma"] = ""
-	personagem["equipamento"] = equipamento
-	personagem["ferramentas_quebradas"] = int(personagem.get("ferramentas_quebradas", 0)) + 1
-	personagem["ultima_ferramenta_quebrada"] = ferramenta
+	_remover_ferramenta(personagem, ferramenta)
+	var desgastes: Dictionary = personagem.get("desgaste_ferramentas", {}).duplicate(true)
+	desgastes[ferramenta] = 0.0
+	personagem["desgaste_ferramentas"] = desgastes
 	return str(item.get("nome", ferramenta))
 
 

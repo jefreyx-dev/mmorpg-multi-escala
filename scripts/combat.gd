@@ -485,6 +485,8 @@ func _finalizar_combate(vitoria: bool) -> void:
 			]
 		if not evolucoes.is_empty():
 			rotulo_estado.text += " Classe evoluída para %s!" % str(evolucoes[evolucoes.size() - 1])
+		elif SistemaHabilidades.evolucao_pendente(dados_habilidades, personagem):
+			rotulo_estado.text += " Escolha seu ramo no painel K."
 	else:
 		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
 
