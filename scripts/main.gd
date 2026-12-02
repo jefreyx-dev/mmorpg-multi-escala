@@ -11,6 +11,7 @@ const Equipamento = preload("res://scripts/equipment_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Profissoes = preload("res://scripts/profession_system.gd")
 const FarmNode = preload("res://scripts/farm_node.gd")
+const FarmMinigameBar = preload("res://scripts/farm_minigame_bar.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -55,6 +56,17 @@ var rotulo_interacao: Label
 var rotulo_mensagem_farm: Label
 var _tempo_mensagem_farm := 0.0
 var nos_farm: Array = []
+# Marco 13A revisado: barra de precisão da coleta.
+var painel_minigame: PanelContainer
+var barra_minigame: Control
+var rotulo_minigame_titulo: Label
+var rotulo_minigame_tentativas: Label
+var rotulo_minigame_resultado: Label
+var _minigame_ativo := false
+var _no_minigame: Node = null
+var _tentativas_minigame := 3
+var _pausa_minigame := 0.0
+var _dados_minigame: Dictionary = {}
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -84,6 +96,7 @@ func _ready() -> void:
 	_criar_camera(jogador_atual)
 	_criar_hud()
 	_atualizar_hud_progresso()
+	_verificar_evolucao_classe(false)
 	_atualizar_ficha()
 	_atualizar_habilidades()
 	_atualizar_inventario()
@@ -628,6 +641,7 @@ func _criar_hud() -> void:
 	_criar_painel_habilidades(camada)
 	_criar_painel_inventario(camada)
 	_criar_painel_profissoes(camada)
+	_criar_painel_minigame(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -747,12 +761,12 @@ func _criar_painel_habilidades(camada: CanvasLayer) -> void:
 	seletor_classe.fit_to_longest_item = false
 	seletor_classe.clip_text = true
 	seletor_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seletor_classe.add_item("Selecione uma das 3 classes da raça")
+	seletor_classe.add_item("Selecione uma das 3 linhagens da raça")
 	seletor_classe.set_item_metadata(0, "")
 	seletor_classe.item_selected.connect(_ao_selecionar_classe)
 	coluna.add_child(seletor_classe)
 	botao_escolher_classe = Button.new()
-	botao_escolher_classe.text = "Confirmar classe"
+	botao_escolher_classe.text = "Iniciar linhagem"
 	botao_escolher_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_escolher_classe.pressed.connect(_escolher_classe)
 	coluna.add_child(botao_escolher_classe)
@@ -853,6 +867,51 @@ func _criar_painel_profissoes(camada: CanvasLayer) -> void:
 	coluna.add_child(lista_profissoes)
 
 
+# Marco 13A revisado: painel grande da barra de precisão da coleta.
+func _criar_painel_minigame(camada: CanvasLayer) -> void:
+	painel_minigame = PanelContainer.new()
+	painel_minigame.anchor_left = 0.5
+	painel_minigame.anchor_right = 0.5
+	painel_minigame.anchor_top = 1.0
+	painel_minigame.anchor_bottom = 1.0
+	painel_minigame.offset_left = -410.0
+	painel_minigame.offset_right = 410.0
+	painel_minigame.offset_top = -270.0
+	painel_minigame.offset_bottom = -24.0
+	painel_minigame.custom_minimum_size = Vector2(800.0, 230.0)
+	painel_minigame.visible = false
+	camada.add_child(painel_minigame)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_minigame.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	rotulo_minigame_titulo = Label.new()
+	rotulo_minigame_titulo.text = "Coleta"
+	rotulo_minigame_titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(rotulo_minigame_titulo)
+
+	rotulo_minigame_tentativas = Label.new()
+	rotulo_minigame_tentativas.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_minigame_tentativas)
+
+	barra_minigame = FarmMinigameBar.new()
+	barra_minigame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(barra_minigame)
+
+	rotulo_minigame_resultado = Label.new()
+	rotulo_minigame_resultado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_minigame_resultado.text = "Pare a bolinha no centro para coletar. Os pontos +2 devolvem duas tentativas."
+	coluna.add_child(rotulo_minigame_resultado)
+
+
 # C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -870,7 +929,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_alternar_profissoes()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_E:
-		_ao_pressionar_coletar()
+		if _minigame_ativo:
+			_parar_minigame()
+		else:
+			_ao_pressionar_coletar()
+		get_viewport().set_input_as_handled()
+	elif (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER) and _minigame_ativo:
+		_parar_minigame()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F6:
 		_conceder_xp(100)
@@ -919,6 +984,18 @@ func _fechar_ficha() -> void:
 
 # Trava/destrava o personagem enquanto uma aba está aberta.
 func _definir_interacao_aba(ativa: bool) -> void:
+	if ativa and _minigame_ativo:
+		_encerrar_minigame()
+	_aplicar_bloqueio_e_rotulos(ativa)
+	if ativa:
+		_tempo_mensagem_farm = 0.0
+		if rotulo_mensagem_farm != null:
+			rotulo_mensagem_farm.text = ""
+		if rotulo_interacao != null:
+			rotulo_interacao.text = ""
+
+
+func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	if is_instance_valid(jogador_atual):
 		jogador_atual.call("definir_interacao_ativa", ativa)
 	for no in nos_farm:
@@ -927,12 +1004,6 @@ func _definir_interacao_aba(ativa: bool) -> void:
 	for mob in mobs_no_mundo:
 		if is_instance_valid(mob):
 			mob.call("definir_rotulo_visivel", not ativa)
-	if ativa:
-		_tempo_mensagem_farm = 0.0
-		if rotulo_mensagem_farm != null:
-			rotulo_mensagem_farm.text = ""
-		if rotulo_interacao != null:
-			rotulo_interacao.text = ""
 
 
 func _alternar_habilidades() -> void:
@@ -991,6 +1062,12 @@ func _process(delta: float) -> void:
 		_tempo_mensagem_farm = maxf(0.0, _tempo_mensagem_farm - delta)
 		if _tempo_mensagem_farm <= 0.0 and rotulo_mensagem_farm != null:
 			rotulo_mensagem_farm.text = ""
+	if _minigame_ativo and _pausa_minigame > 0.0:
+		_pausa_minigame = maxf(0.0, _pausa_minigame - delta)
+		if _pausa_minigame <= 0.0 and barra_minigame != null:
+			barra_minigame.call("reiniciar")
+			if rotulo_minigame_resultado != null:
+				rotulo_minigame_resultado.text = "Pare a bolinha no centro para coletar."
 	_atualizar_area()
 	_atualizar_respawn_mobs()
 	_atualizar_prompt_farm()
@@ -1027,7 +1104,7 @@ func _no_farm_proximo() -> Node:
 func _atualizar_prompt_farm() -> void:
 	if rotulo_interacao == null:
 		return
-	if personagem.is_empty() or _algum_painel_aberto():
+	if personagem.is_empty() or _algum_painel_aberto() or _minigame_ativo:
 		rotulo_interacao.text = ""
 		return
 	var mob := _mob_proximo()
@@ -1070,6 +1147,9 @@ func _mob_proximo() -> Node:
 func _ao_pressionar_coletar() -> void:
 	if personagem.is_empty() or _algum_painel_aberto():
 		return
+	if _minigame_ativo:
+		_parar_minigame()
+		return
 	var mob := _mob_proximo()
 	if mob != null:
 		# Troca de cena adiada: o evento de tecla ainda está percorrendo a árvore.
@@ -1079,7 +1159,113 @@ func _ao_pressionar_coletar() -> void:
 	if no == null:
 		_mostrar_mensagem_farm("Nenhum nó de coleta ao alcance. Chegue perto e tente de novo.", Color("ffd8a8"))
 		return
-	_coletar_no(no)
+	_iniciar_minigame(no)
+
+
+# Abre a barra de precisão. A velocidade considera afinidade, ferramenta e
+# fragilidade; em mãos nuas a bolinha acelera e a faixa de acerto encolhe.
+func _iniciar_minigame(no: Node) -> void:
+	if _minigame_ativo or not is_instance_valid(no):
+		return
+	var prof_id := str(no.get("profissao_id"))
+	_dados_minigame = Profissoes.parametros_minigame(personagem, dados_profissoes, prof_id, catalogo_itens)
+	_no_minigame = no
+	_tentativas_minigame = 3
+	_pausa_minigame = 0.0
+	_minigame_ativo = true
+	if painel_minigame != null:
+		painel_minigame.visible = true
+	if rotulo_minigame_titulo != null:
+		rotulo_minigame_titulo.text = "Coleta — %s" % str(no.get("nome_profissao"))
+	_atualizar_rotulo_minigame()
+	if rotulo_minigame_resultado != null:
+		rotulo_minigame_resultado.text = "Pare a bolinha no centro para coletar. Os pontos +2 devolvem duas tentativas."
+	if barra_minigame != null:
+		barra_minigame.call("configurar", float(_dados_minigame.get("velocidade", 0.5)), float(_dados_minigame.get("faixa_acerto", 0.075)))
+	_aplicar_bloqueio_e_rotulos(true)
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _atualizar_rotulo_minigame() -> void:
+	if rotulo_minigame_tentativas == null:
+		return
+	var ferramenta := str(_dados_minigame.get("ferramenta_nome", "Mãos nuas"))
+	var fragilidade := float(_dados_minigame.get("fragilidade", 0.0))
+	rotulo_minigame_tentativas.text = "Tentativas: %d  |  Ferramenta: %s  |  Fragilidade: %.0f%%  |  Velocidade: %.2f" % [
+		_tentativas_minigame, ferramenta, fragilidade * 100.0,
+		float(_dados_minigame.get("velocidade", 0.5))
+	]
+
+
+func _parar_minigame() -> void:
+	if not _minigame_ativo or barra_minigame == null:
+		return
+	barra_minigame.call("parar")
+	var progresso := float(barra_minigame.get("progresso"))
+	var faixa := float(barra_minigame.get("faixa_acerto"))
+	if absf(progresso - 0.5) <= faixa:
+		var no := _no_minigame
+		_encerrar_minigame()
+		if no != null:
+			_coletar_no(no)
+		return
+	if absf(progresso - 0.25) <= faixa or absf(progresso - 0.75) <= faixa:
+		_tentativas_minigame = maxi(0, _tentativas_minigame - 1) + 2
+		_atualizar_rotulo_minigame()
+		if rotulo_minigame_resultado != null:
+			rotulo_minigame_resultado.text = "Boa! Você ganhou +2 tentativas."
+		_pausa_minigame = 0.85
+		return
+	if progresso <= faixa or progresso >= 1.0 - faixa:
+		_falhar_minigame(true)
+		return
+	_tentativas_minigame = maxi(0, _tentativas_minigame - 1)
+	if _tentativas_minigame <= 0:
+		_falhar_minigame(false)
+		return
+	_atualizar_rotulo_minigame()
+	if rotulo_minigame_resultado != null:
+		rotulo_minigame_resultado.text = "Quase! Tente de novo."
+	_pausa_minigame = 0.65
+
+
+func _falhar_minigame(erro_total: bool) -> void:
+	var texto := "Erro total! Nada foi coletado."
+	var cor := Color("ff9090")
+	if erro_total and bool(_dados_minigame.get("usa_ferramenta", false)):
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		if rng.randf() < float(_dados_minigame.get("chance_quebra", 0.0)):
+			var nome_quebrado := Profissoes.quebrar_ferramenta(
+				personagem, dados_profissoes, str(_no_minigame.get("profissao_id")) if _no_minigame != null else "", catalogo_itens
+			)
+			texto += " Sua %s quebrou!" % nome_quebrado
+			cor = Color("ff5c5c")
+			_salvar_personagem()
+			_atualizar_inventario()
+		else:
+			texto += " A ferramenta resistiu, mas a coleta falhou."
+	elif erro_total:
+		texto += " Sem ferramenta, o erro é ainda mais grave."
+	else:
+		texto = "Tentativas esgotadas. Nada foi coletado."
+	_encerrar_minigame()
+	_mostrar_mensagem_farm(texto, cor)
+
+
+func _encerrar_minigame() -> void:
+	_minigame_ativo = false
+	_no_minigame = null
+	_pausa_minigame = 0.0
+	_dados_minigame = {}
+	if barra_minigame != null:
+		barra_minigame.call("parar")
+	if painel_minigame != null:
+		painel_minigame.visible = false
+	if rotulo_minigame_resultado != null:
+		rotulo_minigame_resultado.text = ""
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
 
 
 # Monta o encontro de um mob do mundo. O combate consome a meta ao abrir.
@@ -1179,10 +1365,13 @@ func _atualizar_painel_profissoes() -> void:
 		if bool(prof.get("coletavel", false)):
 			var chance := Profissoes.chance_achado(personagem, dados_profissoes, prof_id)
 			var coletas: Dictionary = personagem.get("coletas_profissao", {})
-			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s" % [
+			var params := Profissoes.parametros_minigame(personagem, dados_profissoes, prof_id, catalogo_itens)
+			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s\nMinijogo: velocidade %.2f, fragilidade %.0f%%, quebra no erro %.0f%%" % [
 				Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id),
 				chance * 100.0, int(coletas.get(prof_id, 0)),
-				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta"
+				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta",
+				float(params.get("velocidade", 0.5)), float(params.get("fragilidade", 0.0)) * 100.0,
+				float(params.get("chance_quebra", 0.0)) * 100.0
 			]
 			detalhe.add_theme_color_override("font_color", Color("c8d6c0"))
 		else:
@@ -1249,12 +1438,32 @@ func _conceder_xp(quantidade: int) -> void:
 	if personagem.is_empty():
 		return
 	var niveis_ganhos: int = Progressao.conceder_xp(personagem, quantidade)
+	var evolucoes := _verificar_evolucao_classe(true)
 	_salvar_personagem()
 	_atualizar_hud_progresso()
 	_atualizar_ficha()
 	_atualizar_habilidades()
 	if niveis_ganhos > 0:
 		print("Subiu %d nível(is)! Agora está no nível %d." % [niveis_ganhos, personagem["nivel"]])
+	if not evolucoes.is_empty():
+		print("Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
+
+
+# Marco 14 revisado: evolui automaticamente ao atingir os níveis 30 e 60.
+# Devolve os nomes alcançados para aviso no painel/combate.
+func _verificar_evolucao_classe(mostrar_aviso: bool) -> Array:
+	if personagem.is_empty():
+		return []
+	var nomes := SistemaHabilidades.evoluir_se_possivel(personagem, dados_habilidades)
+	if nomes.is_empty():
+		return []
+	_salvar_personagem()
+	if mostrar_aviso:
+		_mostrar_mensagem_farm(
+			"Classe evoluída para %s! Atributos bônus aplicados." % str(nomes[nomes.size() - 1]),
+			Color("ffd23f")
+		)
+	return nomes
 
 
 func _ao_pedir_ponto(atributo: String) -> void:
@@ -1271,7 +1480,7 @@ func _montar_seletor_classes() -> void:
 	if seletor_classe == null or personagem.is_empty():
 		return
 	seletor_classe.clear()
-	seletor_classe.add_item("Selecione uma das 3 classes da raça")
+	seletor_classe.add_item("Selecione uma das 3 linhagens da raça")
 	seletor_classe.set_item_metadata(0, "")
 	var raca_id := str(personagem.get("raca_id", ""))
 	for classe_id in SistemaHabilidades.classes_da_raca(dados_habilidades, raca_id):
@@ -1311,6 +1520,11 @@ func _texto_previa_classe(classe: Dictionary) -> String:
 	for atributo in classe.get("atributos_principais", []):
 		atributos.append(str(nomes.get(str(atributo), atributo)))
 	var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
+	var caminho := SistemaHabilidades.caminho_linhagem(dados_habilidades, str(classe.get("id", "")))
+	var estagios: PackedStringArray = []
+	for etapa in caminho:
+		if etapa is Dictionary:
+			estagios.append("%s (nv %d)" % [str(etapa.get("nome", "")), int(etapa.get("nivel", 0))])
 	var linhas := PackedStringArray()
 	for habilidade in classe.get("habilidades", []):
 		linhas.append("• %s (nível %d) — %s, %d mana, recarga %d" % [
@@ -1318,9 +1532,17 @@ func _texto_previa_classe(classe: Dictionary) -> String:
 			_tipo_habilidade_texto(str(habilidade.get("tipo", ""))),
 			SistemaHabilidades.custo_mana(habilidade), SistemaHabilidades.recarga(habilidade)
 		])
-	return "%s (%s) — atributos: %s%s\n%s" % [
+	var bonus: Dictionary = classe.get("bonus_atributos", {})
+	var texto_bonus := ""
+	if not bonus.is_empty():
+		var partes: PackedStringArray = []
+		for atributo in bonus:
+			partes.append("+%d %s" % [int(bonus[atributo]), str(nomes.get(str(atributo), atributo))])
+		texto_bonus = "\nBônus deste estágio: " + ", ".join(partes)
+	return "%s — %s\nLinhagem: %s\nAtributos principais: %s%s%s\n%s" % [
 		str(classe.get("nome", "")), str(classe.get("tipo", "")),
-		", ".join(atributos), "  |  afinidade racial +10%" if afinidade else "",
+		" → ".join(estagios), ", ".join(atributos),
+		"  |  afinidade racial +10%" if afinidade else "", texto_bonus,
 		"\n".join(linhas)
 	]
 
@@ -1384,9 +1606,9 @@ func _atualizar_habilidades() -> void:
 		botao_escolher_classe.visible = true
 		rotulo_previa_classe.visible = false
 		if nivel < 10:
-			rotulo_estado_classe.text = "As 3 classes da sua raça estão no seletor. A escolha fica disponível no nível 10."
+			rotulo_estado_classe.text = "As 3 linhagens da sua raça estão no seletor. A escolha fica disponível no nível 10."
 		else:
-			rotulo_estado_classe.text = "Escolha uma das 3 classes da sua raça. A escolha é definitiva."
+			rotulo_estado_classe.text = "Escolha uma das 3 linhagens da sua raça. A escolha é definitiva; as evoluções vêm nos níveis 30 e 60."
 		_ao_selecionar_classe(seletor_classe.selected)
 	else:
 		seletor_classe.visible = false
@@ -1394,9 +1616,25 @@ func _atualizar_habilidades() -> void:
 		rotulo_previa_classe.visible = false
 		rotulo_previa_classe.text = ""
 		var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
-		rotulo_estado_classe.text = "Classe: %s (%s) — afinidade racial: %s" % [
-			classe.get("nome", ""), classe.get("tipo", ""), "+10%" if afinidade else "não"
+		var estagio := int(classe.get("estagio", 0)) + 1
+		var total := maxi(1, int(classe.get("total_estagios", 1)))
+		var caminho := SistemaHabilidades.caminho_linhagem(dados_habilidades, classe_id)
+		var nomes_caminho: PackedStringArray = []
+		for etapa in caminho:
+			if etapa is Dictionary:
+				nomes_caminho.append(str(etapa.get("nome", "")))
+		var texto_status := "Classe: %s — evolução %d/%d | afinidade racial: %s\nLinhagem: %s" % [
+			str(classe.get("nome", "")), estagio, total,
+			"+10%" if afinidade else "não", " → ".join(nomes_caminho)
 		]
+		var proximo := SistemaHabilidades.obter_classe(dados_habilidades, str(classe.get("evolucao", "")))
+		if proximo.is_empty():
+			texto_status += "\nForma final da linhagem."
+		else:
+			texto_status += "\nPróxima evolução: %s no nível %d." % [
+				str(proximo.get("nome", "")), int(proximo.get("nivel", 0))
+			]
+		rotulo_estado_classe.text = texto_status
 
 	_adicionar_titulo_habilidade("Habilidades raciais")
 	for habilidade in raca.get("habilidades", []):

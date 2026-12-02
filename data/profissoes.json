@@ -6,7 +6,14 @@
     "chance_achado_base": 0.06,
     "multiplicador_achado_principal": 2.0,
     "bonus_sorte_por_tentativa": 0.03,
-    "chance_achado_maxima": 0.60
+    "chance_achado_maxima": 0.60,
+    "minigame_velocidade_base": 0.50,
+    "minigame_penalidade_maos_nuas": 1.35,
+    "minigame_faixa_acerto": 0.075,
+    "minigame_faixa_maos_nuas": 0.75,
+    "minigame_chance_quebra_base": 0.10,
+    "minigame_multiplicador_fragilidade": 1.20,
+    "minigame_chance_quebra_maxima": 0.65
   },
 
   "profissoes": [

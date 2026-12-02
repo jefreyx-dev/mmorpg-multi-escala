@@ -84,6 +84,60 @@ static func multiplicador_coleta(personagem: Dictionary, dados: Dictionary, prof
 	return multiplicador
 
 
+# Marco 13A revisado: parâmetros da barra de precisão.
+# Mais proficiência deixa a bolinha mais lenta; fragilidade da ferramenta
+# acelera e aumenta a chance de quebra no erro total.
+static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> Dictionary:
+	var multiplicador := multiplicador_coleta(personagem, dados, prof_id)
+	var ferramenta := ferramenta_da_profissao(dados, prof_id)
+	var equipada := ferramenta_equipada(personagem, dados, prof_id)
+	var fragilidade := 0.0
+	var nome_ferramenta := "Mãos nuas"
+	if equipada:
+		var item := Inventario.buscar_item(catalogo, ferramenta)
+		fragilidade = maxf(0.0, float(item.get("fragilidade", 0.10)))
+		nome_ferramenta = str(item.get("nome", ferramenta))
+	var velocidade := regra(dados, "minigame_velocidade_base", 0.50)
+	velocidade /= maxf(0.5, multiplicador)
+	velocidade *= 1.0 + fragilidade
+	if not equipada:
+		velocidade *= regra(dados, "minigame_penalidade_maos_nuas", 1.35)
+	var faixa := regra(dados, "minigame_faixa_acerto", 0.075)
+	if not equipada:
+		faixa *= regra(dados, "minigame_faixa_maos_nuas", 0.75)
+	var chance_quebra := 0.0
+	if equipada:
+		chance_quebra = regra(dados, "minigame_chance_quebra_base", 0.10) \
+			+ fragilidade * regra(dados, "minigame_multiplicador_fragilidade", 1.20)
+		chance_quebra = clampf(chance_quebra, 0.0, regra(dados, "minigame_chance_quebra_maxima", 0.65))
+	return {
+		"multiplicador": multiplicador,
+		"ferramenta": ferramenta,
+		"ferramenta_nome": nome_ferramenta,
+		"usa_ferramenta": equipada,
+		"fragilidade": fragilidade,
+		"velocidade": velocidade,
+		"faixa_acerto": faixa,
+		"chance_quebra": chance_quebra,
+	}
+
+
+# Erro total com ferramenta equipada pode destruí-la de vez.
+static func quebrar_ferramenta(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> String:
+	var ferramenta := ferramenta_da_profissao(dados, prof_id)
+	if ferramenta.is_empty():
+		return ""
+	var equipamento: Dictionary = personagem.get("equipamento", {})
+	if str(equipamento.get("arma", "")) != ferramenta:
+		return ""
+	var item := Inventario.buscar_item(catalogo, ferramenta)
+	equipamento["arma"] = ""
+	personagem["equipamento"] = equipamento
+	personagem["ferramentas_quebradas"] = int(personagem.get("ferramentas_quebradas", 0)) + 1
+	personagem["ultima_ferramenta_quebrada"] = ferramenta
+	return str(item.get("nome", ferramenta))
+
+
 static func sorte_atual(personagem: Dictionary, prof_id: String) -> int:
 	var sorte: Dictionary = personagem.get("sorte_profissao", {})
 	return maxi(0, int(sorte.get(prof_id, 0)))

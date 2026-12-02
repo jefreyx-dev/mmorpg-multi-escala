@@ -5,126 +5,183 @@
       "nome": "Javali Selvagem",
       "area": "campos",
       "nivel": 3,
-      "vida": 55,
-      "dano": 10,
-      "recompensa_xp": 40,
+      "vida": 70,
+      "dano": 13,
+      "recompensa_xp": 45,
       "escala": 1.0,
       "cor": "8a6a4a",
       "visual": "fera",
       "respawn": 30.0,
-      "spawns": [[25.0, 15.0], [-20.0, 20.0]]
+      "spawns": [
+        [
+          25.0,
+          15.0
+        ],
+        [
+          -20.0,
+          20.0
+        ]
+      ]
     },
     {
       "id": "lobo_cinzento",
       "nome": "Lobo Cinzento",
       "area": "floresta",
       "nivel": 5,
-      "vida": 80,
-      "dano": 15,
-      "recompensa_xp": 65,
+      "vida": 100,
+      "dano": 18,
+      "recompensa_xp": 70,
       "escala": 0.95,
       "cor": "8a8a94",
       "visual": "fera",
       "respawn": 45.0,
-      "spawns": [[-10.0, -80.0], [15.0, -95.0]]
+      "spawns": [
+        [
+          -10.0,
+          -80.0
+        ],
+        [
+          15.0,
+          -95.0
+        ]
+      ]
     },
     {
       "id": "aranha_gigante",
       "nome": "Aranha Gigante",
       "area": "floresta",
       "nivel": 7,
-      "vida": 100,
-      "dano": 19,
-      "recompensa_xp": 85,
+      "vida": 125,
+      "dano": 23,
+      "recompensa_xp": 95,
       "escala": 1.05,
       "cor": "4a3a55",
       "visual": "inseto",
       "respawn": 50.0,
-      "spawns": [[-25.0, -100.0]]
+      "spawns": [
+        [
+          -25.0,
+          -100.0
+        ]
+      ]
     },
     {
       "id": "escorpiao_areia",
       "nome": "Escorpião de Areia",
       "area": "deserto",
       "nivel": 8,
-      "vida": 115,
-      "dano": 21,
-      "recompensa_xp": 95,
+      "vida": 140,
+      "dano": 25,
+      "recompensa_xp": 105,
       "escala": 1.0,
       "cor": "c9a24a",
       "visual": "inseto",
       "respawn": 50.0,
-      "spawns": [[90.0, 15.0], [105.0, -10.0]]
+      "spawns": [
+        [
+          90.0,
+          15.0
+        ],
+        [
+          105.0,
+          -10.0
+        ]
+      ]
     },
     {
       "id": "mumia_errante",
       "nome": "Múmia Errante",
       "area": "deserto",
       "nivel": 10,
-      "vida": 160,
-      "dano": 27,
-      "recompensa_xp": 130,
+      "vida": 190,
+      "dano": 32,
+      "recompensa_xp": 145,
       "escala": 1.05,
       "cor": "d8cba8",
       "visual": "humanoide",
       "respawn": 60.0,
-      "spawns": [[85.0, -20.0]]
+      "spawns": [
+        [
+          85.0,
+          -20.0
+        ]
+      ]
     },
     {
       "id": "serpente_lodo",
       "nome": "Serpente do Lodo",
       "area": "pantano",
       "nivel": 9,
-      "vida": 130,
-      "dano": 23,
-      "recompensa_xp": 105,
+      "vida": 155,
+      "dano": 28,
+      "recompensa_xp": 115,
       "escala": 1.05,
       "cor": "5a7a4a",
       "visual": "fera",
       "respawn": 55.0,
-      "spawns": [[-90.0, 70.0]]
+      "spawns": [
+        [
+          -90.0,
+          70.0
+        ]
+      ]
     },
     {
       "id": "sapo_venenoso",
       "nome": "Sapo Venenoso",
       "area": "pantano",
       "nivel": 6,
-      "vida": 90,
-      "dano": 16,
-      "recompensa_xp": 70,
+      "vida": 110,
+      "dano": 20,
+      "recompensa_xp": 80,
       "escala": 1.0,
       "cor": "6a9a4a",
       "visual": "fera",
       "respawn": 40.0,
-      "spawns": [[-110.0, 85.0]]
+      "spawns": [
+        [
+          -110.0,
+          85.0
+        ]
+      ]
     },
     {
       "id": "golem_gelo",
       "nome": "Golem de Gelo",
       "area": "montanha",
       "nivel": 12,
-      "vida": 210,
-      "dano": 31,
-      "recompensa_xp": 175,
+      "vida": 260,
+      "dano": 38,
+      "recompensa_xp": 195,
       "escala": 1.25,
       "cor": "7fb8d8",
       "visual": "golem",
       "respawn": 70.0,
-      "spawns": [[-90.0, -90.0]]
+      "spawns": [
+        [
+          -90.0,
+          -90.0
+        ]
+      ]
     },
     {
       "id": "yeti",
       "nome": "Yeti",
       "area": "montanha",
       "nivel": 14,
-      "vida": 260,
-      "dano": 37,
-      "recompensa_xp": 220,
+      "vida": 320,
+      "dano": 45,
+      "recompensa_xp": 245,
       "escala": 1.35,
       "cor": "e8f0f2",
       "visual": "humanoide",
       "respawn": 90.0,
-      "spawns": [[-110.0, -110.0]]
+      "spawns": [
+        [
+          -110.0,
+          -110.0
+        ]
+      ]
     }
   ]
 }

@@ -26,7 +26,12 @@ func _run() -> void:
 		todas.append_array(raca.get("habilidades", []))
 	for classe in dados.get("classes", []):
 		todas.append_array(classe.get("habilidades", []))
-	_verificar(todas.size() == 101, "101 habilidades carregadas (obtido: %d)" % todas.size())
+	# As linhagens evolutivas herdam habilidades dos arquétipos; conta ids únicos.
+	var unicas := {}
+	for habilidade in todas:
+		if habilidade is Dictionary:
+			unicas[str(habilidade.get("id", ""))] = true
+	_verificar(unicas.size() == 101, "101 habilidades únicas carregadas (obtido: %d)" % unicas.size())
 
 	var completas := true
 	for h in todas:

@@ -104,7 +104,7 @@ func _run() -> void:
 	_verificar(str(config.get("tipo", "")) == "mundo", "config marca encontro do mundo")
 	_verificar(str(config.get("nome", "")) == "Javali Selvagem", "config leva o nome do mob")
 	_verificar(int(config.get("nivel", 0)) == 3, "config leva o nível do mob")
-	_verificar(int(config.get("vida", 0)) == 55 and int(config.get("dano", 0)) == 10, "config leva vida e dano")
+	_verificar(int(config.get("vida", 0)) == 70 and int(config.get("dano", 0)) == 13, "config leva vida e dano")
 	_verificar(is_equal_approx(float(config.get("respawn", 0.0)), 30.0), "config leva o respawn de 30 s")
 	_verificar(str(config.get("cena_retorno", "")) == "res://scenes/Main.tscn", "config volta para o mundo")
 	_verificar(MobSystem.id_spawn("javali_selvagem", 0) == "javali_selvagem:0", "id de spawn é estável")

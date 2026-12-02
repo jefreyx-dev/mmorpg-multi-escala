@@ -12,6 +12,8 @@ const ID_POCAO_VIDA := "pocao_menor"
 const XP_INIMIGO_TREINO := 100
 const DANO_INIMIGO_TREINO := 24
 const LIMIAR_CAMERA_INIMIGO_GRANDE := 2.0
+# A defesa reduz o dano em curva percentual, sem anular golpes de mobs fortes.
+const ESCALA_DEFESA := 50.0
 # Mana recuperada no início de cada turno do jogador.
 const REGEN_MANA_FRACAO := 0.06
 const REGEN_MANA_MINIMO := 2.0
@@ -289,7 +291,7 @@ func _criar_interface() -> void:
 	botoes.add_child(sair)
 
 	var dica := Label.new()
-	dica.text = "A poção recupera 40 de vida e consome o turno. Defesa reduz o próximo golpe pela metade."
+	dica.text = "A defesa reduz o dano recebido; Defesa corta o próximo golpe pela metade. A poção recupera 40 de vida e consome o turno."
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caixa_acoes.add_child(dica)
 
@@ -411,7 +413,9 @@ func _turno_inimigo():
 		_iniciar_turno_jogador()
 		return
 	await _animar_golpe(modelo_inimigo, 2.25)
-	var dano := maxi(1, dano_inimigo - roundi(float(atributos_derivados["defesa"])))
+	var defesa := maxf(0.0, float(atributos_derivados["defesa"]))
+	var reducao := defesa / (defesa + ESCALA_DEFESA)
+	var dano := maxi(1, roundi(float(dano_inimigo) * (1.0 - reducao)))
 	if defendendo:
 		dano = maxi(1, ceili(float(dano) * 0.5))
 		defendendo = false
@@ -460,6 +464,7 @@ func _finalizar_combate(vitoria: bool) -> void:
 	_botao_ativar_acoes(false)
 	if vitoria:
 		var niveis_ganhos: int = Progressao.conceder_xp(personagem, recompensa_xp)
+		var evolucoes := SistemaHabilidades.evoluir_se_possivel(personagem, dados_habilidades)
 		if not id_encontro.is_empty():
 			if tipo_encontro == "mundo":
 				# Mob do mundo: fica fora de combate até o instante de respawn.
@@ -478,6 +483,8 @@ func _finalizar_combate(vitoria: bool) -> void:
 			rotulo_estado.text += " Subiu para o nível %d e ganhou %d pontos de atributo." % [
 				personagem["nivel"], niveis_ganhos * Progressao.PONTOS_POR_NIVEL
 			]
+		if not evolucoes.is_empty():
+			rotulo_estado.text += " Classe evoluída para %s!" % str(evolucoes[evolucoes.size() - 1])
 	else:
 		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
 
