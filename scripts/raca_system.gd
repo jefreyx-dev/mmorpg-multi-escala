@@ -76,7 +76,7 @@ static func efeito_texto(raca_id: String) -> String:
 		MAGOS:
 			return "+15% de mana máxima e +30% de recuperação de mana por turno."
 		ANOES:
-			return "Mineração exclusiva de minérios e gemas (farm entra no Marco 13A)."
+			return "Mineração: +25% de coleta e achados exclusivos (diamante bruto e minério estelar)."
 		SEREIAS:
 			return "Recupera 2% da vida máxima por turno."
 		FADAS:

@@ -37,6 +37,7 @@ var rotulo_habilidade_inata: Label
 var rotulo_estado_classe: Label
 var seletor_classe: OptionButton
 var botao_escolher_classe: Button
+var rotulo_previa_classe: Label
 var lista_habilidades: VBoxContainer
 var catalogo_itens: Dictionary = {}
 var painel_inventario: PanelContainer
@@ -540,17 +541,21 @@ func _criar_painel_habilidades(camada: CanvasLayer) -> void:
 	seletor_classe.fit_to_longest_item = false
 	seletor_classe.clip_text = true
 	seletor_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seletor_classe.add_item("Selecione uma classe")
+	seletor_classe.add_item("Selecione uma das 3 classes da raça")
 	seletor_classe.set_item_metadata(0, "")
-	for classe in dados_habilidades.get("classes", []):
-		seletor_classe.add_item(str(classe.get("nome", "Classe")))
-		seletor_classe.set_item_metadata(seletor_classe.item_count - 1, classe.get("id", ""))
+	seletor_classe.item_selected.connect(_ao_selecionar_classe)
 	coluna.add_child(seletor_classe)
 	botao_escolher_classe = Button.new()
-	botao_escolher_classe.text = "Escolher classe"
+	botao_escolher_classe.text = "Confirmar classe"
 	botao_escolher_classe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_escolher_classe.pressed.connect(_escolher_classe)
 	coluna.add_child(botao_escolher_classe)
+
+	# Prévia da classe escolhida no seletor, antes de confirmar.
+	rotulo_previa_classe = Label.new()
+	rotulo_previa_classe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_previa_classe.visible = false
+	coluna.add_child(rotulo_previa_classe)
 
 	rotulo_estado_classe = Label.new()
 	rotulo_estado_classe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1005,15 +1010,73 @@ func _ao_pedir_ponto(atributo: String) -> void:
 	_atualizar_ficha()
 
 
-func _escolher_classe() -> void:
-	if not SistemaHabilidades.pode_escolher_classe(personagem):
+# Marco 14: monta o seletor só com as 3 classes da raça.
+func _montar_seletor_classes() -> void:
+	if seletor_classe == null or personagem.is_empty():
 		return
-	var classe_id := str(seletor_classe.get_item_metadata(seletor_classe.selected))
+	seletor_classe.clear()
+	seletor_classe.add_item("Selecione uma das 3 classes da raça")
+	seletor_classe.set_item_metadata(0, "")
+	var raca_id := str(personagem.get("raca_id", ""))
+	for classe_id in SistemaHabilidades.classes_da_raca(dados_habilidades, raca_id):
+		var classe := SistemaHabilidades.obter_classe(dados_habilidades, str(classe_id))
+		if classe.is_empty():
+			continue
+		seletor_classe.add_item(str(classe.get("nome", "Classe")))
+		seletor_classe.set_item_metadata(seletor_classe.item_count - 1, str(classe.get("id", "")))
+	seletor_classe.select(0)
+
+
+func _ao_selecionar_classe(indice: int) -> void:
+	if rotulo_previa_classe == null:
+		return
+	var classe_id := ""
+	if seletor_classe != null and indice >= 0 and indice < seletor_classe.item_count:
+		classe_id = str(seletor_classe.get_item_metadata(indice))
 	var classe := SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
 	if classe.is_empty():
-		rotulo_estado_classe.text = "Selecione uma classe válida."
+		rotulo_previa_classe.visible = false
+		rotulo_previa_classe.text = ""
+		if botao_escolher_classe != null:
+			botao_escolher_classe.disabled = true
 		return
-	personagem["classe_id"] = classe_id
+	rotulo_previa_classe.visible = true
+	rotulo_previa_classe.text = _texto_previa_classe(classe)
+	if botao_escolher_classe != null:
+		botao_escolher_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
+
+
+func _texto_previa_classe(classe: Dictionary) -> String:
+	var nomes := {
+		"forca": "Força", "destreza": "Destreza", "inteligencia": "Inteligência",
+		"vitalidade": "Vitalidade", "sabedoria": "Sabedoria", "carisma": "Carisma"
+	}
+	var atributos: PackedStringArray = []
+	for atributo in classe.get("atributos_principais", []):
+		atributos.append(str(nomes.get(str(atributo), atributo)))
+	var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
+	var linhas := PackedStringArray()
+	for habilidade in classe.get("habilidades", []):
+		linhas.append("• %s (nível %d) — %s, %d mana, recarga %d" % [
+			str(habilidade.get("nome", "")), int(habilidade.get("nivel_desbloqueio", 1)),
+			_tipo_habilidade_texto(str(habilidade.get("tipo", ""))),
+			SistemaHabilidades.custo_mana(habilidade), SistemaHabilidades.recarga(habilidade)
+		])
+	return "%s (%s) — atributos: %s%s\n%s" % [
+		str(classe.get("nome", "")), str(classe.get("tipo", "")),
+		", ".join(atributos), "  |  afinidade racial +10%" if afinidade else "",
+		"\n".join(linhas)
+	]
+
+
+func _escolher_classe() -> void:
+	if seletor_classe == null or seletor_classe.selected < 0:
+		return
+	var classe_id := str(seletor_classe.get_item_metadata(seletor_classe.selected))
+	var erro := SistemaHabilidades.escolher_classe(personagem, dados_habilidades, classe_id)
+	if not erro.is_empty():
+		rotulo_estado_classe.text = erro
+		return
 	_salvar_personagem()
 	_atualizar_habilidades()
 
@@ -1059,14 +1122,21 @@ func _atualizar_habilidades() -> void:
 	var classe_id := str(personagem.get("classe_id", ""))
 	var classe: Dictionary = SistemaHabilidades.obter_classe(dados_habilidades, classe_id)
 	if classe_id.is_empty():
+		if seletor_classe.item_count <= 1:
+			_montar_seletor_classes()
 		seletor_classe.visible = true
 		botao_escolher_classe.visible = true
-		seletor_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
-		botao_escolher_classe.disabled = not SistemaHabilidades.pode_escolher_classe(personagem)
-		rotulo_estado_classe.text = "A escolha de classe fica disponível no nível 10." if nivel < 10 else "Escolha uma classe. A escolha fica registrada no personagem."
+		rotulo_previa_classe.visible = false
+		if nivel < 10:
+			rotulo_estado_classe.text = "As 3 classes da sua raça estão no seletor. A escolha fica disponível no nível 10."
+		else:
+			rotulo_estado_classe.text = "Escolha uma das 3 classes da sua raça. A escolha é definitiva."
+		_ao_selecionar_classe(seletor_classe.selected)
 	else:
 		seletor_classe.visible = false
 		botao_escolher_classe.visible = false
+		rotulo_previa_classe.visible = false
+		rotulo_previa_classe.text = ""
 		var afinidade := SistemaHabilidades.tem_afinidade(personagem, classe)
 		rotulo_estado_classe.text = "Classe: %s (%s) — afinidade racial: %s" % [
 			classe.get("nome", ""), classe.get("tipo", ""), "+10%" if afinidade else "não"

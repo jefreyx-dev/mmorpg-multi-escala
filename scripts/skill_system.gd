@@ -27,6 +27,38 @@ static func obter_classe(dados: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
+# Marco 14: cada raça começa com 3 classes disponíveis entre as 14.
+static func classes_da_raca(dados: Dictionary, raca_id: String) -> Array:
+	var mapa: Dictionary = dados.get("classes_por_raca", {})
+	var ids: Array = mapa.get(raca_id, [])
+	if not ids.is_empty():
+		return ids
+	# Sem mapeamento (save antigo ou teste): libera todas.
+	var todas: Array = []
+	for classe in dados.get("classes", []):
+		if classe is Dictionary:
+			todas.append(str(classe.get("id", "")))
+	return todas
+
+
+static func classe_disponivel(dados: Dictionary, raca_id: String, classe_id: String) -> bool:
+	return classes_da_raca(dados, raca_id).has(classe_id)
+
+
+# Devolve "" quando a escolha é aceita; senão, a mensagem de erro.
+static func escolher_classe(personagem: Dictionary, dados: Dictionary, classe_id: String) -> String:
+	if int(personagem.get("nivel", 1)) < 10:
+		return "A escolha de classe fica disponível no nível 10."
+	if not str(personagem.get("classe_id", "")).is_empty():
+		return "A classe já foi escolhida e não pode ser trocada."
+	if obter_classe(dados, classe_id).is_empty():
+		return "Classe inválida."
+	if not classe_disponivel(dados, str(personagem.get("raca_id", "")), classe_id):
+		return "Esta classe não está disponível para a sua raça."
+	personagem["classe_id"] = classe_id
+	return ""
+
+
 static func tem_afinidade(personagem: Dictionary, classe: Dictionary) -> bool:
 	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
 	for atributo in classe.get("atributos_principais", []):

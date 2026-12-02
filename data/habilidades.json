@@ -890,6 +890,17 @@
       ]
     }
   },
+  "classes_por_raca": {
+    "humanos": ["paladino", "mercador", "andarilho"],
+    "orcs": ["guerreiro", "guardiao", "cacador"],
+    "elfos": ["cacador", "arcanista", "explorador"],
+    "druidas": ["curandeiro", "guardiao", "explorador"],
+    "magos": ["arcanista", "encantador", "combatente_arcano"],
+    "anoes": ["guerreiro", "guardiao", "artesao"],
+    "sereias": ["curandeiro", "encantador", "bardo"],
+    "fadas": ["encantador", "bardo", "explorador"],
+    "povo_lagarto": ["cacador", "ladino", "explorador"]
+  },
   "classes": [
     {
       "id": "guerreiro",
