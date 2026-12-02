@@ -7,6 +7,7 @@ const CameraScript = preload("res://scripts/camera_rig.gd")
 const Progressao = preload("res://scripts/character_progression.gd")
 const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const Equipamento = preload("res://scripts/equipment_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
@@ -38,6 +39,7 @@ var lista_habilidades: VBoxContainer
 var catalogo_itens: Dictionary = {}
 var painel_inventario: PanelContainer
 var rotulo_contagem_itens: Label
+var rotulo_aviso_inventario: Label
 var lista_itens: VBoxContainer
 
 
@@ -79,6 +81,9 @@ func _normalizar_dados_progresso() -> void:
 		personagem["multiplicadores"] = {}
 	if not personagem.has("inventario"):
 		personagem["inventario"] = {}
+	# Marco 13: garante o dicionário de equipamento e a ferramenta da raça.
+	Equipamento.equipamento(personagem)
+	Equipamento.garantir_ferramenta_inicial(personagem, Equipamento.carregar_catalogo())
 	_migrar_marco10()
 	# Entrega saque de migração a quem já havia aberto o baú antes destes itens.
 	var progresso_masmorra: Dictionary = personagem.get("progresso_masmorra", {})
@@ -540,6 +545,9 @@ func _criar_painel_inventario(camada: CanvasLayer) -> void:
 	rotulo_contagem_itens = Label.new()
 	rotulo_contagem_itens.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_contagem_itens)
+	rotulo_aviso_inventario = Label.new()
+	rotulo_aviso_inventario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_aviso_inventario)
 	lista_itens = VBoxContainer.new()
 	lista_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_itens.add_theme_constant_override("separation", 10)
@@ -791,6 +799,14 @@ func _atualizar_habilidades() -> void:
 	elif nivel >= 10:
 		_adicionar_titulo_habilidade("Escolha uma classe para ver suas habilidades")
 
+	# Marco 13: habilidades que vêm dos itens equipados (só único, lendário e supremo).
+	var do_equipamento: Array = Equipamento.habilidades_equipamento(personagem, catalogo_itens)
+	if not do_equipamento.is_empty():
+		_adicionar_titulo_habilidade("Habilidades do equipamento")
+		for entrada in do_equipamento:
+			var habilidade_item: Dictionary = entrada["habilidade"]
+			_adicionar_linha_habilidade(habilidade_item, "equipamento", {})
+
 
 func _tipo_habilidade_texto(tipo: String) -> String:
 	match tipo:
@@ -815,13 +831,17 @@ func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: D
 	var requisito := int(habilidade.get("nivel_desbloqueio", 1))
 	var desbloqueada := int(personagem.get("nivel", 1)) >= requisito
 	var efeito := SistemaHabilidades.efeito_percentual(personagem, habilidade, tipo, classe)
+	var vinda_de_item := tipo == "equipamento"
 	var bloco := VBoxContainer.new()
 	var nome := Label.new()
 	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nome.text = "%s — Rank %d/%d%s" % [
-		str(habilidade.get("nome", "Habilidade")), rank, SistemaHabilidades.MAXIMO_RANK,
-		" — efeito %d%%" % efeito if rank > 0 else " — sem rank"
-	]
+	if vinda_de_item:
+		nome.text = "%s — habilidade do item" % str(habilidade.get("nome", "Habilidade"))
+	else:
+		nome.text = "%s — Rank %d/%d%s" % [
+			str(habilidade.get("nome", "Habilidade")), rank, SistemaHabilidades.MAXIMO_RANK,
+			" — efeito %d%%" % efeito if rank > 0 else " — sem rank"
+		]
 	bloco.add_child(nome)
 	var descricao := Label.new()
 	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -844,11 +864,19 @@ func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: D
 	if tipo == "classe" and SistemaHabilidades.tem_afinidade(personagem, classe):
 		descricao.text += "  |  Afinidade: +10%"
 	bloco.add_child(descricao)
-	var botao := Button.new()
-	botao.text = "Aumentar rank (1 ponto)"
-	botao.disabled = not SistemaHabilidades.pode_subir_rank(personagem, habilidade, tipo)
-	botao.pressed.connect(_ao_subir_rank.bind(id, tipo))
-	bloco.add_child(botao)
+	if vinda_de_item:
+		# Habilidades de item não evoluem com pontos de habilidade.
+		var aviso := Label.new()
+		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		aviso.text = "Habilidade do item — não usa pontos de habilidade."
+		aviso.add_theme_color_override("font_color", Color("c8b6ff"))
+		bloco.add_child(aviso)
+	else:
+		var botao := Button.new()
+		botao.text = "Aumentar rank (1 ponto)"
+		botao.disabled = not SistemaHabilidades.pode_subir_rank(personagem, habilidade, tipo)
+		botao.pressed.connect(_ao_subir_rank.bind(id, tipo))
+		bloco.add_child(botao)
 	lista_habilidades.add_child(bloco)
 
 
@@ -857,11 +885,22 @@ func _atualizar_inventario() -> void:
 		return
 	for filho in lista_itens.get_children():
 		filho.queue_free()
+	if rotulo_aviso_inventario != null:
+		rotulo_aviso_inventario.text = ""
+
+	_adicionar_titulo_inventario("Equipado")
+	for slot in Equipamento.SLOTS:
+		_adicionar_linha_equipada(slot)
+
 	var itens := SistemaInventario.listar_itens(personagem, catalogo_itens)
 	var total := 0
 	for item in itens:
 		total += int(item.get("quantidade", 0))
-	rotulo_contagem_itens.text = "Tipos de item: %d  |  Itens totais: %d" % [itens.size(), total]
+	rotulo_contagem_itens.text = "Equipados: %d/3  |  Tipos na mochila: %d  |  Itens totais: %d" % [
+		_quantidade_equipada(), itens.size(), total
+	]
+
+	_adicionar_titulo_inventario("Mochila")
 	if itens.is_empty():
 		var vazio := Label.new()
 		vazio.text = "A mochila está vazia. Explore a masmorra para encontrar o primeiro saque."
@@ -877,12 +916,102 @@ func _atualizar_inventario() -> void:
 			str(item.get("nome", "Item")), int(item.get("quantidade", 0)),
 			str(item.get("raridade", "Comum")), str(item.get("categoria", "Item"))
 		]
+		titulo.add_theme_color_override("font_color", Equipamento.cor_raridade(str(item.get("raridade", ""))))
 		bloco.add_child(titulo)
 		var descricao := Label.new()
 		descricao.text = str(item.get("descricao", ""))
 		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bloco.add_child(descricao)
+
+		if Equipamento.eh_equipavel(item):
+			var bonus := Label.new()
+			bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bonus.text = _texto_bonus_item(item)
+			bonus.add_theme_color_override("font_color", Color("9fe08a"))
+			bloco.add_child(bonus)
+			var botao := Button.new()
+			botao.text = "Equipar"
+			botao.disabled = int(personagem.get("nivel", 1)) < int(item.get("requisito_nivel", 1))
+			botao.pressed.connect(_ao_equipar.bind(str(item.get("id", ""))))
+			bloco.add_child(botao)
+
 		lista_itens.add_child(bloco)
+
+
+func _quantidade_equipada() -> int:
+	var total := 0
+	for slot in Equipamento.SLOTS:
+		if not Equipamento.item_equipado(personagem, slot, catalogo_itens).is_empty():
+			total += 1
+	return total
+
+
+func _adicionar_titulo_inventario(texto: String) -> void:
+	var titulo := Label.new()
+	titulo.text = texto
+	titulo.add_theme_font_size_override("font_size", 17)
+	lista_itens.add_child(titulo)
+
+
+func _adicionar_linha_equipada(slot: String) -> void:
+	var linha := HBoxContainer.new()
+	var item := Equipamento.item_equipado(personagem, slot, catalogo_itens)
+	var texto := Label.new()
+	texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texto.text = "%s: %s" % [
+		str(Equipamento.NOMES_SLOTS.get(slot, slot)),
+		str(item.get("nome", "—")) if not item.is_empty() else "vazio"
+	]
+	if not item.is_empty():
+		texto.add_theme_color_override("font_color", Equipamento.cor_raridade(str(item.get("raridade", ""))))
+	linha.add_child(texto)
+	if not item.is_empty():
+		var botao := Button.new()
+		botao.text = "Desequipar"
+		botao.pressed.connect(_ao_desequipar.bind(slot))
+		linha.add_child(botao)
+	lista_itens.add_child(linha)
+
+
+func _texto_bonus_item(item: Dictionary) -> String:
+	var partes: PackedStringArray = []
+	var dano := float(item.get("dano", 0.0))
+	if dano > 0.0:
+		partes.append("Dano +%d" % roundi(dano))
+	var defesa := float(item.get("defesa", 0.0))
+	if defesa > 0.0:
+		partes.append("Defesa +%d" % roundi(defesa))
+	var nomes := {
+		"forca": "Força", "destreza": "Destreza", "inteligencia": "Inteligência",
+		"vitalidade": "Vitalidade", "sabedoria": "Sabedoria", "carisma": "Carisma"
+	}
+	var atributos: Dictionary = item.get("bonus_atributos", {})
+	for atributo in atributos:
+		partes.append("+%d %s" % [roundi(float(atributos[atributo])), str(nomes.get(atributo, atributo))])
+	if int(item.get("requisito_nivel", 1)) > 1:
+		partes.append("Nível %d" % int(item.get("requisito_nivel", 1)))
+	for habilidade in item.get("habilidades", []):
+		partes.append("Habilidade: %s" % str(habilidade.get("nome", "")))
+	return "  |  ".join(partes)
+
+
+func _ao_equipar(item_id: String) -> void:
+	var erro := Equipamento.equipar(personagem, item_id, catalogo_itens)
+	if not erro.is_empty():
+		rotulo_aviso_inventario.text = erro
+		return
+	_salvar_personagem()
+	_atualizar_inventario()
+	_atualizar_ficha()
+	_atualizar_habilidades()
+
+
+func _ao_desequipar(slot: String) -> void:
+	if Equipamento.desequipar(personagem, slot, catalogo_itens):
+		_salvar_personagem()
+		_atualizar_inventario()
+		_atualizar_ficha()
+		_atualizar_habilidades()
 
 
 func _atualizar_hud_progresso() -> void:

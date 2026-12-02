@@ -2,6 +2,7 @@ extends RefCounted
 
 # Leitura e regras da árvore de habilidades. Nomes e descrições vivem no JSON.
 const ARQUIVO_DADOS := "res://data/habilidades.json"
+const Equipamento = preload("res://scripts/equipment_system.gd")
 const MAXIMO_RANK := 10
 const BONUS_POR_RANK := 0.08
 const BONUS_AFINIDADE := 0.10
@@ -109,4 +110,8 @@ static func habilidades_de_combate(personagem: Dictionary, dados: Dictionary) ->
 		for habilidade in classe.get("habilidades", []):
 			if bool(habilidade.get("em_combate", false)) and nivel >= int(habilidade.get("nivel_desbloqueio", 1)):
 				lista.append({"habilidade": habilidade, "tipo": "classe", "classe": classe})
+
+	# Habilidades de itens equipados (únicos, lendários e supremos).
+	lista.append_array(Equipamento.habilidades_equipamento(
+		personagem, Equipamento.carregar_catalogo()))
 	return lista

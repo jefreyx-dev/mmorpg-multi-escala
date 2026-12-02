@@ -5,6 +5,8 @@ const ARQUIVO_RACAS := "res://data/racas.json"
 const CENA_JOGO := "res://scenes/Main.tscn"
 const SaveSystem = preload("res://scripts/save_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
+const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const Equipamento = preload("res://scripts/equipment_system.gd")
 
 var racas: Array[Dictionary] = []
 var indice_raca := 0
@@ -227,6 +229,10 @@ func _criar_personagem() -> void:
 		"classe_id": "",
 		"inventario": {}
 	}
+
+	# Cada raça começa com a ferramenta da sua profissão já equipada.
+	var catalogo := SistemaInventario.carregar_catalogo()
+	Equipamento.garantir_ferramenta_inicial(personagem, catalogo)
 
 	if not SaveSystem.salvar(personagem):
 		texto_aviso.text = "Não foi possível salvar o personagem."
