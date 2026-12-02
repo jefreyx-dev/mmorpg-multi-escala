@@ -6,6 +6,7 @@ const JogadorScript = preload("res://scripts/player.gd")
 const CameraScript = preload("res://scripts/camera_rig.gd")
 const Progressao = preload("res://scripts/character_progression.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
 const CENA_COMBATE := "res://scenes/Combat.tscn"
@@ -279,6 +280,7 @@ func _criar_bau_visual() -> void:
 func _criar_jogador() -> CharacterBody3D:
 	var novo_jogador := JogadorScript.new() as CharacterBody3D
 	novo_jogador.position = Vector3(0.0, 0.05, 8.0)
+	novo_jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(novo_jogador)
 	return novo_jogador
 

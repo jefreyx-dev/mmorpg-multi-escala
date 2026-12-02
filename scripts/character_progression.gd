@@ -5,6 +5,7 @@ extends RefCounted
 const NIVEL_MAXIMO := 100
 const PONTOS_POR_NIVEL := 5
 const ATRIBUTOS := ["forca", "destreza", "inteligencia", "vitalidade", "sabedoria", "carisma"]
+const SistemaRacas = preload("res://scripts/raca_system.gd")
 
 
 # XP exigido para avançar do nível informado para o próximo.
@@ -16,10 +17,9 @@ static func xp_para_proximo_nivel(nivel: int) -> int:
 static func conceder_xp(personagem: Dictionary, quantidade: int) -> int:
 	if quantidade <= 0:
 		return 0
-	# A habilidade inata humana aumenta em 10% toda a experiência recebida.
-	var xp_recebido := quantidade
-	if str(personagem.get("raca_id", "")) == "humanos":
-		xp_recebido = roundi(float(quantidade) * 1.1)
+	# Adaptação Humana: toda a experiência recebida aumenta 10%.
+	var raca_id := str(personagem.get("raca_id", ""))
+	var xp_recebido := roundi(float(quantidade) * SistemaRacas.multiplicador_xp(raca_id))
 
 	var nivel := int(personagem.get("nivel", 1))
 	var xp_atual := int(personagem.get("xp_atual", 0))
@@ -39,9 +39,10 @@ static func conceder_xp(personagem: Dictionary, quantidade: int) -> int:
 		xp_atual = 0
 		niveis_ganhos += 1
 		personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) + PONTOS_POR_NIVEL
-		# A passiva humana também concede um ponto extra a cada 10 níveis.
-		if nivel % 10 == 0 and str(personagem.get("raca_id", "")) == "humanos":
-			personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) + 1
+		# Adaptação Humana também concede um ponto extra a cada 10 níveis.
+		if nivel % 10 == 0:
+			personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) \
+				+ SistemaRacas.pontos_extra_por_dez_niveis(raca_id)
 		# O GDD concede 1 ponto de habilidade a cada dois níveis.
 		if nivel % 2 == 0:
 			personagem["pontos_habilidade"] = int(personagem.get("pontos_habilidade", 0)) + 1
@@ -57,8 +58,7 @@ static func pontos_totais_ganhos(personagem: Dictionary) -> int:
 	var nivel := maxi(1, int(personagem.get("nivel", 1)))
 	var total := PONTOS_POR_NIVEL * (nivel - 1)
 	# A passiva humana também dá 1 ponto extra a cada 10 níveis.
-	if str(personagem.get("raca_id", "")) == "humanos":
-		total += nivel / 10
+	total += SistemaRacas.pontos_extra_por_dez_niveis(str(personagem.get("raca_id", ""))) * (nivel / 10)
 	return maxi(0, total)
 
 

@@ -6,6 +6,7 @@ const Progressao = preload("res://scripts/character_progression.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaHabilidades = preload("res://scripts/skill_system.gd")
+const SistemaRacas = preload("res://scripts/raca_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -69,7 +70,8 @@ func _ready() -> void:
 	atributos_derivados = Progressao.calcular_derivados(personagem)
 	vida_maxima_jogador = maxi(1, roundi(float(atributos_derivados["vida_maxima"])))
 	vida_jogador = vida_maxima_jogador
-	mana_maxima_jogador = maxf(1.0, float(atributos_derivados["mana_maxima"]))
+	mana_maxima_jogador = maxf(1.0, float(atributos_derivados["mana_maxima"]) \
+		* SistemaRacas.multiplicador_mana_maxima(_raca_id()))
 	mana_jogador = mana_maxima_jogador
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	habilidades_combate = SistemaHabilidades.habilidades_de_combate(personagem, dados_habilidades)
@@ -334,6 +336,8 @@ func _ao_atacar():
 	turno_ocupado = true
 	_botao_ativar_acoes(false)
 	var dano := maxi(1, roundi(float(atributos_derivados["dano_corpo_a_corpo"])))
+	dano = maxi(1, roundi(float(dano) * SistemaRacas.multiplicador_dano(
+		_raca_id(), false, float(vida_jogador), float(vida_maxima_jogador))))
 	if bonus_proximo_ataque > 0.0:
 		dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
 		bonus_proximo_ataque = 0.0
@@ -415,13 +419,22 @@ func _turno_inimigo():
 func _iniciar_turno_jogador() -> void:
 	if combate_encerrado:
 		return
-	var regeneracao := maxf(REGEN_MANA_MINIMO, mana_maxima_jogador * REGEN_MANA_FRACAO)
+	var regeneracao := maxf(REGEN_MANA_MINIMO, mana_maxima_jogador * REGEN_MANA_FRACAO) \
+		* SistemaRacas.multiplicador_regen_mana(_raca_id())
 	mana_jogador = minf(mana_maxima_jogador, mana_jogador + regeneracao)
+	# Regeneração racial (sereia 2%, povo lagarto 3% da vida máxima por turno).
+	var fracao_vida := SistemaRacas.regeneracao_turno(_raca_id())
+	if fracao_vida > 0.0 and vida_jogador > 0 and vida_jogador < vida_maxima_jogador:
+		vida_jogador = mini(vida_maxima_jogador, vida_jogador + maxi(1, roundi(float(vida_maxima_jogador) * fracao_vida)))
 	for id in recargas.keys():
 		recargas[id] = maxi(0, int(recargas[id]) - 1)
 	turno_ocupado = false
 	_botao_ativar_acoes(true)
 	_atualizar_barras()
+
+
+func _raca_id() -> String:
+	return str(personagem.get("raca_id", ""))
 
 
 func _animar_golpe(modelo: Node3D, posicao_avanco: float):
@@ -526,6 +539,9 @@ func _ao_usar_habilidade(indice: int) -> void:
 	match efeito:
 		"dano":
 			var dano := maxi(1, roundi(_dano_base_habilidade(habilidade) * poder * multiplicador))
+			var distancia := str(habilidade.get("escala", "")) == "destreza"
+			dano = maxi(1, roundi(float(dano) * SistemaRacas.multiplicador_dano(
+				_raca_id(), distancia, float(vida_jogador), float(vida_maxima_jogador))))
 			if bonus_proximo_ataque > 0.0:
 				dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
 				bonus_proximo_ataque = 0.0
@@ -533,7 +549,8 @@ func _ao_usar_habilidade(indice: int) -> void:
 			rotulo_estado.text = "%s usa %s e causa %d de dano." % [personagem.get("nome", "Você"), nome, dano]
 			await _animar_golpe(modelo_jogador, -2.25)
 		"cura":
-			var cura := maxi(1, roundi(float(atributos_derivados["cura"]) * poder * multiplicador))
+			var cura := maxi(1, roundi(float(atributos_derivados["cura"]) * poder * multiplicador \
+				* SistemaRacas.multiplicador_cura(_raca_id())))
 			var antes := vida_jogador
 			vida_jogador = mini(vida_maxima_jogador, vida_jogador + cura)
 			rotulo_estado.text = "%s usa %s e recupera %d de vida." % [

@@ -7,6 +7,7 @@ const CameraScript = preload("res://scripts/camera_rig.gd")
 const Progressao = preload("res://scripts/character_progression.gd")
 const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
+const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
@@ -319,6 +320,7 @@ func _criar_pedra(posicao: Vector3, tamanho: float, giro: float) -> void:
 func _criar_jogador() -> CharacterBody3D:
 	var jogador := JogadorScript.new() as CharacterBody3D
 	jogador.position = Cfg.POSICAO_INICIAL
+	jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(jogador)
 	return jogador
 
@@ -757,7 +759,10 @@ func _atualizar_habilidades() -> void:
 	var raca_id := str(personagem.get("raca_id", ""))
 	var raca: Dictionary = dados_habilidades.get("racas", {}).get(raca_id, {})
 	var inata: Dictionary = raca.get("inata", {})
-	rotulo_habilidade_inata.text = "Inata — %s: %s" % [inata.get("nome", "—"), inata.get("descricao", "")]
+	rotulo_habilidade_inata.text = "Inata — %s: %s\nEfeito: %s" % [
+		inata.get("nome", "—"), inata.get("descricao", ""),
+		SistemaRacas.efeito_texto(raca_id)
+	]
 
 	var classe_id := str(personagem.get("classe_id", ""))
 	var classe: Dictionary = SistemaHabilidades.obter_classe(dados_habilidades, classe_id)

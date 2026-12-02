@@ -4,6 +4,7 @@ extends Control
 const ARQUIVO_RACAS := "res://data/racas.json"
 const CENA_JOGO := "res://scenes/Main.tscn"
 const SaveSystem = preload("res://scripts/save_system.gd")
+const SistemaRacas = preload("res://scripts/raca_system.gd")
 
 var racas: Array[Dictionary] = []
 var indice_raca := 0
@@ -94,6 +95,7 @@ func _criar_interface() -> void:
 	coluna.add_child(texto_descricao)
 
 	texto_inata = Label.new()
+	texto_inata.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(texto_inata)
 
 	texto_atributos = Label.new()
@@ -172,7 +174,10 @@ func _atualizar_detalhes() -> void:
 	indice_raca = clampi(indice_raca, 0, racas.size() - 1)
 	var raca: Dictionary = racas[indice_raca]
 	texto_descricao.text = str(raca.get("descricao", ""))
-	texto_inata.text = "Habilidade inata: %s" % str(raca.get("habilidade_inata", "—"))
+	texto_inata.text = "Habilidade inata: %s\n%s" % [
+		str(raca.get("habilidade_inata", "—")),
+		SistemaRacas.efeito_texto(str(raca.get("id", "")))
+	]
 
 	var atributos: Dictionary = raca.get("atributos", {})
 	var multiplicadores: Dictionary = raca.get("multiplicadores", {})

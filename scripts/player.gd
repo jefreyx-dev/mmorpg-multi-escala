@@ -8,6 +8,7 @@ var _indo_para_destino := false         # Está andando até o ponto clicado?
 var _tempo_travado := 0.0               # Detecta quando bate em obstáculo e para
 var _marcador: MeshInstance3D           # Marcador visual do ponto clicado
 var interacao_bloqueada := false        # Ficha/habilidades/inventário abertos
+var multiplicador_velocidade := 1.0     # Passiva racial (fadas +12%)
 
 
 func _ready() -> void:
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 			direcao = ate_destino.normalized()
 
 	# Aceleração suave no plano horizontal.
-	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR
+	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR * multiplicador_velocidade
 	velocity.x = move_toward(velocity.x, alvo.x, Cfg.ACELERACAO_JOGADOR * delta)
 	velocity.z = move_toward(velocity.z, alvo.z, Cfg.ACELERACAO_JOGADOR * delta)
 
