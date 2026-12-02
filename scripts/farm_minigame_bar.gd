@@ -8,16 +8,17 @@ const ZONA_ERRO := 0.25
 const ZONA_ACERTO := 0.375
 const ZONA_COLETA := 0.625
 
-# A escala exibida vai de 1 a 5 (5 é impossível). A barra converte essa
-# escala para a velocidade real de deslocamento, mantendo 3 como neutra.
-const VELOCIDADE_ESCALA_NEUTRA := 3.0
-const VELOCIDADE_ESCALA_MAXIMA := 4.99
-const VELOCIDADE_BARRA_NEUTRA := 0.80
+# A escala exibida vai de 1 a 10 (10 é impossível). A barra converte essa
+# escala para a velocidade real de deslocamento usando uma referência fixa.
+# A base 1.5 deixa a velocidade neutra (escala 8.0) em 4.0, 5x a antiga.
+const VELOCIDADE_ESCALA_MAXIMA := 9.99
+const VELOCIDADE_ESCALA_REFERENCIA := 3.0
+const VELOCIDADE_BARRA_BASE := 1.5
 
 var progresso := 0.0
 var direcao := 1.0
-var velocidade := VELOCIDADE_BARRA_NEUTRA
-var velocidade_escala := VELOCIDADE_ESCALA_NEUTRA
+var velocidade := VELOCIDADE_BARRA_BASE
+var velocidade_escala := 8.0
 var ativa := false
 
 
@@ -28,7 +29,7 @@ func _ready() -> void:
 
 func configurar(nova_velocidade: float) -> void:
 	velocidade_escala = clampf(nova_velocidade, 1.0, VELOCIDADE_ESCALA_MAXIMA)
-	velocidade = VELOCIDADE_BARRA_NEUTRA * velocidade_escala / VELOCIDADE_ESCALA_NEUTRA
+	velocidade = VELOCIDADE_BARRA_BASE * velocidade_escala / VELOCIDADE_ESCALA_REFERENCIA
 	progresso = 0.0
 	direcao = 1.0
 	ativa = true

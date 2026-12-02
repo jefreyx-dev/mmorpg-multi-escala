@@ -97,9 +97,11 @@ static func tem_estado_negativo(personagem: Dictionary) -> bool:
 
 
 # Marco 13A revisado: parâmetros da barra de precisão.
-# A velocidade usa uma escala de 1 a 5, onde 5 é impossível:
-#   2.5 com afinidade de coleta, 3.0 neutra, 4.0 fraca (sem ferramenta)
-#   e 4.8 quando o personagem estiver sob algum estado negativo.
+# A velocidade usa uma escala de 1 a 10 (10 é impossível):
+#   7.5 com afinidade de coleta, 8.0 neutra, 9.0 fraca (sem ferramenta)
+#   e 9.8 quando o personagem estiver sob algum estado negativo.
+# Cada valor é +5 em relação à escala antiga (2.5/3/4/4.8), e a tentativa
+# em si ficou cerca de 5x mais rápida (neutra real = 4.0).
 # A fragilidade não mexe mais na velocidade; ela pesa no desgaste e na quebra.
 static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> Dictionary:
 	var multiplicador := multiplicador_coleta(personagem, dados, prof_id)
@@ -115,16 +117,19 @@ static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_
 	var tem_afinidade := valor_afinidade > 1.0
 	var fraco := valor_afinidade < 1.0 or not equipada
 	var estado_negativo := tem_estado_negativo(personagem)
-	var escala := regra(dados, "minigame_velocidade_neutra", 3.0)
+	var escala := regra(dados, "minigame_velocidade_neutra", 8.0)
 	if tem_afinidade:
-		escala = regra(dados, "minigame_velocidade_afinidade", 2.5)
+		escala = regra(dados, "minigame_velocidade_afinidade", 7.5)
 	elif fraco:
-		escala = regra(dados, "minigame_velocidade_fraca", 4.0)
+		escala = regra(dados, "minigame_velocidade_fraca", 9.0)
 	if estado_negativo:
-		escala = regra(dados, "minigame_velocidade_negativa", 4.8)
-	escala = clampf(escala, 1.0, regra(dados, "minigame_velocidade_maxima", 4.99))
-	var velocidade_barra := regra(dados, "minigame_velocidade_barra_neutra", 0.80) \
-		* escala / maxf(0.01, regra(dados, "minigame_velocidade_neutra", 3.0))
+		escala = regra(dados, "minigame_velocidade_negativa", 9.8)
+	escala = clampf(escala, 1.0, regra(dados, "minigame_velocidade_maxima", 9.99))
+	# Converte a escala exibida para a velocidade real da bolinha.
+	# A referência fixa (3.0) mantém a proporção e a base 1.5 deixa a
+	# velocidade neutra em 4.0, ou seja, 5x a antiga 0.80.
+	var referencia := maxf(0.01, regra(dados, "minigame_velocidade_referencia", 3.0))
+	var velocidade_barra := regra(dados, "minigame_velocidade_barra_base", 1.5) * escala / referencia
 	var desgaste := desgaste_ferramenta(personagem, ferramenta) if equipada else 0.0
 	var incremento := 0.0
 	var chance_quebra := 0.0

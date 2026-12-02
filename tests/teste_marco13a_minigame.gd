@@ -63,34 +63,36 @@ func _run() -> void:
 	_verificar(str(barra_teste.call("zona", 0.90)) == "erro", "ponta direita é erro")
 	barra_teste.queue_free()
 
-	# 2) Escala de velocidade 1-5: 2.5 afinidade, 3 neutra, 4 fraca, 4.8 negativa.
+	# 2) Escala de velocidade 1-10: 7.5 afinidade, 8 neutra, 9 fraca, 9.8 negativa.
 	var anao := _personagem("anoes")
 	var com_ferramenta := Profissoes.parametros_minigame(anao, dados, "mineracao", catalogo)
 	_verificar(bool(com_ferramenta.get("usa_ferramenta", false)), "picareta equipada é reconhecida")
 	_verificar(bool(com_ferramenta.get("tem_afinidade", false)), "anão tem afinidade na mineração")
-	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade", 0.0)), 2.5),
-		"afinidade usa velocidade 2.5")
-	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade_barra", 0.0)), 0.8 * 2.5 / 3.0),
-		"barra converte a escala 2.5 para a velocidade real")
+	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade", 0.0)), 7.5),
+		"afinidade usa velocidade 7.5")
+	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade_barra", 0.0)), 1.5 * 7.5 / 3.0),
+		"barra converte a escala 7.5 para a velocidade real")
 
 	var humano := _personagem("humanos")
 	var humano_params := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
 	_verificar(not bool(humano_params.get("tem_afinidade", true)), "humano não tem afinidade na mineração")
-	_verificar(is_equal_approx(float(humano_params.get("velocidade", 0.0)), 3.0),
-		"personagem neutro com ferramenta usa velocidade 3.0")
+	_verificar(is_equal_approx(float(humano_params.get("velocidade", 0.0)), 8.0),
+		"personagem neutro com ferramenta usa velocidade 8.0")
+	_verificar(is_equal_approx(float(humano_params.get("velocidade_barra", 0.0)), 4.0),
+		"velocidade real neutra é 5x a antiga (4.0)")
 
 	humano["equipamento"]["arma"] = ""
 	var fraco := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
-	_verificar(is_equal_approx(float(fraco.get("velocidade", 0.0)), 4.0),
-		"personagem fraco sem ferramenta usa velocidade 4.0")
+	_verificar(is_equal_approx(float(fraco.get("velocidade", 0.0)), 9.0),
+		"personagem fraco sem ferramenta usa velocidade 9.0")
 
 	humano["equipamento"]["arma"] = "picareta"
 	humano["estados"] = {"sangramento": true}
 	var negativo := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
 	_verificar(bool(negativo.get("estado_negativo", false)), "estado negativo é detectado")
-	_verificar(is_equal_approx(float(negativo.get("velocidade", 0.0)), 4.8),
-		"estado negativo usa velocidade 4.8")
-	_verificar(float(negativo.get("velocidade", 0.0)) < 5.0, "velocidade 5 é impossível")
+	_verificar(is_equal_approx(float(negativo.get("velocidade", 0.0)), 9.8),
+		"estado negativo usa velocidade 9.8")
+	_verificar(float(negativo.get("velocidade", 0.0)) < 10.0, "velocidade 10 é impossível")
 	humano["estados"] = {}
 	_verificar(int(com_ferramenta.get("acertos_parciais", 0)) == 3, "são necessários 3 acertos parciais")
 	_verificar(is_equal_approx(float(com_ferramenta.get("meia_faixa_central", 0.0)), 0.125),
@@ -142,9 +144,9 @@ func _run() -> void:
 	_verificar(str(cena.rotulo_minigame_titulo.text).contains("Mineração"), "título mostra a profissão")
 	var barra: Control = cena.get("barra_minigame")
 	_verificar(bool(barra.get("ativa")), "bolinha começa correndo")
-	_verificar(float(barra.get("velocidade_escala")) >= 1.0 and float(barra.get("velocidade_escala")) < 5.0,
-		"escala da bolinha fica entre 1 e 5 (obtido: %.2f)" % float(barra.get("velocidade_escala")))
-	_verificar(is_equal_approx(float(barra.get("velocidade")), 0.8 * float(barra.get("velocidade_escala")) / 3.0),
+	_verificar(float(barra.get("velocidade_escala")) >= 1.0 and float(barra.get("velocidade_escala")) < 10.0,
+		"escala da bolinha fica entre 1 e 10 (obtido: %.2f)" % float(barra.get("velocidade_escala")))
+	_verificar(is_equal_approx(float(barra.get("velocidade")), 1.5 * float(barra.get("velocidade_escala")) / 3.0),
 		"velocidade real da barra acompanha a escala")
 
 	# Centro coleta na hora.
