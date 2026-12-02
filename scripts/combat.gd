@@ -39,6 +39,10 @@ var recompensa_xp := XP_INIMIGO_TREINO
 var nome_inimigo := "Guardião de treino"
 var id_encontro := ""
 var cena_retorno := CENA_MUNDO
+# Marco 15: encontros do mundo gravam respawn; masmorra grava progresso.
+var tipo_encontro := "masmorra"
+var respawn_segundos := 0.0
+var nivel_inimigo := 0
 var defendendo := false
 var turno_ocupado := false
 var combate_encerrado := false
@@ -100,6 +104,9 @@ func _aplicar_configuracao_encontro() -> void:
 	escala_inimigo = clampf(float(encontro.get("escala", escala_inimigo)), 0.5, 5.0)
 	id_encontro = str(encontro.get("id", ""))
 	cena_retorno = str(encontro.get("cena_retorno", CENA_MUNDO))
+	tipo_encontro = str(encontro.get("tipo", "masmorra"))
+	respawn_segundos = maxf(0.0, float(encontro.get("respawn", 0.0)))
+	nivel_inimigo = maxi(0, int(encontro.get("nivel", 0)))
 
 
 # Arena lateral simples feita com formas 3D e materiais de cor chapada.
@@ -196,7 +203,7 @@ func _criar_interface() -> void:
 	raiz.add_child(coluna)
 
 	var titulo := Label.new()
-	titulo.text = "Combate de treino"
+	titulo.text = "Combate no mundo" if tipo_encontro == "mundo" else "Combate de treino"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 28)
 	coluna.add_child(titulo)
@@ -208,6 +215,8 @@ func _criar_interface() -> void:
 	nomes.add_child(nome_jogador)
 	var nome_inimigo := Label.new()
 	nome_inimigo.text = self.nome_inimigo
+	if nivel_inimigo > 0:
+		nome_inimigo.text += " — Nível %d" % nivel_inimigo
 	nome_inimigo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	nome_inimigo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nomes.add_child(nome_inimigo)
@@ -452,11 +461,19 @@ func _finalizar_combate(vitoria: bool) -> void:
 	if vitoria:
 		var niveis_ganhos: int = Progressao.conceder_xp(personagem, recompensa_xp)
 		if not id_encontro.is_empty():
-			var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
-			progresso[id_encontro] = true
-			personagem["progresso_masmorra"] = progresso
+			if tipo_encontro == "mundo":
+				# Mob do mundo: fica fora de combate até o instante de respawn.
+				var respawns: Dictionary = personagem.get("mobs_respawn", {}).duplicate(true)
+				respawns[id_encontro] = Time.get_unix_time_from_system() + maxf(1.0, respawn_segundos)
+				personagem["mobs_respawn"] = respawns
+			else:
+				var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
+				progresso[id_encontro] = true
+				personagem["progresso_masmorra"] = progresso
 		_salvar_personagem()
 		rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
+		if tipo_encontro == "mundo" and respawn_segundos > 0.0:
+			rotulo_estado.text += " O inimigo volta em %d s." % roundi(respawn_segundos)
 		if niveis_ganhos > 0:
 			rotulo_estado.text += " Subiu para o nível %d e ganhou %d pontos de atributo." % [
 				personagem["nivel"], niveis_ganhos * Progressao.PONTOS_POR_NIVEL

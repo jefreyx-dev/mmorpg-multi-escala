@@ -8,7 +8,7 @@ const CAMADA_OBSTACULOS := 2    # Árvores e pedras
 const CAMADA_JOGADOR := 4       # Personagem
 
 # --- Mundo ---
-const TAMANHO_TERRENO := 200.0
+const TAMANHO_TERRENO := 320.0
 const POSICAO_INICIAL := Vector3(0.0, 0.05, 0.0)
 
 # --- Jogador ---

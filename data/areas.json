@@ -1,0 +1,59 @@
+{
+  "areas": [
+    {
+      "id": "campos",
+      "nome": "Campos do Vale",
+      "centro": [0.0, 0.0],
+      "raio": 70.0,
+      "cor": "6aa84f",
+      "nivel_min": 1,
+      "nivel_max": 4,
+      "tipo": "campo",
+      "descricao": "Planície aberta onde a jornada começa, com javalis e ervas."
+    },
+    {
+      "id": "floresta",
+      "nome": "Floresta Sombria",
+      "centro": [0.0, -90.0],
+      "raio": 60.0,
+      "cor": "3f6b3a",
+      "nivel_min": 4,
+      "nivel_max": 8,
+      "tipo": "floresta",
+      "descricao": "Árvores fechadas, lobos e aranhas gigantes."
+    },
+    {
+      "id": "deserto",
+      "nome": "Deserto Escaldante",
+      "centro": [95.0, 0.0],
+      "raio": 60.0,
+      "cor": "d9b96e",
+      "nivel_min": 6,
+      "nivel_max": 10,
+      "tipo": "deserto",
+      "descricao": "Areia quente, escorpiões e múmias errantes."
+    },
+    {
+      "id": "pantano",
+      "nome": "Pântano Nebuloso",
+      "centro": [-100.0, 75.0],
+      "raio": 55.0,
+      "cor": "50685a",
+      "nivel_min": 6,
+      "nivel_max": 10,
+      "tipo": "pantano",
+      "descricao": "Água parada, serpentes e sapos venenosos."
+    },
+    {
+      "id": "montanha",
+      "nome": "Montanhas Geladas",
+      "centro": [-95.0, -95.0],
+      "raio": 60.0,
+      "cor": "c9d6dd",
+      "nivel_min": 10,
+      "nivel_max": 15,
+      "tipo": "montanha",
+      "descricao": "Gelo, golems e yetis."
+    }
+  ]
+}

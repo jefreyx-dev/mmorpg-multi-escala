@@ -11,6 +11,8 @@ const Equipamento = preload("res://scripts/equipment_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Profissoes = preload("res://scripts/profession_system.gd")
 const FarmNode = preload("res://scripts/farm_node.gd")
+const MobSystem = preload("res://scripts/mob_system.gd")
+const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
@@ -53,6 +55,13 @@ var rotulo_interacao: Label
 var rotulo_mensagem_farm: Label
 var _tempo_mensagem_farm := 0.0
 var nos_farm: Array = []
+# Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
+var dados_areas: Dictionary = {}
+var dados_mobs: Dictionary = {}
+var areas_mundo: Array = []
+var mobs_no_mundo: Array = []
+var rotulo_area: Label
+var _area_atual_id := ""
 
 
 func _ready() -> void:
@@ -60,11 +69,16 @@ func _ready() -> void:
 	if not personagem.is_empty():
 		_normalizar_dados_progresso()
 	dados_profissoes = Profissoes.carregar_dados()
+	dados_areas = MobSystem.carregar_areas()
+	dados_mobs = MobSystem.carregar_mobs()
+	areas_mundo = MobSystem.listar_areas(dados_areas)
 	_criar_acoes_de_input()
 	_criar_ambiente()
 	_criar_terreno()
+	_criar_areas()
 	_criar_decoracao()
 	_criar_nos_farm()
+	_criar_mobs()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
 	_criar_camera(jogador_atual)
@@ -101,6 +115,9 @@ func _normalizar_dados_progresso() -> void:
 		personagem["sorte_profissao"] = {}
 	if not personagem.has("coletas_profissao"):
 		personagem["coletas_profissao"] = {}
+	# Marco 15: instante de retorno de cada spawn derrotado no mundo.
+	if not personagem.get("mobs_respawn") is Dictionary:
+		personagem["mobs_respawn"] = {}
 	# Marco 13: garante o dicionário de equipamento e a ferramenta da raça.
 	Equipamento.equipamento(personagem)
 	Equipamento.garantir_ferramenta_inicial(personagem, Equipamento.carregar_catalogo())
@@ -243,6 +260,181 @@ func _criar_terreno() -> void:
 	colisao.shape = caixa
 	colisao.position.y = -0.5       # Topo da caixa fica em y = 0
 	chao.add_child(colisao)
+
+
+# Marco 15: cada área é um disco de cor própria desenhado sobre o terreno.
+# Os props ajudam a reconhecer o bioma sem alterar a colisão do chão.
+func _criar_areas() -> void:
+	for entrada in areas_mundo:
+		if not entrada is Dictionary:
+			continue
+		var area: Dictionary = entrada
+		var centro: Array = area.get("centro", [])
+		if centro.size() < 2:
+			continue
+		var pos := Vector3(float(centro[0]), 0.0, float(centro[1]))
+		var raio := maxf(8.0, float(area.get("raio", 40.0)))
+		var cor := Color(str(area.get("cor", "6aa84f")))
+		var disco := MeshInstance3D.new()
+		var cilindro := CylinderMesh.new()
+		cilindro.top_radius = raio
+		cilindro.bottom_radius = raio
+		cilindro.height = 0.05
+		cilindro.radial_segments = 48
+		cilindro.rings = 1
+		disco.mesh = cilindro
+		disco.material_override = Cfg.criar_material(cor)
+		disco.position = pos + Vector3(0.0, 0.025, 0.0)
+		add_child(disco)
+		_criar_props_area(area, pos, raio)
+
+
+# Props simples por bioma: flores, cactos, juncos, gelo e árvores extras.
+func _criar_props_area(area: Dictionary, centro: Vector3, raio: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(str(area.get("id", "area"))))
+	match str(area.get("tipo", "")):
+		"campo":
+			var cores_flor: Array[Color] = [Color("f2e36b"), Color("f7a8c8"), Color("f2f2f2")]
+			for i in 18:
+				var ponto := _ponto_dentro_area(rng, centro, raio * 0.85)
+				var cor := cores_flor[i % cores_flor.size()]
+				_criar_malha_area(_cilindro_malha(0.06, 0.45, 5), cor, ponto + Vector3(0.0, 0.22, 0.0))
+		"floresta":
+			for i in 9:
+				var ponto := _ponto_dentro_area(rng, centro, raio * 0.8)
+				if Vector2(ponto.x - centro.x, ponto.z - centro.z).length() < 10.0:
+					continue
+				_criar_arvore(ponto, rng.randf_range(0.9, 1.5))
+		"deserto":
+			for i in 12:
+				var ponto := _ponto_dentro_area(rng, centro, raio * 0.8)
+				if i % 3 == 0:
+					_criar_malha_area(_cilindro_malha(0.18, 1.4, 6), Color("5f8a3f"), ponto + Vector3(0.0, 0.7, 0.0))
+					_criar_malha_area(_cilindro_malha(0.12, 0.7, 6), Color("5f8a3f"), ponto + Vector3(0.4, 0.9, 0.0), Vector3(0.0, 0.0, -35.0))
+				else:
+					_criar_malha_area(_caixa_malha(Vector3(2.6, 0.35, 1.6)), Color("d9b96e").lightened(0.08), ponto + Vector3(0.0, 0.17, 0.0), Vector3(0.0, rng.randf_range(0.0, TAU), 0.0))
+		"pantano":
+			for i in 10:
+				var ponto := _ponto_dentro_area(rng, centro, raio * 0.75)
+				_criar_malha_area(_cilindro_malha(rng.randf_range(1.2, 2.6), 0.03, 12), Color("3d5a4a"), ponto + Vector3(0.0, 0.06, 0.0))
+				if i % 2 == 0:
+					for j in 3:
+						var deslocamento := Vector3(rng.randf_range(-0.6, 0.6), 0.0, rng.randf_range(-0.6, 0.6))
+						_criar_malha_area(_cilindro_malha(0.05, 1.1, 5), Color("7a8f4a"), ponto + deslocamento + Vector3(0.0, 0.55, 0.0), Vector3(rng.randf_range(-10.0, 10.0), 0.0, rng.randf_range(-10.0, 10.0)))
+		"montanha":
+			for i in 14:
+				var ponto := _ponto_dentro_area(rng, centro, raio * 0.8)
+				if i % 2 == 0:
+					var altura := rng.randf_range(1.8, 4.5)
+					_criar_malha_area(_cone_malha(0.7, altura, 5), Color("bff1ff"), ponto + Vector3(0.0, altura * 0.5, 0.0), Vector3(rng.randf_range(-8.0, 8.0), 0.0, rng.randf_range(-8.0, 8.0)))
+				else:
+					_criar_pedra(ponto, rng.randf_range(1.0, 2.4), rng.randf_range(0.0, TAU))
+
+
+func _ponto_dentro_area(rng: RandomNumberGenerator, centro: Vector3, raio: float) -> Vector3:
+	var angulo := rng.randf_range(0.0, TAU)
+	var distancia := sqrt(rng.randf()) * raio
+	return Vector3(centro.x + cos(angulo) * distancia, 0.0, centro.z + sin(angulo) * distancia)
+
+
+func _cilindro_malha(raio: float, altura: float, lados: int) -> CylinderMesh:
+	var malha := CylinderMesh.new()
+	malha.top_radius = raio
+	malha.bottom_radius = raio
+	malha.height = altura
+	malha.radial_segments = lados
+	malha.rings = 1
+	return malha
+
+
+func _caixa_malha(tamanho: Vector3) -> BoxMesh:
+	var malha := BoxMesh.new()
+	malha.size = tamanho
+	return malha
+
+
+func _cone_malha(raio: float, altura: float, lados: int) -> CylinderMesh:
+	var malha := CylinderMesh.new()
+	malha.top_radius = 0.0
+	malha.bottom_radius = raio
+	malha.height = altura
+	malha.radial_segments = lados
+	malha.rings = 1
+	return malha
+
+
+func _criar_malha_area(malha: Mesh, cor: Color, pos: Vector3, giro: Vector3 = Vector3.ZERO) -> void:
+	var instancia := MeshInstance3D.new()
+	instancia.mesh = malha
+	instancia.material_override = Cfg.criar_material(cor)
+	instancia.position = pos
+	instancia.rotation_degrees = giro
+	add_child(instancia)
+
+
+# Cria todos os spawns do mobs.json. O id do spawn é estável para o save.
+func _criar_mobs() -> void:
+	for entrada in MobSystem.listar_mobs(dados_mobs):
+		if not entrada is Dictionary:
+			continue
+		var mob: Dictionary = entrada
+		var spawns: Array = mob.get("spawns", [])
+		for i in spawns.size():
+			var ponto: Array = spawns[i]
+			if ponto.size() < 2:
+				continue
+			var id_spawn := MobSystem.id_spawn(str(mob.get("id", "")), i)
+			var no := WorldMob.new() as StaticBody3D
+			no.call("configurar", mob, id_spawn)
+			no.position = Vector3(float(ponto[0]), 0.0, float(ponto[1]))
+			add_child(no)
+			mobs_no_mundo.append(no)
+			if _respawn_pendente(id_spawn):
+				no.call("definir_disponivel", false)
+
+
+# Um spawn derrotado só volta quando o instante salvo no personagem passa.
+func _respawn_pendente(id_spawn: String) -> bool:
+	var respawns: Dictionary = personagem.get("mobs_respawn", {})
+	return float(respawns.get(id_spawn, 0.0)) > Time.get_unix_time_from_system()
+
+
+func _atualizar_respawn_mobs() -> void:
+	if personagem.is_empty():
+		return
+	var agora := Time.get_unix_time_from_system()
+	var respawns: Dictionary = personagem.get("mobs_respawn", {})
+	var alterou := false
+	for no in mobs_no_mundo:
+		if not is_instance_valid(no) or bool(no.call("disponivel")):
+			continue
+		var id_spawn := str(no.get("spawn_id"))
+		if float(respawns.get(id_spawn, 0.0)) <= agora:
+			no.call("definir_disponivel", true)
+			if respawns.has(id_spawn):
+				respawns.erase(id_spawn)
+				alterou = true
+	if alterou:
+		personagem["mobs_respawn"] = respawns
+		_salvar_personagem()
+
+
+# HUD da área atual e mobilidade do bioma.
+func _atualizar_area() -> void:
+	if rotulo_area == null or not is_instance_valid(jogador_atual):
+		return
+	var area := MobSystem.area_na_posicao(areas_mundo, jogador_atual.global_position)
+	var id := str(area.get("id", ""))
+	if id == _area_atual_id:
+		return
+	_area_atual_id = id
+	if area.is_empty():
+		rotulo_area.text = "Área: Terras selvagens"
+		return
+	rotulo_area.text = "Área: %s  (níveis %d–%d)" % [
+		str(area.get("nome", "")), int(area.get("nivel_min", 1)), int(area.get("nivel_max", 1))
+	]
 
 
 # Manchas de grama, árvores e pedras low-poly (dão noção de movimento e escala).
@@ -391,7 +583,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/lutar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -415,6 +607,20 @@ func _criar_hud() -> void:
 	rotulo_mensagem_farm.add_theme_color_override("font_outline_color", Color.BLACK)
 	rotulo_mensagem_farm.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_mensagem_farm)
+
+	# Marco 15: nome da área atual no canto superior direito.
+	rotulo_area = Label.new()
+	rotulo_area.text = "Área: …"
+	rotulo_area.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_area.anchor_left = 1.0
+	rotulo_area.anchor_right = 1.0
+	rotulo_area.offset_left = -460.0
+	rotulo_area.offset_right = -16.0
+	rotulo_area.offset_top = 10.0
+	rotulo_area.offset_bottom = 40.0
+	rotulo_area.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_area.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_area)
 
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
@@ -718,6 +924,9 @@ func _definir_interacao_aba(ativa: bool) -> void:
 	for no in nos_farm:
 		if is_instance_valid(no):
 			no.call("definir_rotulo_visivel", not ativa)
+	for mob in mobs_no_mundo:
+		if is_instance_valid(mob):
+			mob.call("definir_rotulo_visivel", not ativa)
 	if ativa:
 		_tempo_mensagem_farm = 0.0
 		if rotulo_mensagem_farm != null:
@@ -782,6 +991,8 @@ func _process(delta: float) -> void:
 		_tempo_mensagem_farm = maxf(0.0, _tempo_mensagem_farm - delta)
 		if _tempo_mensagem_farm <= 0.0 and rotulo_mensagem_farm != null:
 			rotulo_mensagem_farm.text = ""
+	_atualizar_area()
+	_atualizar_respawn_mobs()
 	_atualizar_prompt_farm()
 
 
@@ -819,6 +1030,13 @@ func _atualizar_prompt_farm() -> void:
 	if personagem.is_empty() or _algum_painel_aberto():
 		rotulo_interacao.text = ""
 		return
+	var mob := _mob_proximo()
+	if mob != null:
+		var dados: Dictionary = mob.get("dados_mob")
+		rotulo_interacao.text = "E — lutar contra %s (nível %d)" % [
+			str(dados.get("nome", "Monstro")), int(dados.get("nivel", 1))
+		]
+		return
 	var no := _no_farm_proximo()
 	if no == null:
 		rotulo_interacao.text = ""
@@ -833,14 +1051,52 @@ func _atualizar_prompt_farm() -> void:
 	]
 
 
+# Mob vivo mais próximo dentro do alcance de combate.
+func _mob_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := 3.4
+	for mob in mobs_no_mundo:
+		if not is_instance_valid(mob) or not bool(mob.call("disponivel")):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(mob.global_position)
+		if distancia < melhor_distancia:
+			melhor = mob
+			melhor_distancia = distancia
+	return melhor
+
+
 func _ao_pressionar_coletar() -> void:
 	if personagem.is_empty() or _algum_painel_aberto():
+		return
+	var mob := _mob_proximo()
+	if mob != null:
+		# Troca de cena adiada: o evento de tecla ainda está percorrendo a árvore.
+		call_deferred("_iniciar_combate_mob", mob)
 		return
 	var no := _no_farm_proximo()
 	if no == null:
 		_mostrar_mensagem_farm("Nenhum nó de coleta ao alcance. Chegue perto e tente de novo.", Color("ffd8a8"))
 		return
 	_coletar_no(no)
+
+
+# Monta o encontro de um mob do mundo. O combate consome a meta ao abrir.
+func _config_combate_mob(mob: Node) -> Dictionary:
+	if not is_instance_valid(mob):
+		return {}
+	var dados: Dictionary = mob.get("dados_mob")
+	return MobSystem.config_encontro(dados, str(mob.get("spawn_id")), "res://scenes/Main.tscn")
+
+
+func _iniciar_combate_mob(mob: Node) -> void:
+	var config := _config_combate_mob(mob)
+	if config.is_empty():
+		return
+	get_tree().set_meta("config_encontro", config)
+	_salvar_personagem()
+	get_tree().change_scene_to_file(CENA_COMBATE)
 
 
 func _coletar_no(no: Node) -> void:
