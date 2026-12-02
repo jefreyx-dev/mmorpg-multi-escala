@@ -9,6 +9,8 @@ const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const Equipamento = preload("res://scripts/equipment_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
+const Profissoes = preload("res://scripts/profession_system.gd")
+const FarmNode = preload("res://scripts/farm_node.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
@@ -41,16 +43,27 @@ var painel_inventario: PanelContainer
 var rotulo_contagem_itens: Label
 var rotulo_aviso_inventario: Label
 var lista_itens: VBoxContainer
+# Marco 13A: profissões, nós de coleta do mundo e avisos do farm.
+var dados_profissoes: Dictionary = {}
+var painel_profissoes: PanelContainer
+var rotulo_profissoes: Label
+var lista_profissoes: VBoxContainer
+var rotulo_interacao: Label
+var rotulo_mensagem_farm: Label
+var _tempo_mensagem_farm := 0.0
+var nos_farm: Array = []
 
 
 func _ready() -> void:
 	personagem = _carregar_personagem()
 	if not personagem.is_empty():
 		_normalizar_dados_progresso()
+	dados_profissoes = Profissoes.carregar_dados()
 	_criar_acoes_de_input()
 	_criar_ambiente()
 	_criar_terreno()
 	_criar_decoracao()
+	_criar_nos_farm()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
 	_criar_camera(jogador_atual)
@@ -59,6 +72,7 @@ func _ready() -> void:
 	_atualizar_ficha()
 	_atualizar_habilidades()
 	_atualizar_inventario()
+	_atualizar_painel_profissoes()
 
 
 # Inicializa campos novos para personagens criados antes deste marco.
@@ -81,6 +95,11 @@ func _normalizar_dados_progresso() -> void:
 		personagem["multiplicadores"] = {}
 	if not personagem.has("inventario"):
 		personagem["inventario"] = {}
+	# Marco 13A: contadores de coleta e sorte acumulada por profissão.
+	if not personagem.has("sorte_profissao"):
+		personagem["sorte_profissao"] = {}
+	if not personagem.has("coletas_profissao"):
+		personagem["coletas_profissao"] = {}
 	# Marco 13: garante o dicionário de equipamento e a ferramenta da raça.
 	Equipamento.equipamento(personagem)
 	Equipamento.garantir_ferramenta_inicial(personagem, Equipamento.carregar_catalogo())
@@ -258,6 +277,21 @@ func _criar_decoracao() -> void:
 		_criar_pedra(pos, rng.randf_range(0.8, 2.2), rng.randf_range(0.0, TAU))
 
 
+# Um nó de coleta por profissão coletável, em círculo perto do início.
+func _criar_nos_farm() -> void:
+	var coletaveis := Profissoes.profissoes_coletaveis(dados_profissoes)
+	var total := maxi(1, coletaveis.size())
+	for i in coletaveis.size():
+		var prof: Dictionary = coletaveis[i]
+		var no := FarmNode.new() as StaticBody3D
+		no.call("configurar", str(prof.get("id", "")), str(prof.get("nome", "")), Color(str(prof.get("cor", "8d8d95"))), float(prof.get("recarga", 20.0)))
+		var angulo := TAU * float(i) / float(total)
+		var raio := 7.6 + float(i % 3) * 0.8
+		no.position = Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
+		add_child(no)
+		nos_farm.append(no)
+
+
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
 	var arvore := StaticBody3D.new()
 	arvore.collision_layer = Cfg.CAMADA_OBSTACULOS
@@ -356,7 +390,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD/setas: mover   |   Clique: andar   |   Roda: zoom   |   N: masmorra   |   B: combate   |   C: ficha   |   K: habilidades   |   I: inventário"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -368,11 +402,25 @@ func _criar_hud() -> void:
 	rotulo_progresso.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_progresso)
 
+	# Aviso do nó mais próximo e resultado da última coleta.
+	rotulo_interacao = Label.new()
+	rotulo_interacao.position = Vector2(12.0, 82.0)
+	rotulo_interacao.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_interacao.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_interacao)
+
+	rotulo_mensagem_farm = Label.new()
+	rotulo_mensagem_farm.position = Vector2(12.0, 106.0)
+	rotulo_mensagem_farm.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_mensagem_farm.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_mensagem_farm)
+
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
 	_criar_ficha(camada)
 	_criar_painel_habilidades(camada)
 	_criar_painel_inventario(camada)
+	_criar_painel_profissoes(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -554,6 +602,46 @@ func _criar_painel_inventario(camada: CanvasLayer) -> void:
 	coluna.add_child(lista_itens)
 
 
+func _criar_painel_profissoes(camada: CanvasLayer) -> void:
+	painel_profissoes = PanelContainer.new()
+	painel_profissoes.anchor_left = 0.0
+	painel_profissoes.anchor_top = 0.0
+	painel_profissoes.anchor_right = 0.0
+	painel_profissoes.anchor_bottom = 1.0
+	painel_profissoes.offset_left = 18.0
+	painel_profissoes.offset_top = 92.0
+	painel_profissoes.offset_right = 518.0
+	painel_profissoes.offset_bottom = -18.0
+	painel_profissoes.custom_minimum_size = Vector2(500.0, 0.0)
+	painel_profissoes.visible = false
+	camada.add_child(painel_profissoes)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_profissoes.add_child(rolagem)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Profissões (P)"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_profissoes = Label.new()
+	rotulo_profissoes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_profissoes)
+
+	lista_profissoes = VBoxContainer.new()
+	lista_profissoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_profissoes.add_theme_constant_override("separation", 6)
+	coluna.add_child(lista_profissoes)
+
+
 # C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -566,6 +654,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_I:
 		_alternar_inventario()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_P:
+		_alternar_profissoes()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_E:
+		_ao_pressionar_coletar()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F6:
 		_conceder_xp(100)
@@ -594,6 +688,7 @@ func _alternar_ficha() -> void:
 		return
 	painel_habilidades.visible = false
 	painel_inventario.visible = false
+	painel_profissoes.visible = false
 	painel_ficha.visible = true
 	if camera_rig:
 		camera_rig.call("entrar_zoom_perfil")
@@ -615,6 +710,15 @@ func _fechar_ficha() -> void:
 func _definir_interacao_aba(ativa: bool) -> void:
 	if is_instance_valid(jogador_atual):
 		jogador_atual.call("definir_interacao_ativa", ativa)
+	for no in nos_farm:
+		if is_instance_valid(no):
+			no.call("definir_rotulo_visivel", not ativa)
+	if ativa:
+		_tempo_mensagem_farm = 0.0
+		if rotulo_mensagem_farm != null:
+			rotulo_mensagem_farm.text = ""
+		if rotulo_interacao != null:
+			rotulo_interacao.text = ""
 
 
 func _alternar_habilidades() -> void:
@@ -626,6 +730,7 @@ func _alternar_habilidades() -> void:
 		return
 	_fechar_ficha()
 	painel_inventario.visible = false
+	painel_profissoes.visible = false
 	painel_habilidades.visible = true
 	if camera_rig:
 		camera_rig.call("entrar_zoom_perfil")
@@ -641,10 +746,189 @@ func _alternar_inventario() -> void:
 		return
 	_fechar_ficha()
 	painel_habilidades.visible = false
+	painel_profissoes.visible = false
 	painel_inventario.visible = true
 	if camera_rig:
 		camera_rig.call("entrar_zoom_perfil")
 	_definir_interacao_aba(true)
+
+
+func _alternar_profissoes() -> void:
+	if painel_profissoes.visible:
+		painel_profissoes.visible = false
+		if camera_rig:
+			camera_rig.call("sair_zoom_perfil")
+		_definir_interacao_aba(false)
+		return
+	_fechar_ficha()
+	painel_habilidades.visible = false
+	painel_inventario.visible = false
+	painel_profissoes.visible = true
+	_atualizar_painel_profissoes()
+	if camera_rig:
+		camera_rig.call("entrar_zoom_perfil")
+	_definir_interacao_aba(true)
+
+
+# --- Farm e profissões (Marco 13A) ---
+
+func _process(delta: float) -> void:
+	if _tempo_mensagem_farm > 0.0:
+		_tempo_mensagem_farm = maxf(0.0, _tempo_mensagem_farm - delta)
+		if _tempo_mensagem_farm <= 0.0 and rotulo_mensagem_farm != null:
+			rotulo_mensagem_farm.text = ""
+	_atualizar_prompt_farm()
+
+
+func _algum_painel_aberto() -> bool:
+	if painel_ficha != null and painel_ficha.visible:
+		return true
+	if painel_habilidades != null and painel_habilidades.visible:
+		return true
+	if painel_inventario != null and painel_inventario.visible:
+		return true
+	if painel_profissoes != null and painel_profissoes.visible:
+		return true
+	return false
+
+
+# Nó disponível mais próximo do jogador, dentro do alcance de coleta.
+func _no_farm_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := 2.9
+	for no in nos_farm:
+		if not is_instance_valid(no) or not bool(no.call("disponivel")):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(no.global_position)
+		if distancia < melhor_distancia:
+			melhor = no
+			melhor_distancia = distancia
+	return melhor
+
+
+func _atualizar_prompt_farm() -> void:
+	if rotulo_interacao == null:
+		return
+	if personagem.is_empty() or _algum_painel_aberto():
+		rotulo_interacao.text = ""
+		return
+	var no := _no_farm_proximo()
+	if no == null:
+		rotulo_interacao.text = ""
+		return
+	var prof_id := str(no.get("profissao_id"))
+	var raca_id := str(personagem.get("raca_id", ""))
+	var multiplicador := Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id)
+	rotulo_interacao.text = "E — coletar %s  (%s, ×%.2f)" % [
+		str(no.get("nome_profissao")),
+		Profissoes.texto_afinidade(dados_profissoes, raca_id, prof_id),
+		multiplicador
+	]
+
+
+func _ao_pressionar_coletar() -> void:
+	if personagem.is_empty() or _algum_painel_aberto():
+		return
+	var no := _no_farm_proximo()
+	if no == null:
+		_mostrar_mensagem_farm("Nenhum nó de coleta ao alcance. Chegue perto e tente de novo.", Color("ffd8a8"))
+		return
+	_coletar_no(no)
+
+
+func _coletar_no(no: Node) -> void:
+	var prof_id := str(no.get("profissao_id"))
+	var resultado := Profissoes.coletar(personagem, dados_profissoes, prof_id, catalogo_itens)
+	if not bool(resultado.get("ok", false)):
+		_mostrar_mensagem_farm(str(resultado.get("mensagem", "Não foi possível coletar.")), Color("ff9090"))
+		return
+	no.call("usar")
+	var material: Dictionary = resultado.get("material_item", {})
+	var texto := "Coletou %d× %s." % [
+		int(resultado.get("quantidade", 1)), str(material.get("nome", "material"))
+	]
+	var cor := Color("d9f7cf")
+	var achado: Dictionary = resultado.get("achado", {})
+	if not achado.is_empty():
+		texto += "  Achado raro: %s!" % str(achado.get("nome", ""))
+		cor = Equipamento.cor_raridade(str(achado.get("raridade", "")))
+	_mostrar_mensagem_farm(texto, cor)
+	_salvar_personagem()
+	_atualizar_inventario()
+	_atualizar_painel_profissoes()
+
+
+func _mostrar_mensagem_farm(texto: String, cor: Color) -> void:
+	if rotulo_mensagem_farm == null:
+		return
+	rotulo_mensagem_farm.text = texto
+	rotulo_mensagem_farm.add_theme_color_override("font_color", cor)
+	_tempo_mensagem_farm = 5.0
+
+
+func _atualizar_painel_profissoes() -> void:
+	if lista_profissoes == null or rotulo_profissoes == null:
+		return
+	for filho in lista_profissoes.get_children():
+		filho.queue_free()
+	if personagem.is_empty():
+		rotulo_profissoes.text = "Crie um personagem para ver suas profissões."
+		return
+
+	var raca_id := str(personagem.get("raca_id", ""))
+	var bloco := Profissoes.bloco_raca(dados_profissoes, raca_id)
+	var principal := str(bloco.get("principal", ""))
+	var secundaria := str(bloco.get("secundaria", ""))
+	var nome_principal := str(Profissoes.obter_profissao(dados_profissoes, principal).get("nome", "—"))
+	var nome_secundaria := str(Profissoes.obter_profissao(dados_profissoes, secundaria).get("nome", "—"))
+	var ferramenta := Profissoes.ferramenta_da_profissao(dados_profissoes, principal)
+	var nome_ferramenta := ferramenta if not ferramenta.is_empty() else "—"
+	var equipada := Profissoes.ferramenta_equipada(personagem, dados_profissoes, principal)
+	rotulo_profissoes.text = "%s — Principal: %s  |  Secundária: %s\nFerramenta inicial: %s (%s)\nPrincipal: +25%% e 2× achado raro. Secundária: +10%%. Fraca: -10%% a -25%%. Ferramenta equipada: +20%% de coleta." % [
+		str(personagem.get("raca", raca_id)), nome_principal, nome_secundaria,
+		nome_ferramenta, "equipada" if equipada else "não equipada"
+	]
+
+	var cabecalho := Label.new()
+	cabecalho.text = "Coleta por profissão — chegue perto de um nó no mundo e aperte E"
+	cabecalho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cabecalho.add_theme_font_size_override("font_size", 16)
+	lista_profissoes.add_child(cabecalho)
+
+	for entrada in dados_profissoes.get("profissoes", []):
+		if not entrada is Dictionary:
+			continue
+		var prof: Dictionary = entrada
+		var prof_id := str(prof.get("id", ""))
+		var linha := VBoxContainer.new()
+
+		var nome := Label.new()
+		nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nome.text = "%s — %s" % [
+			str(prof.get("nome", "")),
+			Profissoes.texto_afinidade(dados_profissoes, raca_id, prof_id)
+		]
+		nome.add_theme_color_override("font_color", Profissoes.cor_afinidade(dados_profissoes, raca_id, prof_id))
+		linha.add_child(nome)
+
+		var detalhe := Label.new()
+		detalhe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if bool(prof.get("coletavel", false)):
+			var chance := Profissoes.chance_achado(personagem, dados_profissoes, prof_id)
+			var coletas: Dictionary = personagem.get("coletas_profissao", {})
+			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s" % [
+				Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id),
+				chance * 100.0, int(coletas.get(prof_id, 0)),
+				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta"
+			]
+			detalhe.add_theme_color_override("font_color", Color("c8d6c0"))
+		else:
+			detalhe.text = "Fora dos nós de coleta por enquanto. " + str(prof.get("descricao", ""))
+			detalhe.add_theme_color_override("font_color", Color("a8a8a8"))
+		linha.add_child(detalhe)
+		lista_profissoes.add_child(linha)
 
 
 # Aplica de uma vez todos os pontos que estavam só na prévia.

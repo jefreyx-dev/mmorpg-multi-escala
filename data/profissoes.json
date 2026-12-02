@@ -1,0 +1,90 @@
+{
+  "regras": {
+    "bonus_principal": 0.25,
+    "bonus_secundaria": 0.10,
+    "bonus_ferramenta": 0.20,
+    "chance_achado_base": 0.06,
+    "multiplicador_achado_principal": 2.0,
+    "bonus_sorte_por_tentativa": 0.03,
+    "chance_achado_maxima": 0.60
+  },
+
+  "profissoes": [
+    {"id":"mineracao","nome":"Mineração","coletavel":true,"ferramenta":"picareta","cor":"8d8d95","recarga":20.0,
+     "descricao":"Extrai pedra, ferro e carvão dos veios. Só o anão encontra diamantes e minério estelar.",
+     "materiais":["pedra_bruta","minerio_ferro","carvao"],
+     "achados":["gema_lunar","diamante_bruto","minerio_estelar"]},
+
+    {"id":"forja","nome":"Forja","coletavel":false,"ferramenta":"",
+     "descricao":"Transforma minério em armas e armaduras. Entra no marco de criação de itens.",
+     "materiais":[],"achados":[]},
+
+    {"id":"pesca","nome":"Pesca","coletavel":true,"ferramenta":"vara_pesca","cor":"3d8fd1","recarga":18.0,
+     "descricao":"Pesca peixes e escamas em água doce ou salgada.",
+     "materiais":["peixe_pequeno","peixe_gordo","escama_comum"],
+     "achados":["perola","escama_dourada"]},
+
+    {"id":"agricultura","nome":"Agricultura","coletavel":true,"ferramenta":"regador_encantado","cor":"9c6b3f","recarga":22.0,
+     "descricao":"Colhe trigo, cenoura e abóbora dos canteiros.",
+     "materiais":["trigo","cenoura","abobora"],
+     "achados":["fruta_solar","semente_eterna"]},
+
+    {"id":"alquimia","nome":"Alquimia","coletavel":true,"ferramenta":"kit_alquimia","cor":"8e5bd1","recarga":20.0,
+     "descricao":"Recolhe cogumelos e reagentes para misturas.",
+     "materiais":["cogumelo_azul","po_brilhante","raiz_seca"],
+     "achados":["essencia_eterea","cristal_alquimico"]},
+
+    {"id":"extracao_mana","nome":"Extração de Mana","coletavel":true,"ferramenta":"","cor":"4fc3e8","recarga":24.0,
+     "descricao":"Concentra mana em cristais que nascem perto de fontes mágicas.",
+     "materiais":["cristal_mana_pequeno","mana_concentrada","fragmento_arcano"],
+     "achados":["nucleo_arcano","estrela_de_mana"]},
+
+    {"id":"caca","nome":"Caça","coletavel":true,"ferramenta":"lanca_caca","cor":"b07a4a","recarga":18.0,
+     "descricao":"Segue trilhas e recolhe carne, couro e ossos.",
+     "materiais":["carne_caca","couro_bruto","osso_pequeno"],
+     "achados":["presa_trofeu","chifre_lunar"]},
+
+    {"id":"couro_rastreio","nome":"Couro e Rastreio","coletavel":false,"ferramenta":"",
+     "descricao":"Trata couro e lê rastros com precisão. Entra no marco de artesanato.",
+     "materiais":[],"achados":[]},
+
+    {"id":"coleta_ervas","nome":"Coleta de Ervas","coletavel":true,"ferramenta":"cesto_foice","cor":"4f9e4f","recarga":16.0,
+     "descricao":"Colhe ervas, folhas e raízes nas clareiras.",
+     "materiais":["erva_curativa","folha_prateada","raiz_amarga"],
+     "achados":["flor_lunar","raiz_ancestral"]},
+
+    {"id":"lenha","nome":"Lenha","coletavel":true,"ferramenta":"machado_lenha","cor":"7a4e2d","recarga":20.0,
+     "descricao":"Corta troncos e recolhe madeira e resina.",
+     "materiais":["tronco_bruto","madeira_dura","resina_bruta"],
+     "achados":["resina_ambar","cerne_anciao"]},
+
+    {"id":"comercio","nome":"Comércio","coletavel":false,"ferramenta":"",
+     "descricao":"Compra barato e vende caro. Entra no marco de lojas e caravanas.",
+     "materiais":[],"achados":[]},
+
+    {"id":"construcao","nome":"Construção","coletavel":false,"ferramenta":"",
+     "descricao":"Ergue bases, muros e oficinas. Entra no marco de base e farm.",
+     "materiais":[],"achados":[]},
+
+    {"id":"criacao_animais","nome":"Criação de Animais","coletavel":true,"ferramenta":"cajado_pastor","cor":"d8c37a","recarga":20.0,
+     "descricao":"Cuida do curral e recolhe lã, ovos e leite.",
+     "materiais":["la_ovelha","ovo_fresco","leite_fresco"],
+     "achados":["la_dourada","chifre_bendito"]},
+
+    {"id":"mergulho","nome":"Mergulho","coletavel":false,"ferramenta":"",
+     "descricao":"Busca pérolas e tesouros no fundo do mar. Entra na fase das sereias.",
+     "materiais":[],"achados":[]}
+  ],
+
+  "racas": {
+    "anoes": {"principal":"mineracao","secundaria":"forja","fracas":{"pesca":-0.25,"agricultura":-0.15}},
+    "magos": {"principal":"alquimia","secundaria":"extracao_mana","fracas":{"caca":-0.25,"lenha":-0.15}},
+    "povo_lagarto": {"principal":"caca","secundaria":"couro_rastreio","fracas":{"forja":-0.25,"alquimia":-0.15}},
+    "fadas": {"principal":"agricultura","secundaria":"coleta_ervas","fracas":{"mineracao":-0.25,"lenha":-0.15}},
+    "sereias": {"principal":"pesca","secundaria":"mergulho","fracas":{"lenha":-0.25,"mineracao":-0.15}},
+    "humanos": {"principal":"comercio","secundaria":"construcao","fracas":{"caca":-0.10}},
+    "orcs": {"principal":"lenha","secundaria":"caca","fracas":{"alquimia":-0.25,"agricultura":-0.15}},
+    "elfos": {"principal":"coleta_ervas","secundaria":"lenha","fracas":{"mineracao":-0.25,"forja":-0.15}},
+    "druidas": {"principal":"criacao_animais","secundaria":"agricultura","fracas":{"forja":-0.25,"mineracao":-0.15}}
+  }
+}
