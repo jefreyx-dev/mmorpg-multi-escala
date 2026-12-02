@@ -7,7 +7,11 @@ const Equipamento = preload("res://scripts/equipment_system.gd")
 const MAXIMO_RANK := 10
 const BONUS_POR_RANK := 0.08
 const BONUS_AFINIDADE := 0.10
-const NIVEIS_TRILHA := [10, 30, 60]
+# Cinco escolhas sucessivas: classe inicial e mais quatro evoluções.
+const NIVEIS_TRILHA := [10, 30, 50, 70, 90]
+const ESTAGIOS_TOTAIS := 5
+# Cada melhoria de habilidade soma +30% de poder (X do equilíbrio).
+const MELHORIA_ESTAGIO := 1.30
 
 # Marco 14 revisado: cada ramo tem um foco. O estágio 2 melhora duas
 # habilidades antigas e adiciona duas novas; o estágio 3 melhora mais três
@@ -81,6 +85,23 @@ const FOCOS := {
 	}
 }
 
+# Sexta habilidade de cada foco, entregue no último estágio da árvore.
+const FOCOS_FINAIS := {
+	"dano": {"nome": "Golpe do Fim", "tipo": "dano", "efeito": "dano", "custo_mana": 34, "recarga": 3, "poder": 3.40, "alvo": "inimigo", "descricao": "Um golpe que encerra a batalha de uma vez."},
+	"defesa": {"nome": "Fortaleza Absoluta", "tipo": "defesa", "efeito": "defesa", "custo_mana": 30, "recarga": 3, "poder": 1.10, "alvo": "proprio", "descricao": "Torna o corpo uma fortaleza impossível de derrubar."},
+	"cura": {"nome": "Ressurreição", "tipo": "cura", "efeito": "cura", "custo_mana": 36, "recarga": 3, "poder": 3.60, "alvo": "proprio", "descricao": "Devolve a vida que parecia perdida."},
+	"magia": {"nome": "Singularidade", "tipo": "dano", "efeito": "dano", "custo_mana": 40, "recarga": 3, "poder": 3.80, "alvo": "inimigo", "descricao": "Abre um ponto de pura destruição arcana."},
+	"controle": {"nome": "Aprisionamento Eterno", "tipo": "dano", "efeito": "dano", "custo_mana": 34, "recarga": 3, "poder": 2.90, "alvo": "inimigo", "descricao": "Prende o alvo fora do tempo e do espaço."},
+	"suporte": {"nome": "Hino dos Heróis", "tipo": "cura", "efeito": "cura", "custo_mana": 32, "recarga": 3, "poder": 3.00, "alvo": "proprio", "descricao": "Um hino que transforma aliados em lendas."}
+}
+
+# Habilidade básica racial, disponível antes da primeira classe.
+const HABILIDADE_BASICA := {
+	"nome": "Golpe Básico", "tipo": "dano", "efeito": "dano",
+	"custo_mana": 8, "recarga": 1, "poder": 1.0, "alvo": "inimigo",
+	"descricao": "Um ataque simples que todo aventureiro aprende com a sua raça."
+}
+
 const HABILIDADES_GENERICAS := [
 	{"nome": "Golpe Firmado", "tipo": "dano", "efeito": "dano", "custo_mana": 10, "recarga": 1, "poder": 1.0, "alvo": "inimigo", "descricao": "Um ataque simples e confiável."},
 	{"nome": "Guarda Prática", "tipo": "defesa", "efeito": "defesa", "custo_mana": 12, "recarga": 2, "poder": 0.40, "alvo": "proprio", "descricao": "Assume uma postura defensiva."},
@@ -110,8 +131,8 @@ static func _ler_json(caminho: String) -> Dictionary:
 	return {}
 
 
-# Marco 14 revisado: as trilhas ramificadas viram classes comuns para o resto
-# do jogo. Cada linhagem tem 1 inicial, 2 ramos e 2 formas finais.
+# Marco 14 revisado: cada linhagem é uma árvore binária de 5 estágios.
+# Nível 10: 1 classe inicial; 30: 2; 50: 4; 70: 8; 90: 16 formas finais.
 static func _expandir_trilhas(dados: Dictionary) -> void:
 	var trilhas := _ler_json(ARQUIVO_TRILHAS)
 	if trilhas.is_empty():
@@ -119,6 +140,7 @@ static func _expandir_trilhas(dados: Dictionary) -> void:
 	var classes: Array = dados.get("classes", [])
 	var mapa: Dictionary = {}
 	var racas: Dictionary = trilhas.get("racas", {})
+	var niveis: Array = _niveis_trilha(trilhas)
 	for raca_id in racas.keys():
 		var linhagens: Array = racas[raca_id]
 		var ids_iniciais: Array = []
@@ -129,46 +151,72 @@ static func _expandir_trilhas(dados: Dictionary) -> void:
 			var arquetipo: Dictionary = obter_classe_interno(classes, str(linhagem.get("arquetipo", "")))
 			var atributos: Array = linhagem.get("atributos_principais", arquetipo.get("atributos_principais", [])).duplicate(true)
 			var escala := _atributo_escala(atributos, arquetipo)
-			var base: Array = _habilidades_base(arquetipo, escala)
-			var inicial: Dictionary = _montar_classe(
-				str(linhagem.get("id", "")), str(linhagem.get("nome", "Classe")),
-				raca_id, linhagem, 0, 10, "", "", base, {}, []
-			)
-			inicial["opcoes_evolucao"] = []
-			classes.append(inicial)
-			ids_iniciais.append(str(inicial.get("id", "")))
-			for ramo_entrada in linhagem.get("ramos", []):
-				if not ramo_entrada is Dictionary:
-					continue
-				var ramo: Dictionary = ramo_entrada
-				var foco := str(ramo.get("foco", "dano"))
-				var ramo_id := str(ramo.get("id", ""))
-				var dados_ramo: Dictionary = _habilidades_ramo(base, foco, ramo_id, escala)
-				var habilidades_ramo: Array = dados_ramo.get("habilidades", [])
-				var classe_ramo: Dictionary = _montar_classe(
-					ramo_id, str(ramo.get("nome", "Ramo")),
-					raca_id, linhagem, 1, 30, ramo_id, foco, habilidades_ramo,
-					_bonus_ramo(atributos, 2, 1), dados_ramo.get("substituidas", [])
-				)
-				var final_entrada: Dictionary = ramo.get("final", {})
-				var final_id := str(final_entrada.get("id", ""))
-				var habilidades_final: Array = _habilidades_final(habilidades_ramo, foco, final_id, escala)
-				var classe_final: Dictionary = _montar_classe(
-					final_id, str(final_entrada.get("nome", "Forma Final")),
-					raca_id, linhagem, 2, 60, ramo_id, foco, habilidades_final,
-					_bonus_ramo(atributos, 4, 2), []
-				)
-				classe_ramo["evolucao"] = final_id
-				classe_ramo["proximo_nivel"] = 60
-				classe_final["evolucao"] = ""
-				classe_final["proximo_nivel"] = 0
-				inicial["opcoes_evolucao"].append(ramo_id)
-				classes.append(classe_ramo)
-				classes.append(classe_final)
+			var base: Array = _habilidade_basica_lista(raca_id, escala)
+			var foco := str(linhagem.get("foco", "dano"))
+			_expandir_no(linhagem, raca_id, linhagem, 0, "", "", base, foco, escala, atributos, classes, niveis)
+			ids_iniciais.append(str(linhagem.get("id", "")))
 		mapa[raca_id] = ids_iniciais
 	dados["classes"] = classes
 	dados["classes_por_raca"] = mapa
 	dados["trilhas_racas"] = racas
+	dados["niveis_trilha"] = niveis
+
+
+static func _niveis_trilha(trilhas: Dictionary) -> Array:
+	var niveis: Array = trilhas.get("niveis", {}).get("estagios", [])
+	if niveis.size() != ESTAGIOS_TOTAIS:
+		return NIVEIS_TRILHA.duplicate()
+	var lista: Array = []
+	for nivel in niveis:
+		lista.append(int(nivel))
+	return lista
+
+
+# Expande um nó da árvore e desce recursivamente pelos dois filhos.
+static func _expandir_no(
+	no: Dictionary, raca_id: String, linhagem: Dictionary, estagio: int,
+	pai_id: String, ramo_id: String, habilidades_pai: Array, foco_pai: String,
+	escala: String, atributos: Array, classes: Array, niveis: Array
+) -> void:
+	var id := str(no.get("id", ""))
+	var foco := str(no.get("foco", foco_pai))
+	if foco.is_empty():
+		foco = foco_pai
+	if foco.is_empty():
+		foco = "dano"
+	var ramo_atual := ramo_id
+	if estagio == 1:
+		ramo_atual = id
+	var habilidades: Array = []
+	if estagio == 0:
+		habilidades = _habilidades_iniciais(habilidades_pai, foco, id, escala, int(niveis[0]))
+	else:
+		habilidades = _habilidades_estagio(
+			habilidades_pai, foco, id, escala, estagio,
+			int(niveis[mini(estagio, niveis.size() - 1)])
+		)
+	var filhos: Array = no.get("filhos", [])
+	var ids_filhos: Array = []
+	for filho in filhos:
+		if filho is Dictionary:
+			ids_filhos.append(str(filho.get("id", "")))
+	var proximo_nivel := 0
+	if estagio + 1 < niveis.size():
+		proximo_nivel = int(niveis[estagio + 1])
+	var classe := _montar_classe(
+		id, str(no.get("nome", "Classe")), raca_id, linhagem, estagio,
+		int(niveis[mini(estagio, niveis.size() - 1)]), pai_id, ramo_atual,
+		foco, habilidades, _bonus_estagio(atributos, estagio), ids_filhos, proximo_nivel
+	)
+	if estagio == 1:
+		classe["final_antigo"] = str(no.get("final_antigo", {}).get("id", ""))
+	classes.append(classe)
+	for filho in filhos:
+		if filho is Dictionary:
+			_expandir_no(
+				filho, raca_id, linhagem, estagio + 1, id, ramo_atual,
+				habilidades, foco, escala, atributos, classes, niveis
+			)
 
 
 static func _atributo_escala(atributos: Array, arquetipo: Dictionary) -> String:
@@ -180,32 +228,22 @@ static func _atributo_escala(atributos: Array, arquetipo: Dictionary) -> String:
 	return "forca"
 
 
-# Habilidades de combate do arquétipo. Arquétipos sem combate recebem um
-# conjunto genérico para que a linhagem sempre comece com 4 habilidades.
-static func _habilidades_base(arquetipo: Dictionary, escala: String) -> Array:
-	var lista: Array = []
-	for habilidade in arquetipo.get("habilidades", []):
-		if habilidade is Dictionary and bool(habilidade.get("em_combate", false)) \
-				and str(habilidade.get("efeito", "")) != "utilidade":
-			lista.append(habilidade.duplicate(true))
-	var indice := 0
-	while lista.size() < 4 and indice < HABILIDADES_GENERICAS.size():
-		var modelo: Dictionary = HABILIDADES_GENERICAS[indice]
-		var generica: Dictionary = modelo.duplicate(true)
-		generica["id"] = "%s_base_%d" % [str(arquetipo.get("id", "classe")), indice]
-		generica["atributos"] = [escala]
-		generica["escala"] = escala
-		generica["nivel_desbloqueio"] = 10
-		generica["em_combate"] = true
-		lista.append(generica)
-		indice += 1
-	return lista
+# Habilidade básica racial, única e compartilhada por toda a raça.
+static func _habilidade_basica_lista(raca_id: String, escala: String) -> Array:
+	var base: Dictionary = HABILIDADE_BASICA.duplicate(true)
+	base["id"] = "%s_basico" % raca_id
+	base["atributos"] = [escala]
+	base["escala"] = escala
+	base["nivel_desbloqueio"] = 1
+	base["em_combate"] = true
+	base["afinidade_racial"] = true
+	return [base]
 
 
 static func _montar_classe(
 	id: String, nome: String, raca_id: String, linhagem: Dictionary,
-	estagio: int, nivel: int, ramo: String, foco: String, habilidades: Array,
-	bonus: Dictionary, substituidas: Array
+	estagio: int, nivel: int, pai_id: String, ramo: String, foco: String,
+	habilidades: Array, bonus: Dictionary, ids_filhos: Array, proximo_nivel: int
 ) -> Dictionary:
 	return {
 		"id": id,
@@ -215,86 +253,97 @@ static func _montar_classe(
 		"raca": raca_id,
 		"linhagem": str(linhagem.get("id", "")),
 		"linhagem_nome": str(linhagem.get("nome", "")),
+		"pai_id": pai_id,
 		"ramo": ramo,
 		"foco": foco,
 		"estagio": estagio,
-		"total_estagios": 3,
+		"total_estagios": ESTAGIOS_TOTAIS,
 		"nivel": nivel,
 		"bonus_atributos": bonus,
-		"evolucao": "",
-		"proximo_nivel": 30 if estagio == 0 else (60 if estagio == 1 else 0),
-		"opcoes_evolucao": [],
+		"evolucao": str(ids_filhos[0]) if not ids_filhos.is_empty() else "",
+		"proximo_nivel": proximo_nivel,
+		"opcoes_evolucao": ids_filhos.duplicate(),
 		"habilidades": habilidades,
-		"habilidades_substituidas": substituidas
+		"habilidades_substituidas": [],
 	}
 
 
-static func _bonus_ramo(atributos: Array, principal: int, secundario: int) -> Dictionary:
+# Cada estágio soma mais atributos. O primeiro já entrega +2 no principal.
+static func _bonus_estagio(atributos: Array, estagio: int) -> Dictionary:
 	var bonus: Dictionary = {}
 	if atributos.is_empty():
 		return bonus
-	bonus[str(atributos[0])] = principal
+	bonus[str(atributos[0])] = 2 + estagio
 	if atributos.size() > 1:
-		bonus[str(atributos[1])] = secundario
+		bonus[str(atributos[1])] = 1 + int(estagio / 2)
 	return bonus
 
 
-# Estágio 2: melhora 2 habilidades antigas e adiciona 2 do foco.
-static func _habilidades_ramo(base: Array, foco: String, classe_id: String, escala: String) -> Dictionary:
+# Lista plana de 6 habilidades do foco: 2 iniciais + 3 do meio + 1 final.
+static func _habilidades_foco_lista(foco: String) -> Array:
+	var bloco: Dictionary = FOCOS.get(foco, FOCOS["dano"])
+	var lista: Array = []
+	for chave in ["estagio2", "estagio3"]:
+		for modelo in bloco.get(chave, []):
+			if modelo is Dictionary:
+				lista.append(modelo)
+	var final: Dictionary = FOCOS_FINAIS.get(foco, FOCOS_FINAIS["dano"])
+	lista.append(final)
+	return lista
+
+
+# Primeira classe: mantém a básica racial e ganha 2 habilidades do foco.
+static func _habilidades_iniciais(base: Array, foco: String, classe_id: String, escala: String, nivel: int) -> Array:
 	var ativas: Array = base.duplicate(true)
-	var substituidas: Array = []
-	for i in mini(2, ativas.size()):
-		var antiga: Dictionary = ativas[i]
-		substituidas.append({"id": str(antiga.get("id", "")), "nome": str(antiga.get("nome", ""))})
-		ativas[i] = _melhorar_habilidade(antiga, 2, classe_id)
-	ativas.append_array(_habilidades_foco(foco, classe_id, escala, 30, 1))
-	return {"habilidades": ativas, "substituidas": substituidas}
-
-
-# Estágio 3: todas as 4 habilidades herdadas viram III (nenhuma versão fraca
-# continua ativa), as 2 do foco anterior permanecem e entram 3 novas.
-static func _habilidades_final(ramo: Array, foco: String, classe_id: String, escala: String) -> Array:
-	var ativas: Array = ramo.duplicate(true)
-	for i in mini(4, ativas.size()):
-		ativas[i] = _melhorar_habilidade(ativas[i], 3, classe_id)
-	ativas.append_array(_habilidades_foco(foco, classe_id, escala, 60, 2))
+	ativas.append(_nova_habilidade_foco(foco, 0, classe_id, escala, nivel))
+	ativas.append(_nova_habilidade_foco(foco, 1, classe_id, escala, nivel))
 	return ativas
 
 
-static func _melhorar_habilidade(habilidade: Dictionary, nivel_melhoria: int, classe_id: String) -> Dictionary:
+# Evoluções seguintes: +1 habilidade e melhora a habilidade mais antiga
+# que ainda não foi aprimorada (base, depois as da classe 1, e assim por diante).
+static func _habilidades_estagio(
+	anteriores: Array, foco: String, classe_id: String, escala: String,
+	estagio: int, nivel: int
+) -> Array:
+	var ativas: Array = anteriores.duplicate(true)
+	var indice_foco := estagio + 1
+	if indice_foco < _habilidades_foco_lista(foco).size():
+		ativas.append(_nova_habilidade_foco(foco, indice_foco, classe_id, escala, nivel))
+	var indice_melhoria := estagio - 1
+	if indice_melhoria >= 0 and indice_melhoria < ativas.size():
+		ativas[indice_melhoria] = _melhorar_habilidade(ativas[indice_melhoria], classe_id, estagio, nivel)
+	return ativas
+
+
+static func _nova_habilidade_foco(foco: String, indice: int, classe_id: String, escala: String, nivel: int) -> Dictionary:
+	var lista := _habilidades_foco_lista(foco)
+	var modelo: Dictionary = HABILIDADE_BASICA
+	if indice >= 0 and indice < lista.size():
+		modelo = lista[indice]
+	var habilidade: Dictionary = modelo.duplicate(true)
+	habilidade["id"] = "%s_f%d" % [classe_id, indice]
+	habilidade["atributos"] = [escala]
+	habilidade["escala"] = escala
+	habilidade["nivel_desbloqueio"] = nivel
+	habilidade["em_combate"] = true
+	return habilidade
+
+
+static func _melhorar_habilidade(habilidade: Dictionary, classe_id: String, estagio: int, nivel: int) -> Dictionary:
 	var nova: Dictionary = habilidade.duplicate(true)
 	var id_original := str(habilidade.get("id", ""))
-	nova["id"] = "%s_up%d_%s" % [classe_id, nivel_melhoria, id_original]
+	nova["id"] = "%s_up%d_%s" % [classe_id, estagio, id_original]
 	var nome_base := str(habilidade.get("nome", "Habilidade"))
-	nome_base = nome_base.trim_suffix(" III").trim_suffix(" II")
-	nova["nome"] = nome_base + (" III" if nivel_melhoria >= 3 else " II")
-	nova["poder"] = float(habilidade.get("poder", 1.0)) * (1.35 if nivel_melhoria == 2 else 1.80)
+	nome_base = nome_base.trim_suffix(" II")
+	nova["nome"] = nome_base + " II"
+	nova["poder"] = float(habilidade.get("poder", 1.0)) * MELHORIA_ESTAGIO
 	nova["custo_mana"] = maxi(1, roundi(float(habilidade.get("custo_mana", 1)) * 1.10))
-	nova["nivel_desbloqueio"] = int(habilidade.get("nivel_desbloqueio", 1))
+	nova["nivel_desbloqueio"] = nivel
 	nova["substitui"] = id_original
 	nova["substitui_nome"] = str(habilidade.get("nome", ""))
 	nova["descricao"] = str(habilidade.get("descricao", "")) + " Versão aprimorada."
 	return nova
-
-
-static func _habilidades_foco(foco: String, classe_id: String, escala: String, nivel: int, estagio: int) -> Array:
-	var bloco: Dictionary = FOCOS.get(foco, FOCOS["dano"])
-	var chave := "estagio2" if estagio == 1 else "estagio3"
-	var lista: Array = []
-	var indice := 0
-	for modelo_entrada in bloco.get(chave, []):
-		if not modelo_entrada is Dictionary:
-			continue
-		var modelo: Dictionary = modelo_entrada
-		var habilidade: Dictionary = modelo.duplicate(true)
-		habilidade["id"] = "%s_foco_%s_%d_%d" % [classe_id, foco, estagio, indice]
-		habilidade["atributos"] = [escala]
-		habilidade["escala"] = escala
-		habilidade["nivel_desbloqueio"] = nivel
-		habilidade["em_combate"] = true
-		lista.append(habilidade)
-		indice += 1
-	return lista
 
 
 static func obter_classe_interno(classes: Array, id: String) -> Dictionary:
@@ -312,12 +361,13 @@ static func obter_classe(dados: Dictionary, id: String) -> Dictionary:
 
 
 # Compatibilidade com saves lineares antigos (id_1, id_2, id_3).
-# O ramo antigo vira o primeiro ramo da nova árvore.
+# _1 vira a raiz, _2 o primeiro ramo e _3 o antigo final preservado.
 static func _classe_legada(dados: Dictionary, id: String) -> Dictionary:
 	var base := id
-	var estagio := 0
+	var estagio := -1
 	if id.ends_with("_1"):
 		base = id.left(id.length() - 2)
+		estagio = 0
 	elif id.ends_with("_2"):
 		base = id.left(id.length() - 2)
 		estagio = 1
@@ -337,7 +387,12 @@ static func _classe_legada(dados: Dictionary, id: String) -> Dictionary:
 	var ramo := obter_classe_interno(dados.get("classes", []), str(opcoes[0]))
 	if estagio == 1:
 		return ramo
-	return obter_classe_interno(dados.get("classes", []), str(ramo.get("evolucao", "")))
+	var final_antigo := str(ramo.get("final_antigo", ""))
+	if not final_antigo.is_empty():
+		var final := obter_classe_interno(dados.get("classes", []), final_antigo)
+		if not final.is_empty():
+			return final
+	return {}
 
 
 # Marco 14: a raça escolhe entre 3 linhagens no nível 10.
@@ -367,6 +422,8 @@ static func escolher_classe(personagem: Dictionary, dados: Dictionary, classe_id
 	var classe := obter_classe(dados, classe_id)
 	if classe.is_empty():
 		return "Classe inválida."
+	if int(classe.get("estagio", 0)) != 0:
+		return "Esta classe não é uma linhagem inicial."
 	if not classe_disponivel(dados, str(personagem.get("raca_id", "")), classe_id):
 		return "Esta classe não está disponível para a sua raça."
 	if not atual_id.is_empty():
@@ -380,15 +437,19 @@ static func escolher_classe(personagem: Dictionary, dados: Dictionary, classe_id
 	return ""
 
 
-# Ramos disponíveis no nível 30 para quem ainda está na classe inicial.
+# Próximos estágios disponíveis quando o nível exigido foi alcançado.
 static func opcoes_evolucao(dados: Dictionary, personagem: Dictionary) -> Array:
 	var atual := obter_classe(dados, str(personagem.get("classe_id", "")))
-	if atual.is_empty() or int(atual.get("estagio", 0)) != 0:
+	if atual.is_empty():
 		return []
-	if int(personagem.get("nivel", 1)) < 30:
+	var ids: Array = atual.get("opcoes_evolucao", [])
+	if ids.is_empty():
+		return []
+	var proximo_nivel := int(atual.get("proximo_nivel", 0))
+	if proximo_nivel > 0 and int(personagem.get("nivel", 1)) < proximo_nivel:
 		return []
 	var lista: Array = []
-	for opcao_id in atual.get("opcoes_evolucao", []):
+	for opcao_id in ids:
 		var classe := obter_classe(dados, str(opcao_id))
 		if not classe.is_empty():
 			lista.append(classe)
@@ -399,21 +460,22 @@ static func evolucao_pendente(dados: Dictionary, personagem: Dictionary) -> bool
 	return not opcoes_evolucao(dados, personagem).is_empty()
 
 
-# Escolha do ramo no nível 30. Devolve "" quando aceita.
+# Escolha manual em qualquer um dos 5 estágios. Devolve "" quando aceita.
 static func evoluir_classe(personagem: Dictionary, dados: Dictionary, classe_id: String) -> String:
 	var atual := obter_classe(dados, str(personagem.get("classe_id", "")))
 	if atual.is_empty():
 		return "Classe atual inválida."
-	if int(atual.get("estagio", 0)) != 0:
-		return "A escolha de ramo já foi feita."
-	if int(personagem.get("nivel", 1)) < 30:
-		return "A escolha de ramo fica disponível no nível 30."
+	if atual.get("opcoes_evolucao", []).is_empty():
+		return "Esta é a forma final da linhagem."
+	var opcoes := opcoes_evolucao(dados, personagem)
+	if opcoes.is_empty():
+		return "A próxima evolução fica disponível no nível %d." % int(atual.get("proximo_nivel", 0))
 	var alvo: Dictionary = {}
-	for opcao in opcoes_evolucao(dados, personagem):
+	for opcao in opcoes:
 		if opcao is Dictionary and str(opcao.get("id", "")) == classe_id:
 			alvo = opcao
 	if alvo.is_empty():
-		return "Este ramo não está disponível para a sua linhagem."
+		return "Este estágio não está disponível para a sua linhagem."
 	_aplicar_bonus_classe(personagem, alvo)
 	personagem["classe_id"] = classe_id
 	personagem["ramo_id"] = str(alvo.get("ramo", ""))
@@ -421,41 +483,48 @@ static func evoluir_classe(personagem: Dictionary, dados: Dictionary, classe_id:
 	return ""
 
 
-# Caminho percorrido: inicial -> ramo escolhido -> forma final.
+# Caminho percorrido da raiz até a classe atual (até 5 nós).
 static func caminho_linhagem(dados: Dictionary, classe_id: String) -> Array:
 	var classe := obter_classe(dados, classe_id)
 	if classe.is_empty():
 		return []
-	var estagio := int(classe.get("estagio", 0))
-	var linhagem := str(classe.get("linhagem", ""))
-	if estagio <= 0 or linhagem.is_empty():
-		return [classe]
 	var caminho: Array = []
-	var inicial := _classe_da_linhagem(dados, linhagem, 0)
-	if not inicial.is_empty():
-		caminho.append(inicial)
-	if estagio >= 1:
-		var ramo := obter_classe(dados, str(classe.get("ramo", "")))
-		if not ramo.is_empty():
-			caminho.append(ramo)
-	if estagio >= 2:
-		caminho.append(classe)
+	var atual := classe
+	var guarda := 0
+	while not atual.is_empty() and guarda <= ESTAGIOS_TOTAIS:
+		caminho.push_front(atual)
+		var pai_id := str(atual.get("pai_id", ""))
+		if pai_id.is_empty():
+			break
+		atual = obter_classe(dados, pai_id)
+		guarda += 1
+	if caminho.is_empty():
+		return [classe]
 	return caminho
 
 
-# Árvore completa da linhagem, usada na prévia do painel K.
+# Árvore completa da linhagem: 5 níveis, 31 nós por linhagem.
 static func arvore_linhagem(dados: Dictionary, linhagem_id: String) -> Dictionary:
-	var inicial := _classe_da_linhagem(dados, linhagem_id, 0)
+	var inicial := obter_classe(dados, linhagem_id)
 	if inicial.is_empty():
 		return {}
-	var ramos: Array = []
-	for opcao_id in inicial.get("opcoes_evolucao", []):
-		var ramo := obter_classe(dados, str(opcao_id))
-		if ramo.is_empty():
-			continue
-		var final := obter_classe(dados, str(ramo.get("evolucao", "")))
-		ramos.append({"ramo": ramo, "final": final})
-	return {"inicial": inicial, "ramos": ramos}
+	var niveis: Array = []
+	var atual: Array = [inicial]
+	while not atual.is_empty() and niveis.size() < ESTAGIOS_TOTAIS:
+		niveis.append(atual)
+		var proximo: Array = []
+		for classe in atual:
+			if not classe is Dictionary:
+				continue
+			for filho_id in classe.get("opcoes_evolucao", []):
+				var filho := obter_classe(dados, str(filho_id))
+				if not filho.is_empty():
+					proximo.append(filho)
+		atual = proximo
+	var total := 0
+	for nivel in niveis:
+		total += nivel.size()
+	return {"inicial": inicial, "niveis": niveis, "total": total}
 
 
 static func _classe_da_linhagem(dados: Dictionary, linhagem_id: String, estagio: int) -> Dictionary:
@@ -466,15 +535,15 @@ static func _classe_da_linhagem(dados: Dictionary, linhagem_id: String, estagio:
 	return {}
 
 
-# Evolução automática apenas quando há um único caminho (ramo -> forma final).
+# Evolução automática apenas se existir um único caminho (compatibilidade).
 static func proxima_evolucao(dados: Dictionary, personagem: Dictionary) -> Dictionary:
 	var atual := obter_classe(dados, str(personagem.get("classe_id", "")))
-	if atual.is_empty() or int(atual.get("estagio", 0)) != 1:
+	if atual.is_empty():
 		return {}
-	var proximo_id := str(atual.get("evolucao", ""))
-	if proximo_id.is_empty():
+	var ids: Array = atual.get("opcoes_evolucao", [])
+	if ids.size() != 1:
 		return {}
-	var proximo := obter_classe(dados, proximo_id)
+	var proximo := obter_classe(dados, str(ids[0]))
 	if proximo.is_empty() or int(personagem.get("nivel", 1)) < int(proximo.get("nivel", 999)):
 		return {}
 	return proximo
@@ -601,17 +670,64 @@ static func multiplicador_rank(personagem: Dictionary, habilidade: Dictionary, t
 	return multiplicador
 
 
-# Habilidades raciais + de classe já desbloqueadas e utilizáveis em combate.
+# Atributo racial usado pela habilidade básica. Usa o maior multiplicador
+# racial; se não houver, cai para o maior atributo atual.
+static func atributo_racial(personagem: Dictionary) -> String:
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var melhor := ""
+	var maior := 0.0
+	for atributo in multiplicadores:
+		var valor := float(multiplicadores[atributo])
+		if valor > maior:
+			maior = valor
+			melhor = str(atributo)
+	if not melhor.is_empty():
+		return melhor
+	var atributos: Dictionary = personagem.get("atributos", {})
+	for atributo in atributos:
+		var valor := float(atributos[atributo])
+		if valor > maior:
+			maior = valor
+			melhor = str(atributo)
+	return melhor if not melhor.is_empty() else "forca"
+
+
+# A habilidade básica existe desde o nível 1, antes de qualquer classe.
+static func habilidade_basica(personagem: Dictionary, dados: Dictionary) -> Dictionary:
+	var raca_id := str(personagem.get("raca_id", ""))
+	if raca_id.is_empty():
+		return {}
+	var escala := atributo_racial(personagem)
+	var base: Dictionary = HABILIDADE_BASICA.duplicate(true)
+	base["id"] = "%s_basico" % raca_id
+	base["atributos"] = [escala]
+	base["escala"] = escala
+	base["nivel_desbloqueio"] = 1
+	base["em_combate"] = true
+	base["afinidade_racial"] = true
+	return base
+
+
+# Habilidades já desbloqueadas e utilizáveis em combate.
+# Sem classe: só a básica racial. Classe evolutiva: a lista exata do estágio.
+# Arquétipos antigos mantêm as habilidades raciais para não quebrar saves.
 static func habilidades_de_combate(personagem: Dictionary, dados: Dictionary) -> Array:
 	var lista: Array = []
 	var nivel := int(personagem.get("nivel", 1))
-	var raca: Dictionary = dados.get("racas", {}).get(str(personagem.get("raca_id", "")), {})
-	for habilidade in raca.get("habilidades", []):
-		if bool(habilidade.get("em_combate", false)) and nivel >= int(habilidade.get("nivel_desbloqueio", 1)):
-			lista.append({"habilidade": habilidade, "tipo": "racial", "classe": {}})
-
 	var classe := obter_classe(dados, str(personagem.get("classe_id", "")))
-	if not classe.is_empty():
+	if classe.is_empty():
+		var basica := habilidade_basica(personagem, dados)
+		if not basica.is_empty():
+			lista.append({"habilidade": basica, "tipo": "classe", "classe": {}})
+	elif str(classe.get("tipo", "")) == "evolutiva":
+		for habilidade in classe.get("habilidades", []):
+			if bool(habilidade.get("em_combate", false)) and nivel >= int(habilidade.get("nivel_desbloqueio", 1)):
+				lista.append({"habilidade": habilidade, "tipo": "classe", "classe": classe})
+	else:
+		var raca: Dictionary = dados.get("racas", {}).get(str(personagem.get("raca_id", "")), {})
+		for habilidade in raca.get("habilidades", []):
+			if bool(habilidade.get("em_combate", false)) and nivel >= int(habilidade.get("nivel_desbloqueio", 1)):
+				lista.append({"habilidade": habilidade, "tipo": "racial", "classe": {}})
 		for habilidade in classe.get("habilidades", []):
 			if bool(habilidade.get("em_combate", false)) and nivel >= int(habilidade.get("nivel_desbloqueio", 1)):
 				lista.append({"habilidade": habilidade, "tipo": "classe", "classe": classe})

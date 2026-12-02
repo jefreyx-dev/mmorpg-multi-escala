@@ -84,9 +84,23 @@ static func multiplicador_coleta(personagem: Dictionary, dados: Dictionary, prof
 	return multiplicador
 
 
+# Preparado para os estados negativos que serão adicionados mais adiante.
+# Basta preencher personagem["estados"] com sangramento, envenenado, cansado
+# ou sono, ou usar a lista personagem["estados_negativos"].
+static func tem_estado_negativo(personagem: Dictionary) -> bool:
+	var estados: Dictionary = personagem.get("estados", {})
+	for chave in ["sangramento", "envenenado", "cansado", "sono"]:
+		if bool(estados.get(chave, false)):
+			return true
+	var lista: Array = personagem.get("estados_negativos", [])
+	return not lista.is_empty()
+
+
 # Marco 13A revisado: parâmetros da barra de precisão.
-# A velocidade padrão é alta; raças com afinidade na coleta deixam a bolinha
-# mais lenta. A fragilidade acelera um pouco e aumenta o desgaste.
+# A velocidade usa uma escala de 1 a 5, onde 5 é impossível:
+#   2.5 com afinidade de coleta, 3.0 neutra, 4.0 fraca (sem ferramenta)
+#   e 4.8 quando o personagem estiver sob algum estado negativo.
+# A fragilidade não mexe mais na velocidade; ela pesa no desgaste e na quebra.
 static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_id: String, catalogo: Dictionary) -> Dictionary:
 	var multiplicador := multiplicador_coleta(personagem, dados, prof_id)
 	var ferramenta := ferramenta_da_profissao(dados, prof_id)
@@ -97,11 +111,20 @@ static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_
 		var item := Inventario.buscar_item(catalogo, ferramenta)
 		fragilidade = maxf(0.0, float(item.get("fragilidade", 0.10)))
 		nome_ferramenta = str(item.get("nome", ferramenta))
-	var velocidade := regra(dados, "minigame_velocidade_base", 0.85)
-	velocidade /= maxf(0.5, multiplicador)
-	velocidade *= 1.0 + fragilidade
-	if not equipada:
-		velocidade *= regra(dados, "minigame_penalidade_maos_nuas", 1.15)
+	var valor_afinidade := afinidade(dados, str(personagem.get("raca_id", "")), prof_id)
+	var tem_afinidade := valor_afinidade > 1.0
+	var fraco := valor_afinidade < 1.0 or not equipada
+	var estado_negativo := tem_estado_negativo(personagem)
+	var escala := regra(dados, "minigame_velocidade_neutra", 3.0)
+	if tem_afinidade:
+		escala = regra(dados, "minigame_velocidade_afinidade", 2.5)
+	elif fraco:
+		escala = regra(dados, "minigame_velocidade_fraca", 4.0)
+	if estado_negativo:
+		escala = regra(dados, "minigame_velocidade_negativa", 4.8)
+	escala = clampf(escala, 1.0, regra(dados, "minigame_velocidade_maxima", 4.99))
+	var velocidade_barra := regra(dados, "minigame_velocidade_barra_neutra", 0.80) \
+		* escala / maxf(0.01, regra(dados, "minigame_velocidade_neutra", 3.0))
 	var desgaste := desgaste_ferramenta(personagem, ferramenta) if equipada else 0.0
 	var incremento := 0.0
 	var chance_quebra := 0.0
@@ -118,7 +141,10 @@ static func parametros_minigame(personagem: Dictionary, dados: Dictionary, prof_
 		"ferramenta_nome": nome_ferramenta,
 		"usa_ferramenta": equipada,
 		"fragilidade": fragilidade,
-		"velocidade": velocidade,
+		"tem_afinidade": tem_afinidade,
+		"estado_negativo": estado_negativo,
+		"velocidade": escala,
+		"velocidade_barra": velocidade_barra,
 		"meia_faixa_central": regra(dados, "minigame_meia_faixa_central", 0.125),
 		"limite_erro": regra(dados, "minigame_limite_erro", 0.25),
 		"acertos_parciais": int(regra(dados, "minigame_acertos_parciais", 3.0)),

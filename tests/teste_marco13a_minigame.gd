@@ -31,7 +31,7 @@ func _personagem(raca_id: String = "anoes") -> Dictionary:
 		"pontos_habilidade": 0, "ranks_habilidade": {}, "classe_id": "",
 		"historico_classes": [], "inventario": {}, "equipamento": {"arma": "picareta", "armadura": "", "acessorio": ""},
 		"sorte_profissao": {}, "coletas_profissao": {}, "ferramenta_inicial_entregue": true,
-		"desgaste_ferramentas": {}, "mobs_respawn": {}
+		"desgaste_ferramentas": {}, "estados": {}, "estados_negativos": [], "mobs_respawn": {}
 	}
 
 
@@ -63,23 +63,38 @@ func _run() -> void:
 	_verificar(str(barra_teste.call("zona", 0.90)) == "erro", "ponta direita é erro")
 	barra_teste.queue_free()
 
-	# 2) Afinidade deixa a bolinha mais lenta; fragilidade acelera.
+	# 2) Escala de velocidade 1-5: 2.5 afinidade, 3 neutra, 4 fraca, 4.8 negativa.
 	var anao := _personagem("anoes")
 	var com_ferramenta := Profissoes.parametros_minigame(anao, dados, "mineracao", catalogo)
+	_verificar(bool(com_ferramenta.get("usa_ferramenta", false)), "picareta equipada é reconhecida")
+	_verificar(bool(com_ferramenta.get("tem_afinidade", false)), "anão tem afinidade na mineração")
+	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade", 0.0)), 2.5),
+		"afinidade usa velocidade 2.5")
+	_verificar(is_equal_approx(float(com_ferramenta.get("velocidade_barra", 0.0)), 0.8 * 2.5 / 3.0),
+		"barra converte a escala 2.5 para a velocidade real")
+
 	var humano := _personagem("humanos")
 	var humano_params := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
-	_verificar(bool(com_ferramenta.get("usa_ferramenta", false)), "picareta equipada é reconhecida")
-	_verificar(float(com_ferramenta.get("velocidade", 0.0)) < float(humano_params.get("velocidade", 0.0)),
-		"anão com afinidade tem bolinha mais lenta que humano sem afinidade")
+	_verificar(not bool(humano_params.get("tem_afinidade", true)), "humano não tem afinidade na mineração")
+	_verificar(is_equal_approx(float(humano_params.get("velocidade", 0.0)), 3.0),
+		"personagem neutro com ferramenta usa velocidade 3.0")
+
+	humano["equipamento"]["arma"] = ""
+	var fraco := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
+	_verificar(is_equal_approx(float(fraco.get("velocidade", 0.0)), 4.0),
+		"personagem fraco sem ferramenta usa velocidade 4.0")
+
+	humano["equipamento"]["arma"] = "picareta"
+	humano["estados"] = {"sangramento": true}
+	var negativo := Profissoes.parametros_minigame(humano, dados, "mineracao", catalogo)
+	_verificar(bool(negativo.get("estado_negativo", false)), "estado negativo é detectado")
+	_verificar(is_equal_approx(float(negativo.get("velocidade", 0.0)), 4.8),
+		"estado negativo usa velocidade 4.8")
+	_verificar(float(negativo.get("velocidade", 0.0)) < 5.0, "velocidade 5 é impossível")
+	humano["estados"] = {}
 	_verificar(int(com_ferramenta.get("acertos_parciais", 0)) == 3, "são necessários 3 acertos parciais")
 	_verificar(is_equal_approx(float(com_ferramenta.get("meia_faixa_central", 0.0)), 0.125),
 		"centro de coleta tem 25% de largura total")
-
-	anao["equipamento"]["arma"] = ""
-	var maos_nuas := Profissoes.parametros_minigame(anao, dados, "mineracao", catalogo)
-	_verificar(not bool(maos_nuas.get("usa_ferramenta", false)), "mãos nuas são detectadas")
-	_verificar(float(maos_nuas.get("velocidade", 0.0)) > float(com_ferramenta.get("velocidade", 0.0)),
-		"mãos nuas deixam a bolinha mais rápida")
 
 	# 3) Desgaste: 5% a 100%, quebra garantida ao chegar em 100%.
 	anao["equipamento"]["arma"] = "picareta"
@@ -118,11 +133,19 @@ func _run() -> void:
 	_verificar(cena.painel_minigame.visible, "painel grande do minijogo aparece")
 	_verificar(bool(cena.jogador_atual.get("interacao_bloqueada")), "movimento fica bloqueado durante a coleta")
 	_verificar(bool(cena.jogador_atual.get("_tem_ponto_olhar")), "personagem encara o objeto coletado")
-	_verificar(bool(cena.camera_rig.get("_zoom_coleta_ativo")), "câmera entra no zoom de perfil da coleta")
+	_verificar(bool(cena.camera_rig.get("_zoom_coleta_ativo")), "câmera entra no zoom da coleta")
+	var direcao_camera: Vector3 = no.global_position - cena.jogador_atual.global_position
+	direcao_camera.y = 0.0
+	var angulo_esperado := atan2(direcao_camera.x, direcao_camera.z)
+	_verificar(is_equal_approx(float(cena.camera_rig.rotation.y), angulo_esperado),
+		"câmera fica no eixo personagem → objeto, com o nó entre os dois")
 	_verificar(str(cena.rotulo_minigame_titulo.text).contains("Mineração"), "título mostra a profissão")
 	var barra: Control = cena.get("barra_minigame")
 	_verificar(bool(barra.get("ativa")), "bolinha começa correndo")
-	_verificar(float(barra.get("velocidade")) > 0.0, "velocidade da bolinha foi configurada")
+	_verificar(float(barra.get("velocidade_escala")) >= 1.0 and float(barra.get("velocidade_escala")) < 5.0,
+		"escala da bolinha fica entre 1 e 5 (obtido: %.2f)" % float(barra.get("velocidade_escala")))
+	_verificar(is_equal_approx(float(barra.get("velocidade")), 0.8 * float(barra.get("velocidade_escala")) / 3.0),
+		"velocidade real da barra acompanha a escala")
 
 	# Centro coleta na hora.
 	var antes := _total_itens(cena.personagem)

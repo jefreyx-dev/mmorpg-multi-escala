@@ -19,8 +19,8 @@ var _deslocamento := Vector3.ZERO        # Deslocamento lateral atual (suavizado
 var _deslocamento_alvo := Vector3.ZERO   # Para onde o deslocamento deve ir
 
 # --- Zoom de coleta (Marco 13A revisado) ---
-# O foco vai para o meio do personagem e do nó, e a câmera fica de perfil
-# para o espectador enxergar o personagem encarando o objeto.
+# A câmera fica do outro lado do nó, na mesma linha personagem → objeto.
+# O espectador vê o personagem de frente, com o objeto entre os dois.
 var _zoom_coleta_ativo := false
 var _alvo_guardado: Node3D = null
 var _giro_guardado := 0.0
@@ -81,7 +81,8 @@ func sair_zoom_perfil() -> void:
 	_deslocamento_alvo = Vector3.ZERO
 
 
-# Aproxima a câmera e coloca o personagem e o objeto de perfil.
+# Aproxima a câmera no lado oposto ao personagem, além do objeto.
+# Assim o personagem encara a câmera e o nó fica entre os dois.
 func entrar_zoom_coleta(objeto: Node3D) -> void:
 	if _zoom_coleta_ativo or alvo == null or objeto == null:
 		return
@@ -90,8 +91,8 @@ func entrar_zoom_coleta(objeto: Node3D) -> void:
 	_alvo_guardado = alvo
 	_giro_guardado = rotation.y
 	var meio := (alvo.global_position + objeto.global_position) * 0.5
-	# Foco baixo: o personagem e o nó sobem na tela e não ficam atrás do painel.
-	meio.y += 0.20
+	# O ALTURA_FOCO do _process já sobe o olhar; aqui basta o chão.
+	meio.y = 0.0
 	_foco_temporario = Node3D.new()
 	var pai := get_parent()
 	if pai != null:
@@ -101,7 +102,11 @@ func entrar_zoom_coleta(objeto: Node3D) -> void:
 	_foco_temporario.global_position = meio
 	alvo = _foco_temporario
 	var direcao := objeto.global_position - _alvo_guardado.global_position
-	rotation.y = atan2(direcao.x, direcao.z) + PI * 0.5
+	direcao.y = 0.0
+	if direcao.length_squared() < 0.0001:
+		direcao = Vector3(0.0, 0.0, 1.0)
+	# A câmera fica no eixo personagem → objeto, além do objeto.
+	rotation.y = atan2(direcao.x, direcao.z)
 	nivel = Cfg.NIVEL_ZOOM_PERFIL
 	_deslocamento_alvo = Vector3.ZERO
 
