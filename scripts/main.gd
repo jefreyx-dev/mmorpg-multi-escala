@@ -12,6 +12,9 @@ const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Profissoes = preload("res://scripts/profession_system.gd")
 const FarmNode = preload("res://scripts/farm_node.gd")
 const FarmMinigameBar = preload("res://scripts/farm_minigame_bar.gd")
+const Pesca = preload("res://scripts/fishing_system.gd")
+const PontoPesca = preload("res://scripts/fishing_spot.gd")
+const BarraPescaDupla = preload("res://scripts/fishing_minigame_duplo.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -70,6 +73,18 @@ var _no_minigame: Node = null
 var _acertos_parciais := 0
 var _pausa_minigame := 0.0
 var _dados_minigame: Dictionary = {}
+# Pesca aprofundada: estados "livre", "espera", "mordida" e "luta".
+var pontos_pesca: Array = []
+var painel_pesca: PanelContainer
+var barra_pesca: Control
+var rotulo_pesca_titulo: Label
+var rotulo_pesca_estado: Label
+var _pesca_estado := "livre"
+var _ponto_pesca: Node = null
+var _peixe_atual: Dictionary = {}
+var _tempo_espera_pesca := 0.0
+var _tempo_mordida_pesca := 0.0
+var _dados_pesca: Dictionary = {}
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -93,6 +108,7 @@ func _ready() -> void:
 	_criar_areas()
 	_criar_decoracao()
 	_criar_nos_farm()
+	_criar_pontos_pesca()
 	_criar_mobs()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
@@ -492,6 +508,8 @@ func _criar_nos_farm() -> void:
 	var total := maxi(1, coletaveis.size())
 	for i in coletaveis.size():
 		var prof: Dictionary = coletaveis[i]
+		if str(prof.get("id", "")) == "pesca":
+			continue
 		var no := FarmNode.new() as StaticBody3D
 		no.call("configurar", str(prof.get("id", "")), str(prof.get("nome", "")), Color(str(prof.get("cor", "8d8d95"))), float(prof.get("recarga", 20.0)))
 		var angulo := TAU * float(i) / float(total)
@@ -499,6 +517,25 @@ func _criar_nos_farm() -> void:
 		no.position = Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
 		add_child(no)
 		nos_farm.append(no)
+
+
+# Pontos de pesca na água: lago perto do spawn e Pântano Nebuloso.
+func _criar_pontos_pesca() -> void:
+	for entrada in Pesca.pontos_pesca():
+		if not entrada is Dictionary:
+			continue
+		var ponto: Dictionary = entrada
+		var no := PontoPesca.new() as StaticBody3D
+		no.call("configurar",
+			str(ponto.get("id", "")), str(ponto.get("nome", "")),
+			str(ponto.get("tipo_ponto", "lago")),
+			Color(str(ponto.get("cor", "3d8fd1"))),
+			float(ponto.get("recarga", 18.0)),
+			float(ponto.get("raio_agua", 4.0)))
+		var pos: Vector3 = ponto.get("posicao", Vector3.ZERO)
+		no.position = pos
+		add_child(no)
+		pontos_pesca.append(no)
 
 
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
@@ -599,7 +636,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/lutar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -645,6 +682,7 @@ func _criar_hud() -> void:
 	_criar_painel_inventario(camada)
 	_criar_painel_profissoes(camada)
 	_criar_painel_minigame(camada)
+	_criar_painel_pesca(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -930,6 +968,46 @@ func _criar_painel_minigame(camada: CanvasLayer) -> void:
 	coluna.add_child(rotulo_minigame_resultado)
 
 
+# Painel da pesca: duas barras + progresso de captura.
+func _criar_painel_pesca(camada: CanvasLayer) -> void:
+	painel_pesca = PanelContainer.new()
+	painel_pesca.anchor_left = 0.5
+	painel_pesca.anchor_right = 0.5
+	painel_pesca.anchor_top = 1.0
+	painel_pesca.anchor_bottom = 1.0
+	painel_pesca.offset_left = -410.0
+	painel_pesca.offset_right = 410.0
+	painel_pesca.offset_top = -380.0
+	painel_pesca.offset_bottom = -24.0
+	painel_pesca.custom_minimum_size = Vector2(800.0, 340.0)
+	painel_pesca.visible = false
+	camada.add_child(painel_pesca)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_pesca.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	rotulo_pesca_titulo = Label.new()
+	rotulo_pesca_titulo.text = "Pesca"
+	rotulo_pesca_titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(rotulo_pesca_titulo)
+
+	rotulo_pesca_estado = Label.new()
+	rotulo_pesca_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_pesca_estado)
+
+	barra_pesca = BarraPescaDupla.new()
+	barra_pesca.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(barra_pesca)
+
+
 # C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -947,13 +1025,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		_alternar_profissoes()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_E:
-		if _minigame_ativo:
+		if _pesca_estado == "mordida":
+			_fisgar()
+		elif _pesca_estado == "luta":
+			if barra_pesca != null:
+				barra_pesca.call("puxar")
+		elif _minigame_ativo:
 			_parar_minigame()
 		else:
 			_ao_pressionar_coletar()
 		get_viewport().set_input_as_handled()
-	elif (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER) and _minigame_ativo:
-		_parar_minigame()
+	elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+		if _pesca_estado == "mordida":
+			_fisgar()
+		elif _pesca_estado == "luta":
+			if barra_pesca != null:
+				barra_pesca.call("puxar")
+		elif _minigame_ativo:
+			_parar_minigame()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F6:
 		_conceder_xp(100)
@@ -1004,6 +1093,8 @@ func _fechar_ficha() -> void:
 func _definir_interacao_aba(ativa: bool) -> void:
 	if ativa and _minigame_ativo:
 		_encerrar_minigame()
+	if ativa and _pesca_estado != "livre":
+		_encerrar_pesca()
 	_aplicar_bloqueio_e_rotulos(ativa)
 	if ativa:
 		_tempo_mensagem_farm = 0.0
@@ -1019,6 +1110,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for no in nos_farm:
 		if is_instance_valid(no):
 			no.call("definir_rotulo_visivel", not ativa)
+	for ponto in pontos_pesca:
+		if is_instance_valid(ponto):
+			ponto.call("definir_rotulo_visivel", not ativa)
 	for mob in mobs_no_mundo:
 		if is_instance_valid(mob):
 			mob.call("definir_rotulo_visivel", not ativa)
@@ -1089,6 +1183,7 @@ func _process(delta: float) -> void:
 	_atualizar_area()
 	_atualizar_respawn_mobs()
 	_atualizar_prompt_farm()
+	_atualizar_pesca(delta)
 
 
 func _algum_painel_aberto() -> bool:
@@ -1122,7 +1217,7 @@ func _no_farm_proximo() -> Node:
 func _atualizar_prompt_farm() -> void:
 	if rotulo_interacao == null:
 		return
-	if personagem.is_empty() or _algum_painel_aberto() or _minigame_ativo:
+	if personagem.is_empty() or _algum_painel_aberto() or _minigame_ativo or _pesca_estado != "livre":
 		rotulo_interacao.text = ""
 		return
 	var mob := _mob_proximo()
@@ -1131,6 +1226,10 @@ func _atualizar_prompt_farm() -> void:
 		rotulo_interacao.text = "E — lutar contra %s (nível %d)" % [
 			str(dados.get("nome", "Monstro")), int(dados.get("nivel", 1))
 		]
+		return
+	var ponto := _ponto_pesca_proximo()
+	if ponto != null:
+		rotulo_interacao.text = Pesca.texto_prompt(personagem, dados_profissoes, str(ponto.get("nome_ponto")))
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -1172,6 +1271,10 @@ func _ao_pressionar_coletar() -> void:
 	if mob != null:
 		# Troca de cena adiada: o evento de tecla ainda está percorrendo a árvore.
 		call_deferred("_iniciar_combate_mob", mob)
+		return
+	var ponto := _ponto_pesca_proximo()
+	if ponto != null:
+		_iniciar_pesca(ponto)
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -1344,6 +1447,175 @@ func _coletar_no(no: Node) -> void:
 	_mostrar_mensagem_farm(texto, cor)
 	_salvar_personagem()
 	_atualizar_inventario()
+	_atualizar_painel_profissoes()
+
+
+# --- Pesca aprofundada ---
+
+# Ponto de pesca disponível mais próximo, dentro do alcance da margem.
+func _ponto_pesca_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := Pesca.ALCANCE_PESCA
+	for ponto in pontos_pesca:
+		if not is_instance_valid(ponto) or not bool(ponto.call("disponivel")):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(ponto.global_position)
+		if distancia < melhor_distancia:
+			melhor = ponto
+			melhor_distancia = distancia
+	return melhor
+
+
+# Arremesso: trava o jogador, olha para a água, câmera por trás dele.
+func _iniciar_pesca(ponto: Node) -> void:
+	if _pesca_estado != "livre" or not is_instance_valid(ponto):
+		return
+	_ponto_pesca = ponto
+	_peixe_atual = {}
+	_dados_pesca = {}
+	_tempo_espera_pesca = Pesca.sortear_espera()
+	_pesca_estado = "espera"
+	if painel_pesca != null:
+		painel_pesca.visible = true
+	if rotulo_pesca_titulo != null:
+		rotulo_pesca_titulo.text = "Pesca — %s" % str(ponto.get("nome_ponto"))
+	if rotulo_pesca_estado != null:
+		rotulo_pesca_estado.text = "Linha na água... aguarde a mordida."
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", ponto.global_position + Vector3(0.0, 0.9, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_pesca", ponto)
+	if ponto != null:
+		ponto.call("mostrar_boia")
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+# Roda todo frame: espera -> mordida -> luta.
+func _atualizar_pesca(delta: float) -> void:
+	if _pesca_estado == "livre":
+		return
+	if _pesca_estado == "espera":
+		_tempo_espera_pesca -= delta
+		if _tempo_espera_pesca <= 0.0:
+			_ao_morder()
+		return
+	if _pesca_estado == "mordida":
+		_tempo_mordida_pesca -= delta
+		if rotulo_pesca_estado != null:
+			rotulo_pesca_estado.text = "!! FISGOU !!  Aperte E ou ESPAÇO agora!  (%.1fs)" % maxf(0.0, _tempo_mordida_pesca)
+		if _tempo_mordida_pesca <= 0.0:
+			_pescar_escapou("mordida")
+		return
+	if _pesca_estado == "luta":
+		if barra_pesca == null:
+			return
+		if bool(barra_pesca.call("escapou")):
+			_pescar_escapou("linha")
+			return
+		if bool(barra_pesca.call("capturado")):
+			_pescar_capturado()
+			return
+		if rotulo_pesca_estado != null:
+			rotulo_pesca_estado.text = "Aperte ESPAÇO repetido para puxar. Duas barras no verde = captura %.0f%%." % (float(barra_pesca.call("progresso")) * 100.0)
+
+
+# A mordida: sorteia o peixe e abre a janela de fisgada.
+func _ao_morder() -> void:
+	if not is_instance_valid(_ponto_pesca):
+		_encerrar_pesca()
+		return
+	_peixe_atual = Pesca.sortear_peixe(personagem, dados_profissoes, catalogo_itens, str(_ponto_pesca.get("tipo_ponto")))
+	_tempo_mordida_pesca = float(_peixe_atual.get("janela_fisgada", 1.0))
+	_pesca_estado = "mordida"
+	_ponto_pesca.call("mostrar_mordida")
+	if rotulo_pesca_estado != null:
+		rotulo_pesca_estado.text = "!! FISGOU !!  Aperte E ou ESPAÇO agora!"
+
+
+# Fisgada dentro da janela: começa a luta nas duas barras.
+func _fisgar() -> void:
+	if _pesca_estado != "mordida" or barra_pesca == null:
+		return
+	if is_instance_valid(_ponto_pesca):
+		_ponto_pesca.call("limpar_mordida")
+	_dados_pesca = Pesca.parametros_luta(_peixe_atual)
+	_pesca_estado = "luta"
+	barra_pesca.call("configurar", _dados_pesca)
+	if rotulo_pesca_titulo != null:
+		rotulo_pesca_titulo.text = "Pesca — peixe na linha!"
+	if rotulo_pesca_estado != null:
+		rotulo_pesca_estado.text = "Aperte ESPAÇO repetido para puxar. Duas barras no verde = captura."
+
+
+# Encerra a pesca sem saque (cancelar com C/K/I/P ou sair da luta).
+func _encerrar_pesca() -> void:
+	if _pesca_estado == "livre":
+		return
+	_pesca_estado = "livre"
+	_peixe_atual = {}
+	_dados_pesca = {}
+	if barra_pesca != null:
+		barra_pesca.call("parar")
+	if painel_pesca != null:
+		painel_pesca.visible = false
+	if camera_rig != null:
+		camera_rig.call("sair_zoom_pesca")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	if is_instance_valid(_ponto_pesca):
+		_ponto_pesca.call("esconder_boia")
+	_ponto_pesca = null
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# Captura: entrega o peixe e põe o ponto em recarga.
+func _pescar_capturado() -> void:
+	var ponto := _ponto_pesca
+	var resultado := Pesca.entregar_peixe(personagem, dados_profissoes, catalogo_itens, _peixe_atual)
+	if is_instance_valid(ponto):
+		ponto.call("usar")
+	_encerrar_pesca()
+	if not bool(resultado.get("ok", false)):
+		_mostrar_mensagem_farm(str(resultado.get("texto", "Não foi possível guardar o peixe.")), Color("ff9090"))
+		return
+	var cor := Color("d9f7cf")
+	if bool(resultado.get("achado", false)):
+		cor = Color("ffd23f")
+	_mostrar_mensagem_farm(str(resultado.get("texto", "Pescou!")), cor)
+	_salvar_personagem()
+	_atualizar_inventario()
+	_atualizar_painel_profissoes()
+
+
+# Fuga: "mordida" = perdeu a janela, sem desgaste e sem recarga.
+# "linha" = a bolinha chegou à ponta, falha total: recarga + desgaste da vara.
+func _pescar_escapou(motivo: String) -> void:
+	var ponto := _ponto_pesca
+	var texto := ""
+	var cor := Color("ffd8a8")
+	if motivo == "mordida":
+		texto = "O peixe mordeu e foi embora. Arremesse de novo."
+	else:
+		texto = "O peixe escapou! A linha foi até a ponta."
+		var desgaste := Pesca.aplicar_desgaste_falha(personagem, dados_profissoes, catalogo_itens)
+		if bool(desgaste.get("quebrou", false)):
+			texto += " Sua %s quebrou!" % str(desgaste.get("nome", "vara"))
+			cor = Color("ff5c5c")
+			_atualizar_inventario()
+		else:
+			texto += " A vara sofreu %.0f%% de desgaste (agora %.0f%%)." % [
+				float(desgaste.get("incremento", 0.0)), float(desgaste.get("desgaste", 0.0))
+			]
+			cor = Color("ff9090")
+		if is_instance_valid(ponto):
+			ponto.call("usar")
+	_encerrar_pesca()
+	_mostrar_mensagem_farm(texto, cor)
+	_salvar_personagem()
 	_atualizar_painel_profissoes()
 
 

@@ -26,6 +26,11 @@ var _alvo_guardado: Node3D = null
 var _giro_guardado := 0.0
 var _foco_temporario: Node3D = null
 
+# --- Zoom de pesca ---
+# DIFERENTE da coleta: não vira a câmera. O jogador fica de costas para o
+# espectador e o ponto de pesca fica na frente dele.
+var _zoom_pesca_ativo := false
+
 
 func _ready() -> void:
 	rotation_degrees.y = Cfg.CAMERA_GUINADA      # Giro fixo estilo isométrico
@@ -84,7 +89,7 @@ func sair_zoom_perfil() -> void:
 # Aproxima a câmera no lado oposto ao personagem, além do objeto.
 # Assim o personagem encara a câmera e o nó fica entre os dois.
 func entrar_zoom_coleta(objeto: Node3D) -> void:
-	if _zoom_coleta_ativo or alvo == null or objeto == null:
+	if _zoom_coleta_ativo or _zoom_pesca_ativo or alvo == null or objeto == null:
 		return
 	_zoom_coleta_ativo = true
 	_nivel_guardado = nivel
@@ -118,6 +123,43 @@ func sair_zoom_coleta() -> void:
 	nivel = _nivel_guardado if _nivel_guardado >= 0 else nivel
 	_nivel_guardado = -1
 	rotation.y = _giro_guardado
+	alvo = _alvo_guardado
+	_alvo_guardado = null
+	if is_instance_valid(_foco_temporario):
+		_foco_temporario.queue_free()
+	_foco_temporario = null
+
+
+# Aproxima a câmera no ponto entre jogador e água, SEM virar a câmera.
+# O jogador continua de costas para o espectador, olhando para a água.
+func entrar_zoom_pesca(objeto: Node3D) -> void:
+	if _zoom_pesca_ativo or _zoom_coleta_ativo or alvo == null or objeto == null:
+		return
+	_zoom_pesca_ativo = true
+	_nivel_guardado = nivel
+	_alvo_guardado = alvo
+	# Não há _giro_guardado aqui de propósito: rotation.y não é mudado.
+	var meio := (alvo.global_position + objeto.global_position) * 0.5
+	meio.y = 0.0
+	_foco_temporario = Node3D.new()
+	var pai := get_parent()
+	if pai != null:
+		pai.add_child(_foco_temporario)
+	else:
+		add_child(_foco_temporario)
+	_foco_temporario.global_position = meio
+	alvo = _foco_temporario
+	nivel = Cfg.NIVEL_ZOOM_PERFIL
+	_deslocamento_alvo = Vector3.ZERO
+
+
+func sair_zoom_pesca() -> void:
+	if not _zoom_pesca_ativo:
+		return
+	_zoom_pesca_ativo = false
+	nivel = _nivel_guardado if _nivel_guardado >= 0 else nivel
+	_nivel_guardado = -1
+	# rotation.y não é restaurado: ele nunca foi mudado na pesca.
 	alvo = _alvo_guardado
 	_alvo_guardado = null
 	if is_instance_valid(_foco_temporario):
