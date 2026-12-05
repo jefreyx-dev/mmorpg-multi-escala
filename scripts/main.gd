@@ -21,6 +21,7 @@ const BarraPrece = preload("res://scripts/prayer_channel_bar.gd")
 const Mercado = preload("res://scripts/market_system.gd")
 const Treinador = preload("res://scripts/profession_training_system.gd")
 const Montaria = preload("res://scripts/mount_system.gd")
+const Gloria = preload("res://scripts/glory_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -140,6 +141,7 @@ var rotulo_estabulo_aviso: Label
 var lista_estabulo: VBoxContainer
 var botao_estabulo: Button
 var rotulo_montaria: Label
+var rotulo_gloria: Label
 var _estabulo_aberto := false
 var _montaria_montada := false
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
@@ -201,6 +203,8 @@ func _normalizar_dados_progresso() -> void:
 	Treinador.normalizar_personagem(personagem)
 	# Estábulo (Marco 20): montarias compradas e a ativa.
 	Montaria.normalizar_personagem(personagem)
+	# Glória (Marco 20B): moeda premium, separada do ouro.
+	Gloria.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -1008,7 +1012,7 @@ func _atualizar_mercado() -> void:
 		filho.queue_free()
 	var saldo := Mercado.ouro(personagem)
 	if rotulo_mercado_ouro != null:
-		rotulo_mercado_ouro.text = "Ouro: %d" % saldo
+		rotulo_mercado_ouro.text = "Ouro: %d  |  Glória: %d" % [saldo, Gloria.gloria(personagem)]
 
 	for entrada in Mercado.estoque(catalogo_itens):
 		var item_id := str(entrada.get("item_id", ""))
@@ -1185,10 +1189,10 @@ func _atualizar_treinador() -> void:
 		var bloco_povo := Profissoes.bloco_raca(dados_profissoes, povo)
 		povo_principal = str(Profissoes.obter_profissao(dados_profissoes, str(bloco_povo.get("principal", ""))).get("nome", "—"))
 		povo_secundaria = str(Profissoes.obter_profissao(dados_profissoes, str(bloco_povo.get("secundaria", ""))).get("nome", "—"))
-	rotulo_treinador_info.text = "Povo da cidade: %s — principal: %s, secundária: %s\nSua raça: %s — principal: %s, secundária: %s\nOuro: %d  |  Cada nível dá +5%% de coleta e +0,5%% de achado raro. Treinar custa ouro." % [
+	rotulo_treinador_info.text = "Povo da cidade: %s — principal: %s, secundária: %s\nSua raça: %s — principal: %s, secundária: %s\nOuro: %d  |  Glória: %d  |  Cada nível dá +5%% de coleta e +0,5%% de achado raro. Treinar custa ouro." % [
 		povo, povo_principal, povo_secundaria,
 		str(personagem.get("raca", raca_id)), nome_principal, nome_secundaria,
-		Mercado.ouro(personagem)
+		Mercado.ouro(personagem), Gloria.gloria(personagem)
 	]
 
 	var saldo := Mercado.ouro(personagem)
@@ -1356,8 +1360,8 @@ func _atualizar_estabulo() -> void:
 	var nome_ativa := Montaria.nome_ativa(personagem, dados_montarias)
 	if nome_ativa.is_empty():
 		nome_ativa = "nenhuma"
-	rotulo_estabulo_info.text = "Estábulo de %s  |  Ouro: %d  |  Montaria ativa: %s\nCompre uma montaria para andar mais rápido. A primeira comprada já fica ativa." % [
-		nome_cidade, Mercado.ouro(personagem), nome_ativa
+	rotulo_estabulo_info.text = "Estábulo de %s  |  Ouro: %d  |  Glória: %d  |  Montaria ativa: %s\nCompre uma montaria para andar mais rápido. A primeira comprada já fica ativa." % [
+		nome_cidade, Mercado.ouro(personagem), Gloria.gloria(personagem), nome_ativa
 	]
 
 	var saldo := Mercado.ouro(personagem)
@@ -1509,6 +1513,15 @@ func _atualizar_hud_montaria() -> void:
 		rotulo_montaria.text = "Montaria: %s (×%.2f) — M monta" % [
 			nome, Montaria.multiplicador_velocidade(personagem, dados_montarias)
 		]
+
+
+func _atualizar_hud_gloria() -> void:
+	if rotulo_gloria == null:
+		return
+	if personagem.is_empty():
+		rotulo_gloria.text = ""
+		return
+	rotulo_gloria.text = Gloria.texto(personagem)
 
 
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
@@ -1677,6 +1690,20 @@ func _criar_hud() -> void:
 	rotulo_montaria.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_montaria)
 
+	# Glória (Marco 20B): moeda premium no canto superior direito.
+	rotulo_gloria = Label.new()
+	rotulo_gloria.text = "Glória: 0"
+	rotulo_gloria.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_gloria.anchor_left = 1.0
+	rotulo_gloria.anchor_right = 1.0
+	rotulo_gloria.offset_left = -620.0
+	rotulo_gloria.offset_right = -16.0
+	rotulo_gloria.offset_top = 106.0
+	rotulo_gloria.offset_bottom = 136.0
+	rotulo_gloria.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_gloria.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_gloria)
+
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
 	_criar_ficha(camada)
@@ -1691,6 +1718,7 @@ func _criar_hud() -> void:
 	_criar_painel_treinador(camada)
 	_criar_painel_estabulo(camada)
 	_atualizar_hud_montaria()
+	_atualizar_hud_gloria()
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.

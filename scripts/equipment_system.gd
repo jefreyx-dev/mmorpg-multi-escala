@@ -9,6 +9,8 @@ const SLOTS := ["arma", "armadura", "acessorio"]
 const NOMES_SLOTS := {"arma": "Arma", "armadura": "Armadura", "acessorio": "Acessório"}
 # Do mais fraco ao mais forte (usado em cor e ordenação).
 const ORDEM_RARIDADE := ["Comum", "Normal", "Raro", "Único", "Superior", "Lendário", "Supremo"]
+# GDD 13.1: a ferramenta de profissão conta como arma improvisada de +2.
+const DANO_FERRAMENTA := 2.0
 
 static var _cache_catalogo: Dictionary = {}
 
@@ -97,14 +99,20 @@ static func bonus_total(personagem: Dictionary, catalogo: Dictionary) -> Diction
 		var item := item_equipado(personagem, slot, catalogo)
 		if item.is_empty():
 			continue
-		var dano := float(item.get("dano", 0.0))
-		match str(item.get("tipo_arma", "corpo")):
-			"distancia":
-				bonus["dano_distancia"] += dano
-			"magia":
-				bonus["dano_magico"] += dano
-			_:
-				bonus["dano_corpo"] += dano
+		# Ferramenta equipada no slot de arma: arma improvisada de +2 fixo,
+		# sem raridade de combate e sem habilidades (GDD 13.1). O dano do
+		# próprio item é ignorado para não contar o +2 duas vezes.
+		if slot == "arma" and str(item.get("raridade", "")) == "Ferramenta":
+			bonus["dano_corpo"] += DANO_FERRAMENTA
+		else:
+			var dano := float(item.get("dano", 0.0))
+			match str(item.get("tipo_arma", "corpo")):
+				"distancia":
+					bonus["dano_distancia"] += dano
+				"magia":
+					bonus["dano_magico"] += dano
+				_:
+					bonus["dano_corpo"] += dano
 		bonus["defesa"] += float(item.get("defesa", 0.0))
 		var atributos: Dictionary = item.get("bonus_atributos", {})
 		for atributo in atributos:
