@@ -523,7 +523,7 @@ func _monstros_restantes() -> int:
 
 func _atualizar_restantes() -> void:
 	if texto_restantes != null:
-		var total := andar_dados.get("monstros", []).size()
+		var total := int(andar_dados.get("monstros", []).size())
 		texto_restantes.text = "Monstros restantes: %d / %d" % [_monstros_restantes(), total]
 
 
