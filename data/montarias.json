@@ -1,0 +1,28 @@
+{
+  "montarias": [
+    {
+      "id": "cavalo_vale",
+      "nome": "Cavalo do Vale",
+      "preco": 80,
+      "velocidade": 1.55,
+      "cor": "8a5a33",
+      "descricao": "Cavalo comum, resistente e obediente. Bom para viagens longas."
+    },
+    {
+      "id": "lobo_cinza",
+      "nome": "Lobo Cinzento",
+      "preco": 180,
+      "velocidade": 1.80,
+      "cor": "6f7480",
+      "descricao": "Rápido e ágil, mas exige um dono experiente."
+    },
+    {
+      "id": "tatu_rochoso",
+      "nome": "Tatu Rochoso",
+      "preco": 320,
+      "velocidade": 2.05,
+      "cor": "9a7b4f",
+      "descricao": "Lento para girar, mas imbatível em terrenos acidentados."
+    }
+  ]
+}

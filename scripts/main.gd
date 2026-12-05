@@ -20,6 +20,7 @@ const Santuario = preload("res://scripts/sanctuary.gd")
 const BarraPrece = preload("res://scripts/prayer_channel_bar.gd")
 const Mercado = preload("res://scripts/market_system.gd")
 const Treinador = preload("res://scripts/profession_training_system.gd")
+const Montaria = preload("res://scripts/mount_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -131,6 +132,16 @@ var rotulo_treinador_aviso: Label
 var lista_treinador: VBoxContainer
 var botao_treinador: Button
 var _treinador_aberto := false
+# Estábulo e montaria (Marco 20): comprar, ativar e montar.
+var dados_montarias: Dictionary = {}
+var painel_estabulo: PanelContainer
+var rotulo_estabulo_info: Label
+var rotulo_estabulo_aviso: Label
+var lista_estabulo: VBoxContainer
+var botao_estabulo: Button
+var rotulo_montaria: Label
+var _estabulo_aberto := false
+var _montaria_montada := false
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -145,6 +156,7 @@ func _ready() -> void:
 	if not personagem.is_empty():
 		_normalizar_dados_progresso()
 	dados_profissoes = Profissoes.carregar_dados()
+	dados_montarias = Montaria.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
 	dados_mobs = MobSystem.carregar_mobs()
 	dados_cidades = GeradorPlaneta.carregar_cidades()
@@ -187,6 +199,8 @@ func _normalizar_dados_progresso() -> void:
 	Mercado.normalizar_ouro(personagem)
 	# Treinador (Marco 19): níveis e XP de cada profissão.
 	Treinador.normalizar_personagem(personagem)
+	# Estábulo (Marco 20): montarias compradas e a ativa.
+	Montaria.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -742,13 +756,16 @@ func _abrir_cidade(cidade: Node) -> void:
 		return
 	_cidade_atual = cidade
 	_cidade_aberta = true
-	# Reabrir a prefeitura sempre começa nela, nunca no mercado ou no treinador.
+	# Reabrir a prefeitura sempre começa nela, nunca nos serviços.
 	_mercado_aberto = false
 	_treinador_aberto = false
+	_estabulo_aberto = false
 	if painel_mercado != null:
 		painel_mercado.visible = false
 	if painel_treinador != null:
 		painel_treinador.visible = false
+	if painel_estabulo != null:
+		painel_estabulo.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = true
 	_atualizar_botoes_cidade(cidade)
@@ -770,10 +787,13 @@ func _fechar_cidade() -> void:
 	_cidade_atual = null
 	_mercado_aberto = false
 	_treinador_aberto = false
+	_estabulo_aberto = false
 	if painel_mercado != null:
 		painel_mercado.visible = false
 	if painel_treinador != null:
 		painel_treinador.visible = false
+	if painel_estabulo != null:
+		painel_estabulo.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = false
 	# Se outro painel já abriu por cima (C/K/I/P), o zoom de perfil é
@@ -796,6 +816,8 @@ func _atualizar_botoes_cidade(cidade: Node) -> void:
 		botao_mercado.visible = servicos.has("mercado")
 	if botao_treinador != null:
 		botao_treinador.visible = servicos.has("treinador_profissao")
+	if botao_estabulo != null:
+		botao_estabulo.visible = servicos.has("estabulo")
 
 
 # Painel da prefeitura: nome, povo, serviços. Fase 1 é só texto.
@@ -844,6 +866,12 @@ func _criar_painel_cidade(camada: CanvasLayer) -> void:
 	botao_treinador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_treinador.pressed.connect(_abrir_treinador)
 	coluna.add_child(botao_treinador)
+
+	botao_estabulo = Button.new()
+	botao_estabulo.text = "Abrir estábulo"
+	botao_estabulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_estabulo.pressed.connect(_abrir_estabulo)
+	coluna.add_child(botao_estabulo)
 
 	var dica := Label.new()
 	dica.text = "Feche com E, ou abra C/K/I/P."
@@ -1225,6 +1253,264 @@ func _ao_treinar(prof_id: String) -> void:
 		_salvar_personagem()
 
 
+# --- Estábulo e montaria (Marco 20) ---
+
+func _abrir_estabulo() -> void:
+	if not _cidade_aberta or _estabulo_aberto:
+		return
+	_estabulo_aberto = true
+	if painel_cidade != null:
+		painel_cidade.visible = false
+	if painel_estabulo != null:
+		painel_estabulo.visible = true
+	if rotulo_estabulo_aviso != null:
+		rotulo_estabulo_aviso.text = ""
+	_atualizar_estabulo()
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_estabulo() -> void:
+	if not _estabulo_aberto:
+		return
+	_estabulo_aberto = false
+	if painel_estabulo != null:
+		painel_estabulo.visible = false
+	if _cidade_aberta:
+		if painel_cidade != null:
+			painel_cidade.visible = true
+		if rotulo_cidade != null and is_instance_valid(_cidade_atual):
+			rotulo_cidade.text = str(_cidade_atual.call("texto_painel"))
+		_atualizar_hud_progresso()
+	else:
+		_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+func _criar_painel_estabulo(camada: CanvasLayer) -> void:
+	painel_estabulo = PanelContainer.new()
+	painel_estabulo.anchor_left = 0.5
+	painel_estabulo.anchor_right = 0.5
+	painel_estabulo.anchor_top = 0.5
+	painel_estabulo.anchor_bottom = 0.5
+	painel_estabulo.offset_left = -350.0
+	painel_estabulo.offset_right = 350.0
+	painel_estabulo.offset_top = -270.0
+	painel_estabulo.offset_bottom = 270.0
+	painel_estabulo.custom_minimum_size = Vector2(700.0, 540.0)
+	painel_estabulo.visible = false
+	camada.add_child(painel_estabulo)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_estabulo.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Estábulo"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_estabulo_info = Label.new()
+	rotulo_estabulo_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_estabulo_info)
+
+	rotulo_estabulo_aviso = Label.new()
+	rotulo_estabulo_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_estabulo_aviso)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+
+	lista_estabulo = VBoxContainer.new()
+	lista_estabulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_estabulo.add_theme_constant_override("separation", 10)
+	rolagem.add_child(lista_estabulo)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Voltar à prefeitura (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_estabulo)
+	coluna.add_child(botao_sair)
+
+
+func _atualizar_estabulo() -> void:
+	if lista_estabulo == null or rotulo_estabulo_info == null:
+		return
+	for filho in lista_estabulo.get_children():
+		filho.queue_free()
+	if personagem.is_empty():
+		rotulo_estabulo_info.text = "Crie um personagem para comprar montarias."
+		return
+
+	var nome_cidade := "a cidade"
+	if is_instance_valid(_cidade_atual):
+		nome_cidade = str(_cidade_atual.get("nome_cidade"))
+	var nome_ativa := Montaria.nome_ativa(personagem, dados_montarias)
+	if nome_ativa.is_empty():
+		nome_ativa = "nenhuma"
+	rotulo_estabulo_info.text = "Estábulo de %s  |  Ouro: %d  |  Montaria ativa: %s\nCompre uma montaria para andar mais rápido. A primeira comprada já fica ativa." % [
+		nome_cidade, Mercado.ouro(personagem), nome_ativa
+	]
+
+	var saldo := Mercado.ouro(personagem)
+	var ativa := Montaria.ativa(personagem)
+	for entrada in dados_montarias.get("montarias", []):
+		if not entrada is Dictionary:
+			continue
+		var montaria: Dictionary = entrada
+		var montaria_id := str(montaria.get("id", ""))
+		var preco := int(montaria.get("preco", 0))
+		var linha := VBoxContainer.new()
+		linha.add_theme_constant_override("separation", 2)
+
+		var nome := Label.new()
+		nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nome.text = "%s — velocidade ×%.2f" % [
+			str(montaria.get("nome", montaria_id)), float(montaria.get("velocidade", 1.0))
+		]
+		nome.add_theme_font_size_override("font_size", 16)
+		linha.add_child(nome)
+
+		var descricao := Label.new()
+		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		descricao.text = str(montaria.get("descricao", ""))
+		descricao.add_theme_color_override("font_color", Color("c8d6c0"))
+		linha.add_child(descricao)
+
+		if Montaria.possui(personagem, montaria_id):
+			if ativa == montaria_id:
+				var rotulo_ativa := Label.new()
+				rotulo_ativa.text = "Montaria ativa."
+				rotulo_ativa.add_theme_color_override("font_color", Color("9fe6b0"))
+				linha.add_child(rotulo_ativa)
+			else:
+				var botao_usar := Button.new()
+				botao_usar.text = "Usar esta montaria"
+				botao_usar.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				botao_usar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				botao_usar.pressed.connect(_ao_usar_montaria.bind(montaria_id))
+				linha.add_child(botao_usar)
+		else:
+			var botao_comprar := Button.new()
+			botao_comprar.text = "Comprar — %d ouro" % preco
+			botao_comprar.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			botao_comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			botao_comprar.disabled = saldo < preco
+			botao_comprar.pressed.connect(_ao_comprar_montaria.bind(montaria_id))
+			linha.add_child(botao_comprar)
+
+		lista_estabulo.add_child(linha)
+
+
+func _ao_comprar_montaria(montaria_id: String) -> void:
+	if not _estabulo_aberto:
+		return
+	var resultado := Montaria.comprar(personagem, montaria_id, dados_montarias)
+	if rotulo_estabulo_aviso != null:
+		rotulo_estabulo_aviso.text = str(resultado.get("texto", ""))
+		rotulo_estabulo_aviso.add_theme_color_override(
+			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+		)
+	if bool(resultado.get("ok", false)):
+		_atualizar_estabulo()
+		_atualizar_hud_montaria()
+		_atualizar_hud_progresso()
+		_salvar_personagem()
+
+
+func _ao_usar_montaria(montaria_id: String) -> void:
+	if not _estabulo_aberto:
+		return
+	var resultado := Montaria.definir_ativa(personagem, montaria_id, dados_montarias)
+	if rotulo_estabulo_aviso != null:
+		rotulo_estabulo_aviso.text = str(resultado.get("texto", ""))
+		rotulo_estabulo_aviso.add_theme_color_override(
+			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+		)
+	if bool(resultado.get("ok", false)):
+		_atualizar_estabulo()
+		_atualizar_hud_montaria()
+		_aplicar_montaria_ativa()
+		_salvar_personagem()
+
+
+# Liga/desliga a montaria com M, desde que não haja painel ou minijogo ativo.
+func _alternar_montaria() -> void:
+	if personagem.is_empty():
+		return
+	if _algum_painel_aberto() or _minigame_ativo or _pesca_estado != "livre" or _prece_estado != "livre":
+		return
+	if _montaria_montada:
+		_desmontar()
+	else:
+		_montar()
+
+
+func _montar() -> void:
+	var montaria_id := Montaria.ativa(personagem)
+	if montaria_id.is_empty():
+		_mostrar_mensagem_farm("Nenhuma montaria ativa. Visite o estábulo na cidade.", Color("ffd8a8"))
+		return
+	if not Montaria.possui(personagem, montaria_id):
+		_mostrar_mensagem_farm("Você ainda não comprou essa montaria.", Color("ffd8a8"))
+		return
+	_montaria_montada = true
+	_aplicar_montaria_ativa()
+	_atualizar_hud_montaria()
+	_mostrar_mensagem_farm(
+		"Montou %s (×%.2f). E desmonta." % [
+			Montaria.nome_ativa(personagem, dados_montarias),
+			Montaria.multiplicador_velocidade(personagem, dados_montarias)
+		],
+		Color("9fe6b0")
+	)
+
+
+func _desmontar() -> void:
+	if not _montaria_montada:
+		return
+	_montaria_montada = false
+	if is_instance_valid(jogador_atual):
+		jogador_atual.set("multiplicador_montaria", 1.0)
+		jogador_atual.call("definir_montaria", false)
+	_atualizar_hud_montaria()
+	_mostrar_mensagem_farm("Desmontou.", Color("c8d6c0"))
+
+
+func _aplicar_montaria_ativa() -> void:
+	if not _montaria_montada or not is_instance_valid(jogador_atual):
+		return
+	jogador_atual.set("multiplicador_montaria", Montaria.multiplicador_velocidade(personagem, dados_montarias))
+	jogador_atual.call("definir_montaria", true, Montaria.cor_ativa(personagem, dados_montarias))
+
+
+func _atualizar_hud_montaria() -> void:
+	if rotulo_montaria == null:
+		return
+	if personagem.is_empty():
+		rotulo_montaria.text = ""
+		return
+	var nome := Montaria.nome_ativa(personagem, dados_montarias)
+	if nome.is_empty():
+		rotulo_montaria.text = "Montaria: nenhuma — visite o estábulo"
+	elif _montaria_montada:
+		rotulo_montaria.text = "Montaria: %s (×%.2f) — montada (M desmonta)" % [
+			nome, Montaria.multiplicador_velocidade(personagem, dados_montarias)
+		]
+	else:
+		rotulo_montaria.text = "Montaria: %s (×%.2f) — M monta" % [
+			nome, Montaria.multiplicador_velocidade(personagem, dados_montarias)
+		]
+
+
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
 	var arvore := StaticBody3D.new()
 	arvore.collision_layer = Cfg.CAMADA_OBSTACULOS
@@ -1324,7 +1610,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/prece  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -1377,6 +1663,20 @@ func _criar_hud() -> void:
 	rotulo_bencao.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_bencao)
 
+	# Estábulo (Marco 20): montaria ativa, no canto superior direito.
+	rotulo_montaria = Label.new()
+	rotulo_montaria.text = ""
+	rotulo_montaria.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_montaria.anchor_left = 1.0
+	rotulo_montaria.anchor_right = 1.0
+	rotulo_montaria.offset_left = -620.0
+	rotulo_montaria.offset_right = -16.0
+	rotulo_montaria.offset_top = 74.0
+	rotulo_montaria.offset_bottom = 104.0
+	rotulo_montaria.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_montaria.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_montaria)
+
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
 	_criar_ficha(camada)
@@ -1389,6 +1689,8 @@ func _criar_hud() -> void:
 	_criar_painel_cidade(camada)
 	_criar_painel_mercado(camada)
 	_criar_painel_treinador(camada)
+	_criar_painel_estabulo(camada)
+	_atualizar_hud_montaria()
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -1865,10 +2167,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_prece()
 		elif _treinador_aberto:
 			_fechar_treinador()
+		elif _estabulo_aberto:
+			_fechar_estabulo()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _cidade_aberta:
 			_fechar_cidade()
+		elif _montaria_montada:
+			_desmontar()
 		elif _pesca_estado == "mordida":
 			_fisgar()
 		elif _pesca_estado == "luta":
@@ -1898,6 +2204,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F5:
 		_salvar_manualmente()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_M:
+		_alternar_montaria()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_V:
 		if is_instance_valid(jogador_atual):
@@ -2068,6 +2377,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_mercado != null and painel_mercado.visible:
 		return true
 	if painel_treinador != null and painel_treinador.visible:
+		return true
+	if painel_estabulo != null and painel_estabulo.visible:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true

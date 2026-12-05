@@ -23,6 +23,10 @@ var _tem_ponto_olhar := false
 var ajoelhado := false
 var _corpo: MeshInstance3D
 var _nariz: MeshInstance3D
+# Estábulo e montaria (Marco 20): visual simples e multiplicador de velocidade.
+var multiplicador_montaria := 1.0
+var _montaria_visual: Node3D
+var _montaria_partes: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -55,6 +59,8 @@ func _ready() -> void:
 	add_child(nariz)
 	_nariz = nariz
 
+	_construir_montaria()
+
 	# Forma de colisão da cápsula.
 	var colisao := CollisionShape3D.new()
 	var forma := CapsuleShape3D.new()
@@ -76,6 +82,56 @@ func _ready() -> void:
 	add_child(_marcador)
 	_marcador.top_level = true
 	_marcador.visible = false
+
+
+func _construir_montaria() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "MontariaVisual"
+	raiz.visible = false
+	add_child(raiz)
+	_montaria_visual = raiz
+
+	var corpo := MeshInstance3D.new()
+	var caixa := BoxMesh.new()
+	caixa.size = Vector3(1.1, 0.5, 2.0)
+	corpo.mesh = caixa
+	corpo.position = Vector3(0.0, 0.55, 0.05)
+	raiz.add_child(corpo)
+	_montaria_partes.append(corpo)
+
+	var cabeca := MeshInstance3D.new()
+	var caixa_cabeca := BoxMesh.new()
+	caixa_cabeca.size = Vector3(0.55, 0.55, 0.7)
+	cabeca.mesh = caixa_cabeca
+	cabeca.position = Vector3(0.0, 1.0, -1.05)
+	raiz.add_child(cabeca)
+	_montaria_partes.append(cabeca)
+
+	var xs := PackedFloat32Array([-0.38, 0.38])
+	var zs := PackedFloat32Array([-0.65, 0.65])
+	for x in xs:
+		for z in zs:
+			var perna := MeshInstance3D.new()
+			var caixa_perna := BoxMesh.new()
+			caixa_perna.size = Vector3(0.16, 0.55, 0.16)
+			perna.mesh = caixa_perna
+			perna.position = Vector3(x, 0.27, z)
+			raiz.add_child(perna)
+			_montaria_partes.append(perna)
+	_aplicar_cor_montaria(Color("8a5a33"))
+
+
+func _aplicar_cor_montaria(cor: Color) -> void:
+	for parte in _montaria_partes:
+		parte.material_override = Cfg.criar_material(cor)
+
+
+# Chamado pelo main.gd ao montar/desmontar. O visual é só decoração:
+# a colisão continua a mesma cápsula de sempre.
+func definir_montaria(ativa: bool, cor: Color = Color("8a5a33")) -> void:
+	if _montaria_visual != null:
+		_montaria_visual.visible = ativa
+	_aplicar_cor_montaria(cor)
 
 
 # Teste de exploração: liga/desliga a super velocidade. Devolve true quando ligada.
@@ -194,7 +250,7 @@ func _physics_process(delta: float) -> void:
 			direcao = ate_destino.normalized()
 
 	# Aceleração suave no plano horizontal.
-	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR * multiplicador_velocidade * multiplicador_teste
+	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR * multiplicador_velocidade * multiplicador_teste * multiplicador_montaria
 	velocity.x = move_toward(velocity.x, alvo.x, Cfg.ACELERACAO_JOGADOR * delta)
 	velocity.z = move_toward(velocity.z, alvo.z, Cfg.ACELERACAO_JOGADOR * delta)
 

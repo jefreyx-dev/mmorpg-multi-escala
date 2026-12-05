@@ -42,7 +42,7 @@ func texto_painel() -> String:
 	var nomes_servicos := {
 		"mercado": "Mercado — comprar e vender itens por ouro",
 		"treinador_profissao": "Treinador de Profissão — treine as profissões por ouro",
-		"estabulo": "Estábulo — guardar montarias (gancho para a montaria)",
+		"estabulo": "Estábulo — comprar e ativar montarias",
 	}
 	var linhas: PackedStringArray = []
 	for servico in servicos:
