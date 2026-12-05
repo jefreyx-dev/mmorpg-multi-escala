@@ -6,10 +6,12 @@
 extends RefCounted
 
 const ARQUIVO_DADOS := "res://data/nave.json"
+const ARQUIVO_GALAXIA := "res://data/galaxia.json"
 const CENA_RETORNO := "res://scenes/Main.tscn"
 const Ascensao = preload("res://scripts/ascension_system.gd")
 
 static var _cache: Dictionary = {}
+static var _cache_galaxia: Dictionary = {}
 
 
 static func carregar_dados() -> Dictionary:
@@ -42,6 +44,61 @@ static func texto(dados: Dictionary, chave: String) -> String:
 	return str(textos.get(chave, ""))
 
 
+# --- Mapa galáctico (Marco 27) ---
+# O mapa e a rota ao núcleo são dados separados da nave para o Marco 28
+# poder acrescentar o encontro com o Supremo sem mexer no voo.
+static func carregar_galaxia() -> Dictionary:
+	if _cache_galaxia.is_empty():
+		var arquivo := FileAccess.open(ARQUIVO_GALAXIA, FileAccess.READ)
+		if arquivo == null:
+			push_error("Não foi possível abrir res://data/galaxia.json")
+			return {}
+		var dados: Variant = JSON.parse_string(arquivo.get_as_text())
+		if dados is Dictionary:
+			_cache_galaxia = dados
+		else:
+			push_error("Os dados da galáxia contêm JSON inválido.")
+	return _cache_galaxia
+
+
+static func galaxia(dados: Dictionary) -> Dictionary:
+	var bruto: Variant = dados.get("galaxia", {})
+	var resultado: Dictionary = bruto if bruto is Dictionary else {}
+	return resultado
+
+
+static func regra_galaxia(dados: Dictionary, chave: String, padrao: float = 0.0) -> float:
+	var regras: Dictionary = galaxia(dados).get("regras", {})
+	return float(regras.get(chave, padrao))
+
+
+static func texto_galaxia(dados: Dictionary, chave: String) -> String:
+	var textos: Dictionary = galaxia(dados).get("textos", {})
+	return str(textos.get(chave, ""))
+
+
+# Devolve todos os nós do mapa (núcleo, planetas e paradas) por id.
+static func nos_galaxia(dados: Dictionary) -> Dictionary:
+	var g := galaxia(dados)
+	var resultado: Dictionary = {}
+	var nucleo: Variant = g.get("nucleo", {})
+	if nucleo is Dictionary:
+		resultado[str(nucleo.get("id", ""))] = nucleo
+	for chave_lista in ["planetas", "nos"]:
+		var lista: Variant = g.get(chave_lista, [])
+		if lista is Array:
+			for item in lista:
+				if item is Dictionary:
+					resultado[str(item.get("id", ""))] = item
+	return resultado
+
+
+static func rota_nucleo(dados: Dictionary) -> Array:
+	var g := galaxia(dados)
+	var rota: Variant = g.get("rota", [])
+	return rota if rota is Array else []
+
+
 # Garante o estado da nave em qualquer save, inclusive nos anteriores.
 # "viagens" conta os lançamentos concluídos; a distância é acumulada.
 static func normalizar_personagem(personagem: Dictionary) -> void:
@@ -54,6 +111,17 @@ static func normalizar_personagem(personagem: Dictionary) -> void:
 	estado["ultima_distancia"] = maxf(0.0, float(estado.get("ultima_distancia", 0.0)))
 	estado["ultima_viagem_em"] = maxi(0, int(estado.get("ultima_viagem_em", 0)))
 	estado["velocidade_maxima"] = maxf(0.0, float(estado.get("velocidade_maxima", 0.0)))
+	estado["nucleo_alcancado"] = bool(estado.get("nucleo_alcancado", false))
+	estado["rota"] = str(estado.get("rota", ""))
+	estado["ultima_rota_em"] = maxi(0, int(estado.get("ultima_rota_em", 0)))
+	var visitados: Variant = estado.get("nos_visitados", [])
+	var lista_visitados: Array[String] = []
+	if visitados is Array:
+		for item in visitados:
+			var texto_no := str(item)
+			if not texto_no.is_empty() and not lista_visitados.has(texto_no):
+				lista_visitados.append(texto_no)
+	estado["nos_visitados"] = lista_visitados
 	personagem["nave"] = estado
 
 
@@ -110,6 +178,38 @@ static func registrar_viagem(personagem: Dictionary, distancia: float,
 	return estado_atual
 
 
+static func pode_abrir_mapa(personagem: Dictionary) -> bool:
+	return disponivel(personagem)
+
+
+# Marca uma parada da rota. Chegar ao núcleo grava nucleo_alcancado.
+static func registrar_rota(personagem: Dictionary, no_id: String, em: int = 0) -> Dictionary:
+	if personagem.is_empty():
+		return {}
+	normalizar_personagem(personagem)
+	var estado_atual := estado(personagem).duplicate(true)
+	var visitados: Array = estado_atual.get("nos_visitados", [])
+	if not visitados.has(no_id):
+		visitados.append(no_id)
+	estado_atual["nos_visitados"] = visitados
+	estado_atual["rota"] = no_id
+	estado_atual["ultima_rota_em"] = em if em > 0 else int(Time.get_unix_time_from_system())
+	if no_id == "nucleo":
+		estado_atual["nucleo_alcancado"] = true
+	personagem["nave"] = estado_atual
+	return estado_atual
+
+
+static func texto_mapa_hud(personagem: Dictionary) -> String:
+	if not disponivel(personagem):
+		return ""
+	normalizar_personagem(personagem)
+	var estado_atual := estado(personagem)
+	if bool(estado_atual.get("nucleo_alcancado", false)):
+		return "Mapa galáctico (M): núcleo alcançado"
+	return "Mapa galáctico (M): rota ao núcleo"
+
+
 static func formatar_distancia(metros: float) -> String:
 	if metros >= 1000.0:
 		return "%.1f km" % (metros / 1000.0)
@@ -124,10 +224,12 @@ static func texto_status(personagem: Dictionary, dados: Dictionary = {}) -> Stri
 		return texto(dados_nave, "bloqueada")
 	normalizar_personagem(personagem)
 	var estado_atual := estado(personagem)
-	return "%s pronta. Viagens: %d  |  Distância: %s" % [
+	var nucleo := "alcançado" if bool(estado_atual.get("nucleo_alcancado", false)) else "pendente"
+	return "%s pronta. Viagens: %d  |  Distância: %s  |  Núcleo: %s" % [
 		nome,
 		int(estado_atual.get("viagens", 0)),
 		formatar_distancia(float(estado_atual.get("distancia_total", 0.0))),
+		nucleo,
 	]
 
 

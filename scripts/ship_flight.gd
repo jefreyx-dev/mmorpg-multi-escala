@@ -12,6 +12,7 @@ const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const Nave = preload("res://scripts/ship_system.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
+const CENA_MAPA := "res://scenes/GalaxyMap.tscn"
 
 const RAIO_PLANETA := 90.0
 const TEXTURA_LARGURA := 128
@@ -226,8 +227,8 @@ func _criar_estrelas() -> void:
 	add_child(no)
 
 
-# Gancho visual da Fase 3: o núcleo aparece ao longe, mas o mapa galáctico
-# e a viagem até ele ficam para o Marco 27.
+# Gancho visual da Fase 3: o núcleo aparece ao longe e abre o mapa
+# galáctico (Marco 27) com a tecla M. A viagem ao núcleo é feita no mapa.
 func _criar_farol_nucleo() -> void:
 	_farol_nucleo = Node3D.new()
 	_farol_nucleo.name = "FarolDoNucleo"
@@ -249,7 +250,7 @@ func _criar_farol_nucleo() -> void:
 	_farol_nucleo.add_child(no)
 
 	var rotulo := Label3D.new()
-	rotulo.text = "Núcleo galáctico — Marco 27"
+	rotulo.text = "Núcleo galáctico — abra o mapa com M"
 	rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	rotulo.no_depth_test = true
 	rotulo.pixel_size = 0.02
@@ -348,6 +349,8 @@ func _criar_hud() -> void:
 	_rotulo_velocidade = _rotulo_hud(camada, "", Vector2(14.0, 96.0))
 	_rotulo_velocidade.add_theme_font_size_override("font_size", 18)
 	_rotulo_info = _rotulo_hud(camada, "", Vector2(14.0, 122.0))
+	_rotulo_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rotulo_info.size = Vector2(980.0, 48.0)
 
 	_reticeulo = Label.new()
 	_reticeulo.text = "+"
@@ -458,7 +461,7 @@ func _atualizar_voo(delta: float, acelerando: bool, freando: bool, boost: bool,
 		_nave.position = _nave.position.normalized() * _limite_espaco
 		_velocidade *= 0.5
 		_mostrar_aviso(
-			"Limite do espaço atual — o mapa galáctico chega no Marco 27.",
+			"Limite do espaço local — pressione M para abrir o mapa galáctico.",
 			Color("8fe3ff")
 		)
 	_distancia_percorrida += anterior.distance_to(_nave.position)
@@ -492,10 +495,11 @@ func _atualizar_hud(delta: float) -> void:
 		]
 	if _rotulo_info != null and _nave != null:
 		var estado_atual := Nave.estado(personagem)
-		_rotulo_info.text = "Distância do planeta: %s  |  Viagens: %d  |  Distância total: %s" % [
+		_rotulo_info.text = "Distância do planeta: %s  |  Viagens: %d  |  Distância total: %s\n%s" % [
 			Nave.formatar_distancia(_nave.position.length()),
 			int(estado_atual.get("viagens", 0)),
 			Nave.formatar_distancia(float(estado_atual.get("distancia_total", 0.0))),
+			Nave.texto_mapa_hud(personagem),
 		]
 	if _tempo_aviso > 0.0:
 		_tempo_aviso -= delta
@@ -520,6 +524,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		elif tecla.keycode == KEY_R:
 			_reposicionar()
 			get_viewport().set_input_as_handled()
+		elif tecla.keycode == KEY_M:
+			get_viewport().set_input_as_handled()
+			_abrir_mapa()
 		elif tecla.keycode == KEY_H and _rotulo_controles != null:
 			_rotulo_controles.visible = not _rotulo_controles.visible
 			get_viewport().set_input_as_handled()
@@ -555,6 +562,20 @@ func _voltar_ao_mundo() -> void:
 	_registrar_viagem()
 	if is_inside_tree():
 		get_tree().change_scene_to_file(CENA_MUNDO)
+
+
+# Marco 27: o mapa galáctico abre a partir do voo. A viagem atual é
+# registrada antes da troca para o save não perder a distância percorrida.
+func _abrir_mapa() -> void:
+	if _saindo:
+		return
+	if personagem.is_empty() or not Nave.pode_abrir_mapa(personagem):
+		_mostrar_aviso("Só um Deus pode abrir o mapa galáctico.", Color("ff9b9b"))
+		return
+	_saindo = true
+	_registrar_viagem()
+	if is_inside_tree():
+		get_tree().change_scene_to_file(CENA_MAPA)
 
 
 func _voltar_sem_nave() -> void:

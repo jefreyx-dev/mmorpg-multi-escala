@@ -1,0 +1,80 @@
+{
+  "galaxia": {
+    "id": "galaxia_1",
+    "nome": "Via Láctea",
+    "nucleo": {
+      "id": "nucleo",
+      "nome": "Núcleo Galáctico",
+      "descricao": "Território do Supremo. O encontro final fica no Marco 28B; o Supremo não é jogável.",
+      "x": 0.12,
+      "y": 0.5,
+      "tipo": "nucleo"
+    },
+    "planetas": [
+      {
+        "id": "planeta_vale",
+        "nome": "Vale de Aether",
+        "descricao": "Planeta inicial do Deus. A rota ao núcleo começa aqui.",
+        "x": 0.86,
+        "y": 0.52,
+        "tipo": "planeta"
+      }
+    ],
+    "nos": [
+      {
+        "id": "orbita_aether",
+        "nome": "Órbita de Aether",
+        "descricao": "Primeira parada: a nave deixa a órbita do planeta.",
+        "x": 0.74,
+        "y": 0.45,
+        "tipo": "rota"
+      },
+      {
+        "id": "cinturao_poeira",
+        "nome": "Cinturão de Poeira",
+        "descricao": "Faixa de poeira estelar e detritos; a nave precisa de boost.",
+        "x": 0.60,
+        "y": 0.60,
+        "tipo": "rota"
+      },
+      {
+        "id": "mar_estrelas",
+        "nome": "Mar de Estrelas",
+        "descricao": "Trecho aberto da galáxia, com estrelas jovens e pouca matéria.",
+        "x": 0.46,
+        "y": 0.38,
+        "tipo": "rota"
+      },
+      {
+        "id": "portal_nucleo",
+        "nome": "Portal do Núcleo",
+        "descricao": "Última parada antes do núcleo. O Supremo observa a aproximação.",
+        "x": 0.30,
+        "y": 0.55,
+        "tipo": "rota"
+      }
+    ],
+    "rota": [
+      "planeta_vale",
+      "orbita_aether",
+      "cinturao_poeira",
+      "mar_estrelas",
+      "portal_nucleo",
+      "nucleo"
+    ],
+    "regras": {
+      "requer_ascensao": true,
+      "tempo_viagem": 6.0,
+      "distancia_total": 4800.0
+    },
+    "textos": {
+      "titulo": "Mapa galáctico",
+      "subtitulo": "Trace a rota até o núcleo. O Supremo é uma entidade do mundo, não jogável.",
+      "selecionar": "Selecione o núcleo ou trace a rota.",
+      "rota_pronta": "Rota traçada: %d paradas até o núcleo.",
+      "chegada": "Núcleo galáctico alcançado. O encontro com o Supremo fica no Marco 28B.",
+      "bloqueada": "Só um Deus pode abrir o mapa galáctico.",
+      "voltar": "Esc: voltar ao voo"
+    }
+  }
+}

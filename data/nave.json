@@ -23,7 +23,7 @@
   "textos": {
     "bloqueada": "Só um Deus pode pilotar a nave. Conclua a Ascensão no altar da cidade.",
     "pronta": "Aurora Estelar pronta. Pressione L para lançar.",
-    "controles": "W/S: acelerar e frear  •  A/D ou ←/→: girar  •  ↑/↓: inclinar  •  Shift: boost  •  Arraste com o botão esquerdo: mirar  •  R: voltar à órbita  •  Esc: voltar ao planeta",
+    "controles": "W/S: acelerar e frear  •  A/D ou ←/→: girar  •  ↑/↓: inclinar  •  Shift: boost  •  M: mapa galáctico  •  Arraste com o botão esquerdo: mirar  •  R: voltar à órbita  •  Esc: voltar ao planeta",
     "viagem": "Viagem registrada: %s percorridos."
   }
 }
