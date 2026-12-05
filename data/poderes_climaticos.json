@@ -1,0 +1,198 @@
+{
+  "regras": {
+    "nivel_deus_inicial": 1,
+    "dano_por_nivel": 0.5,
+    "populacao_por_nivel": 0.5,
+    "largura_por_nivel": 2.0,
+    "custo_mana_desastre": 40.0,
+    "custo_mana_bencao": 30.0,
+    "recarga_desastre": 90.0,
+    "recarga_bencao": 90.0,
+    "medo_por_desastre": 35.0,
+    "adoracao_por_desastre": 15.0,
+    "medo_removido_bencao": 35.0,
+    "adoracao_por_bencao": 10.0
+  },
+  "poderes": [
+    {
+      "id": "tempestade_areia",
+      "deus_id": "deus_humanos",
+      "raca_id": "humanos",
+      "nome": "Tempestade de Areia",
+      "titulo": "Poder da Adaptação",
+      "descricao": "Uma tempestade que apaga os caminhos e dispersa os habitantes.",
+      "cor": "d9b45a",
+      "dano_base": 1.0,
+      "populacao_base": 1.0,
+      "largura_base": 12.0,
+      "desastre": {
+        "nome": "Tempestade de Areia",
+        "descricao": "Areia e vento cobrem o planeta e afastam a população."
+      },
+      "bencao": {
+        "nome": "Chuva da Adaptação",
+        "descricao": "A chuva ensina o planeta a florescer de novo."
+      }
+    },
+    {
+      "id": "tempestade_guerra",
+      "deus_id": "deus_orcs",
+      "raca_id": "orcs",
+      "nome": "Tempestade de Guerra",
+      "titulo": "Poder da Fúria",
+      "descricao": "Trovões de batalha que espalham o pânico entre os habitantes.",
+      "cor": "b5523f",
+      "dano_base": 2.0,
+      "populacao_base": 2.0,
+      "largura_base": 14.0,
+      "desastre": {
+        "nome": "Tempestade de Guerra",
+        "descricao": "O grito de guerra de Gruum vira trovão e dispersa a população."
+      },
+      "bencao": {
+        "nome": "Grito de Vida",
+        "descricao": "Um grito que reúne os sobreviventes e renova a população."
+      }
+    },
+    {
+      "id": "chuva_flechas",
+      "deus_id": "deus_elfos",
+      "raca_id": "elfos",
+      "nome": "Chuva de Flechas",
+      "titulo": "Poder da Precisão",
+      "descricao": "Uma chuva precisa que ceifa a população sem tocar nas florestas.",
+      "cor": "6fbf73",
+      "dano_base": 1.0,
+      "populacao_base": 1.0,
+      "largura_base": 16.0,
+      "desastre": {
+        "nome": "Chuva de Flechas",
+        "descricao": "Flechas de luz caem do céu e atingem os habitantes do planeta."
+      },
+      "bencao": {
+        "nome": "Orvalho da Floresta",
+        "descricao": "O orvalho de Sylvana cura e multiplica a vida."
+      }
+    },
+    {
+      "id": "seca_profunda",
+      "deus_id": "deus_druidas",
+      "raca_id": "druidas",
+      "nome": "Seca Profunda",
+      "titulo": "Poder do Ciclo",
+      "descricao": "O ciclo seca os campos e afasta os habitantes.",
+      "cor": "8a6a44",
+      "dano_base": 1.0,
+      "populacao_base": 2.0,
+      "largura_base": 18.0,
+      "desastre": {
+        "nome": "Seca Profunda",
+        "descricao": "O sol do ciclo racha a terra e a população migra."
+      },
+      "bencao": {
+        "nome": "Primavera Eterna",
+        "descricao": "A primavera de Thorn faz a população brotar da terra."
+      }
+    },
+    {
+      "id": "meteoro_arcano",
+      "deus_id": "deus_magos",
+      "raca_id": "magos",
+      "nome": "Meteoro Arcano",
+      "titulo": "Poder da Magia",
+      "descricao": "Um meteoro de mana bruta cai sobre o planeta.",
+      "cor": "8f6fd9",
+      "dano_base": 2.0,
+      "populacao_base": 1.0,
+      "largura_base": 12.0,
+      "desastre": {
+        "nome": "Meteoro Arcano",
+        "descricao": "Arcanus rasga o céu e um meteoro de mana bruta atinge o planeta."
+      },
+      "bencao": {
+        "nome": "Éter Restaurador",
+        "descricao": "Mana pura desce sobre o planeta e restaura a população."
+      }
+    },
+    {
+      "id": "terremoto_forja",
+      "deus_id": "deus_anoes",
+      "raca_id": "anoes",
+      "nome": "Terremoto da Forja",
+      "titulo": "Poder da Forja",
+      "descricao": "A forja do mundo racha e engole casas e oficinas.",
+      "cor": "c98a4a",
+      "dano_base": 2.0,
+      "populacao_base": 2.0,
+      "largura_base": 10.0,
+      "desastre": {
+        "nome": "Terremoto da Forja",
+        "descricao": "O martelo de Durin racha o planeta e a população foge."
+      },
+      "bencao": {
+        "nome": "Forja da Vida",
+        "descricao": "A bigorna do deus molda novos habitantes."
+      }
+    },
+    {
+      "id": "tsunami",
+      "deus_id": "deus_sereias",
+      "raca_id": "sereias",
+      "nome": "Tsunami",
+      "titulo": "Poder das Marés",
+      "descricao": "Uma maré alta que arrasta tudo o que encontra.",
+      "cor": "5aa9c9",
+      "dano_base": 2.0,
+      "populacao_base": 1.0,
+      "largura_base": 20.0,
+      "desastre": {
+        "nome": "Tsunami",
+        "descricao": "O canto de Nerissa ergue o mar e varre a costa."
+      },
+      "bencao": {
+        "nome": "Maré de Cura",
+        "descricao": "A maré devolve a vida à costa e reúne a população."
+      }
+    },
+    {
+      "id": "miragem_devoradora",
+      "deus_id": "deus_fadas",
+      "raca_id": "fadas",
+      "nome": "Miragem Devoradora",
+      "titulo": "Poder da Ilusão",
+      "descricao": "Uma ilusão que faz os habitantes se perderem para sempre.",
+      "cor": "e0c35a",
+      "dano_base": 1.0,
+      "populacao_base": 1.0,
+      "largura_base": 22.0,
+      "desastre": {
+        "nome": "Miragem Devoradora",
+        "descricao": "Lúmen dobra a luz e a população segue uma cidade que não existe."
+      },
+      "bencao": {
+        "nome": "Luz Feérica",
+        "descricao": "Uma luz que atrai e reúne a população perdida."
+      }
+    },
+    {
+      "id": "erupcao_vulcanica",
+      "deus_id": "deus_povo_lagarto",
+      "raca_id": "povo_lagarto",
+      "nome": "Erupção Vulcânica",
+      "titulo": "Poder da Sobrevivência",
+      "descricao": "O vulcão desperta e cobre o planeta de cinzas.",
+      "cor": "4f8a5a",
+      "dano_base": 2.0,
+      "populacao_base": 2.0,
+      "largura_base": 14.0,
+      "desastre": {
+        "nome": "Erupção Vulcânica",
+        "descricao": "Ssark acorda o vulcão e a população foge das cinzas."
+      },
+      "bencao": {
+        "nome": "Sol Revigorante",
+        "descricao": "O sol aquece o sangue frio e renova a população."
+      }
+    }
+  ]
+}

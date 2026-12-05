@@ -315,6 +315,76 @@ static func criar_coletor(personagem: Dictionary, tipo_id: String, agora: float,
 	}
 
 
+# Remove habitantes (coletores) do planeta. Usado pelo desastre climático.
+static func remover_populacao(personagem: Dictionary, quantidade: int,
+		dados: Dictionary = {}) -> Dictionary:
+	var dados_reino := dados if not dados.is_empty() else carregar_dados()
+	normalizar_personagem(personagem, dados_reino)
+	var reino_dados := reino(personagem)
+	var lista_variant: Variant = reino_dados.get("coletores", [])
+	var lista: Array = lista_variant.duplicate(true) if lista_variant is Array else []
+	var qtd := clampi(quantidade, 0, lista.size())
+	var removidos: Array = []
+	for _i in qtd:
+		removidos.append(lista.pop_back())
+	reino_dados["coletores"] = lista
+	personagem["reino"] = reino_dados
+	return {
+		"ok": qtd > 0,
+		"removidos": removidos,
+		"quantidade": qtd,
+		"populacao": lista.size(),
+	}
+
+
+# Acrescenta habitantes (coletores) ao planeta. Usado pela bênção climática.
+# Os novos coletores são de nível 1 e se alternam entre os tipos disponíveis.
+static func adicionar_populacao(personagem: Dictionary, quantidade: int, agora: float,
+		dados: Dictionary = {}) -> Dictionary:
+	var dados_reino := dados if not dados.is_empty() else carregar_dados()
+	normalizar_personagem(personagem, dados_reino)
+	var reino_dados := reino(personagem)
+	var lista_variant: Variant = reino_dados.get("coletores", [])
+	var lista: Array = lista_variant.duplicate(true) if lista_variant is Array else []
+	var maximo := populacao_maxima(personagem)
+	var espaco := maxi(0, maximo - lista.size())
+	var pedido := maxi(0, quantidade)
+	var qtd := mini(pedido, espaco)
+	var tipos: Array = []
+	for info in coletores_disponiveis(dados_reino):
+		if not info is Dictionary:
+			continue
+		var tipo_id := str((info as Dictionary).get("id", ""))
+		if not tipo_id.is_empty():
+			tipos.append(tipo_id)
+	if tipos.is_empty():
+		tipos = ["lenhador", "fazendeiro", "garimpeiro", "canalizador"]
+	var total := int(reino_dados.get("total_criados", lista.size()))
+	var adicionados: Array = []
+	for i in qtd:
+		var tipo_id := str(tipos[(total + i) % tipos.size()])
+		var numero := total + i + 1
+		var coletor := {
+			"id": "%s_%d" % [tipo_id, numero],
+			"tipo": tipo_id,
+			"nivel": 1,
+			"criado_em": int(agora),
+		}
+		lista.append(coletor)
+		adicionados.append(coletor)
+	reino_dados["coletores"] = lista
+	reino_dados["total_criados"] = total + qtd
+	personagem["reino"] = reino_dados
+	return {
+		"ok": qtd > 0,
+		"adicionados": adicionados,
+		"quantidade": qtd,
+		"populacao": lista.size(),
+		"maximo": maximo,
+		"limitado": qtd < pedido,
+	}
+
+
 static func texto_custo(dados: Dictionary, tipo: Dictionary) -> String:
 	var custo_variant: Variant = tipo.get("custo", {})
 	var custo: Dictionary = custo_variant if custo_variant is Dictionary else {}

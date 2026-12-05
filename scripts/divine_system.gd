@@ -125,6 +125,12 @@ static func normalizar_personagem(personagem: Dictionary, dados: Dictionary = {}
 		entrada["medo"] = clampf(float(entrada.get("medo", 0.0)), 0.0, medo_maximo)
 		entrada["ultimo_desastre"] = maxf(0.0, float(entrada.get("ultimo_desastre", 0.0)))
 		entrada["ultima_bencao"] = maxf(0.0, float(entrada.get("ultima_bencao", 0.0)))
+		entrada["ultimo_clima_desastre"] = maxf(
+			0.0, float(entrada.get("ultimo_clima_desastre", 0.0))
+		)
+		entrada["ultimo_clima_bencao"] = maxf(
+			0.0, float(entrada.get("ultimo_clima_bencao", 0.0))
+		)
 		planetas_dados[chave] = entrada
 	div["planetas"] = planetas_dados
 	personagem["divino"] = div
@@ -136,6 +142,8 @@ static func _estado_novo(dados: Dictionary) -> Dictionary:
 		"medo": 0.0,
 		"ultimo_desastre": 0.0,
 		"ultima_bencao": 0.0,
+		"ultimo_clima_desastre": 0.0,
+		"ultimo_clima_bencao": 0.0,
 	}
 
 
@@ -376,10 +384,71 @@ static func registrar_bencao(personagem: Dictionary, agora: float,
 	}
 
 
+# Gasta mana divina compartilhada. Devolve false se não houver saldo.
+static func consumir_mana(personagem: Dictionary, quantidade: float,
+		dados: Dictionary = {}) -> bool:
+	if personagem.is_empty():
+		return false
+	var dados_divinos := dados if not dados.is_empty() else carregar_dados()
+	normalizar_personagem(personagem, dados_divinos)
+	var div := divino(personagem)
+	var custo := maxf(0.0, quantidade)
+	if float(div.get("mana", 0.0)) < custo:
+		return false
+	div["mana"] = float(div.get("mana", 0.0)) - custo
+	personagem["divino"] = div
+	return true
+
+
+# Aplica medo e Adoração num planeta (o atual, se vazio). Usado pelos
+# poderes climáticos e por qualquer evento divino futuro.
+static func aplicar_efeito(personagem: Dictionary, medo_delta: float,
+		adoracao_delta: float, planeta: String = "", dados: Dictionary = {}) -> Dictionary:
+	if personagem.is_empty():
+		return {}
+	var dados_divinos := dados if not dados.is_empty() else carregar_dados()
+	normalizar_personagem(personagem, dados_divinos)
+	var div := divino(personagem)
+	var entrada := estado_planeta(personagem, planeta)
+	entrada["medo"] = clampf(
+		float(entrada.get("medo", 0.0)) + medo_delta,
+		0.0, regra(dados_divinos, "medo_maximo", 100.0)
+	)
+	entrada["adoracao"] = clampf(
+		float(entrada.get("adoracao", 0.0)) + adoracao_delta,
+		0.0, regra(dados_divinos, "adoracao_maxima", 100.0)
+	)
+	_gravar_estado(personagem, div, entrada, planeta)
+	return {"medo": float(entrada["medo"]), "adoracao": float(entrada["adoracao"])}
+
+
+static func marcar_cooldown_clima(personagem: Dictionary, modo: String, agora: float,
+		planeta: String = "") -> void:
+	if personagem.is_empty():
+		return
+	normalizar_personagem(personagem)
+	var div := divino(personagem)
+	var entrada := estado_planeta(personagem, planeta)
+	var chave := "ultimo_clima_desastre" if modo == "desastre" else "ultimo_clima_bencao"
+	entrada[chave] = maxf(0.0, agora)
+	_gravar_estado(personagem, div, entrada, planeta)
+
+
+static func restante_cooldown_clima(personagem: Dictionary, modo: String, agora: float,
+		recarga: float, planeta: String = "") -> float:
+	var entrada := estado_planeta(personagem, planeta)
+	var chave := "ultimo_clima_desastre" if modo == "desastre" else "ultimo_clima_bencao"
+	var ultimo := float(entrada.get(chave, 0.0))
+	if ultimo <= 0.0:
+		return 0.0
+	return maxf(0.0, recarga - maxf(0.0, agora - ultimo))
+
+
 static func _gravar_estado(personagem: Dictionary, div: Dictionary,
-		entrada: Dictionary) -> void:
+		entrada: Dictionary, planeta: String = "") -> void:
 	var planetas_dados := planetas(personagem)
-	planetas_dados[planeta_id(personagem)] = entrada
+	var pid := planeta if not planeta.is_empty() else planeta_id(personagem)
+	planetas_dados[pid] = entrada
 	div["planetas"] = planetas_dados
 	personagem["divino"] = div
 

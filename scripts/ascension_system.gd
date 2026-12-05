@@ -51,6 +51,9 @@ static func normalizar_personagem(personagem: Dictionary) -> void:
 	estado["raca_id"] = str(estado.get("raca_id", personagem.get("raca_id", "")))
 	estado["deus"] = str(estado.get("deus", ""))
 	estado["em"] = int(estado.get("em", 0))
+	# Nível do deus (Marco 25): começa em 1 e escala os poderes climáticos.
+	# A árvore dos deuses (Marco 25A) será responsável por evoluí-lo.
+	estado["nivel_deus"] = maxi(1, int(estado.get("nivel_deus", 1)))
 	personagem["ascensao"] = estado
 	if bool(estado["concluida"]):
 		personagem["deus"] = true
@@ -63,6 +66,14 @@ static func concluida(personagem: Dictionary) -> bool:
 	if not bruto is Dictionary:
 		return false
 	return bool((bruto as Dictionary).get("concluida", false))
+
+
+# Nível do deus (Marco 25). Começa em 1; a árvore dos deuses (25A) evolui.
+static func nivel_deus(personagem: Dictionary) -> int:
+	var bruto: Variant = personagem.get("ascensao", {})
+	if bruto is Dictionary:
+		return maxi(1, int((bruto as Dictionary).get("nivel_deus", 1)))
+	return 1
 
 
 static func deus_nome(personagem: Dictionary, dados: Dictionary = {}) -> String:

@@ -38,6 +38,8 @@ const EstatuaAscensao = preload("res://scripts/ascension_statue.gd")
 const Reino = preload("res://scripts/reino_system.gd")
 const ColetorNPC = preload("res://scripts/collector_npc.gd")
 const Divino = preload("res://scripts/divine_system.gd")
+const Climate = preload("res://scripts/climate_power_system.gd")
+const EfeitoClima = preload("res://scripts/climate_effect.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -223,6 +225,11 @@ var dados_divino: Dictionary = {}
 var rotulo_divino_info: Label
 var botao_desastre: Button
 var botao_bencao: Button
+# Poderes climáticos dos 9 deuses (Marco 25).
+var dados_clima: Dictionary = {}
+var rotulo_clima_info: Label
+var botao_clima_desastre: Button
+var botao_clima_bencao: Button
 
 
 func _ready() -> void:
@@ -234,6 +241,7 @@ func _ready() -> void:
 	dados_deuses = Ascensao.carregar_dados()
 	dados_coletores = Reino.carregar_dados()
 	dados_divino = Divino.carregar_dados()
+	dados_clima = Climate.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -4697,6 +4705,18 @@ func _atualizar_painel_reino() -> void:
 	if botao_bencao != null:
 		botao_bencao.disabled = not bool(pronto_bencao.get("ok", false))
 		botao_bencao.tooltip_text = str(pronto_bencao.get("texto", ""))
+	if rotulo_clima_info != null:
+		rotulo_clima_info.text = Climate.texto_status(personagem, dados_clima)
+	if botao_clima_desastre != null:
+		var pronto_clima_desastre := Climate.disponivel(personagem, "desastre", agora, dados_clima)
+		botao_clima_desastre.text = Climate.texto_botao(personagem, "desastre", dados_clima)
+		botao_clima_desastre.disabled = not bool(pronto_clima_desastre.get("ok", false))
+		botao_clima_desastre.tooltip_text = str(pronto_clima_desastre.get("texto", ""))
+	if botao_clima_bencao != null:
+		var pronto_clima_bencao := Climate.disponivel(personagem, "bencao", agora, dados_clima)
+		botao_clima_bencao.text = Climate.texto_botao(personagem, "bencao", dados_clima)
+		botao_clima_bencao.disabled = not bool(pronto_clima_bencao.get("ok", false))
+		botao_clima_bencao.tooltip_text = str(pronto_clima_bencao.get("texto", ""))
 	for filho in lista_reino_coletores.get_children():
 		filho.queue_free()
 	var producao := Reino.producao_por_minuto(personagem, dados_coletores, bonus_medo)
@@ -4754,7 +4774,7 @@ func _ao_criar_coletor(tipo_id: String) -> void:
 
 
 # Desastre básico (Marco 24): gera medo e reduz a Adoração. Os poderes
-# climáticos completos ficam para o Marco 25.
+# completos de cada deus ficam em climate_power_system.gd (Marco 25).
 func _ao_desastre() -> void:
 	if not _reino_aberto:
 		return
@@ -4782,6 +4802,49 @@ func _ao_bencao() -> void:
 		_atualizar_painel_reino()
 		_atualizar_hud_reino()
 		_salvar_personagem()
+
+
+# --- Poderes climáticos dos 9 deuses (Marco 25) ---
+
+func _ao_clima_desastre() -> void:
+	_usar_poder_climatico("desastre")
+
+
+func _ao_clima_bencao() -> void:
+	_usar_poder_climatico("bencao")
+
+
+func _usar_poder_climatico(modo: String) -> void:
+	if not _reino_aberto:
+		return
+	var resultado := Climate.usar(
+		personagem, modo, Time.get_unix_time_from_system(), dados_clima
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
+		_sincronizar_coletores_mundo()
+		_criar_efeito_climatico(resultado)
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+# Anel low-poly no ponto do poder, com a largura calculada pelo nível do deus.
+func _criar_efeito_climatico(resultado: Dictionary) -> void:
+	if not is_instance_valid(base_mundo):
+		return
+	var poder_variant: Variant = resultado.get("poder", {})
+	var poder: Dictionary = poder_variant if poder_variant is Dictionary else {}
+	var efeito := EfeitoClima.new()
+	efeito.call(
+		"configurar",
+		float(resultado.get("largura", 10.0)),
+		Climate.cor_poder(poder),
+		2.5
+	)
+	add_child(efeito)
+	efeito.global_position = base_mundo.global_position + Vector3(0.0, 0.25, 0.0)
 
 
 func _avisar_reino(resultado: Dictionary) -> void:
@@ -4870,6 +4933,29 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	botao_bencao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_bencao.pressed.connect(_ao_bencao)
 	linha_poderes.add_child(botao_bencao)
+
+	var separador_clima := HSeparator.new()
+	coluna.add_child(separador_clima)
+
+	rotulo_clima_info = Label.new()
+	rotulo_clima_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_clima_info)
+
+	var linha_clima := HBoxContainer.new()
+	linha_clima.add_theme_constant_override("separation", 8)
+	coluna.add_child(linha_clima)
+
+	botao_clima_desastre = Button.new()
+	botao_clima_desastre.text = "Desastre climático"
+	botao_clima_desastre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_clima_desastre.pressed.connect(_ao_clima_desastre)
+	linha_clima.add_child(botao_clima_desastre)
+
+	botao_clima_bencao = Button.new()
+	botao_clima_bencao.text = "Bênção climática"
+	botao_clima_bencao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_clima_bencao.pressed.connect(_ao_clima_bencao)
+	linha_clima.add_child(botao_clima_bencao)
 
 	var dica := Label.new()
 	dica.text = "Cada coletor produz em tempo real e aumenta o farm. Madeira, ouro e mana também abastecem a forja do reino. O medo acelera madeira, comida e ouro, mas reduz a Adoração e a mana; só a bênção o diminui."
