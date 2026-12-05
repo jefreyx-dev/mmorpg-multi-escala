@@ -19,6 +19,7 @@ const Prece = preload("res://scripts/prayer_system.gd")
 const Santuario = preload("res://scripts/sanctuary.gd")
 const BarraPrece = preload("res://scripts/prayer_channel_bar.gd")
 const Mercado = preload("res://scripts/market_system.gd")
+const Treinador = preload("res://scripts/profession_training_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -123,6 +124,13 @@ var lista_mercado_compra: VBoxContainer
 var lista_mercado_venda: VBoxContainer
 var botao_mercado: Button
 var _mercado_aberto := false
+# Treinador de Profissão (Marco 19): níveis de profissão e treino por ouro.
+var painel_treinador: PanelContainer
+var rotulo_treinador_info: Label
+var rotulo_treinador_aviso: Label
+var lista_treinador: VBoxContainer
+var botao_treinador: Button
+var _treinador_aberto := false
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -177,6 +185,8 @@ func _normalizar_dados_progresso() -> void:
 	Prece.normalizar_personagem(personagem)
 	# Mercado (Marco 18): todo save passa a ter ouro.
 	Mercado.normalizar_ouro(personagem)
+	# Treinador (Marco 19): níveis e XP de cada profissão.
+	Treinador.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -732,12 +742,16 @@ func _abrir_cidade(cidade: Node) -> void:
 		return
 	_cidade_atual = cidade
 	_cidade_aberta = true
-	# Reabrir a prefeitura sempre começa nela, nunca no mercado.
+	# Reabrir a prefeitura sempre começa nela, nunca no mercado ou no treinador.
 	_mercado_aberto = false
+	_treinador_aberto = false
 	if painel_mercado != null:
 		painel_mercado.visible = false
+	if painel_treinador != null:
+		painel_treinador.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = true
+	_atualizar_botoes_cidade(cidade)
 	if rotulo_cidade != null:
 		rotulo_cidade.text = str(cidade.call("texto_painel"))
 	_aplicar_bloqueio_e_rotulos(true)
@@ -755,8 +769,11 @@ func _fechar_cidade() -> void:
 	_cidade_aberta = false
 	_cidade_atual = null
 	_mercado_aberto = false
+	_treinador_aberto = false
 	if painel_mercado != null:
 		painel_mercado.visible = false
+	if painel_treinador != null:
+		painel_treinador.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = false
 	# Se outro painel já abriu por cima (C/K/I/P), o zoom de perfil é
@@ -766,6 +783,19 @@ func _fechar_cidade() -> void:
 	if jogador_atual != null:
 		jogador_atual.call("limpar_olhar")
 	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# Mostra só os botões dos serviços que esta cidade realmente oferece.
+func _atualizar_botoes_cidade(cidade: Node) -> void:
+	var servicos: Array = []
+	if is_instance_valid(cidade):
+		var valor: Variant = cidade.get("servicos")
+		if valor is Array:
+			servicos = valor
+	if botao_mercado != null:
+		botao_mercado.visible = servicos.has("mercado")
+	if botao_treinador != null:
+		botao_treinador.visible = servicos.has("treinador_profissao")
 
 
 # Painel da prefeitura: nome, povo, serviços. Fase 1 é só texto.
@@ -808,6 +838,12 @@ func _criar_painel_cidade(camada: CanvasLayer) -> void:
 	botao_mercado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_mercado.pressed.connect(_abrir_mercado)
 	coluna.add_child(botao_mercado)
+
+	botao_treinador = Button.new()
+	botao_treinador.text = "Abrir treinador de profissão"
+	botao_treinador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_treinador.pressed.connect(_abrir_treinador)
+	coluna.add_child(botao_treinador)
 
 	var dica := Label.new()
 	dica.text = "Feche com E, ou abra C/K/I/P."
@@ -1010,6 +1046,185 @@ func _ao_vender(item_id: String) -> void:
 		_salvar_personagem()
 
 
+# --- Treinador de Profissão (Marco 19) ---
+
+func _abrir_treinador() -> void:
+	if not _cidade_aberta or _treinador_aberto:
+		return
+	_treinador_aberto = true
+	if painel_cidade != null:
+		painel_cidade.visible = false
+	if painel_treinador != null:
+		painel_treinador.visible = true
+	if rotulo_treinador_aviso != null:
+		rotulo_treinador_aviso.text = ""
+	_atualizar_treinador()
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_treinador() -> void:
+	if not _treinador_aberto:
+		return
+	_treinador_aberto = false
+	if painel_treinador != null:
+		painel_treinador.visible = false
+	if _cidade_aberta:
+		if painel_cidade != null:
+			painel_cidade.visible = true
+		if rotulo_cidade != null and is_instance_valid(_cidade_atual):
+			rotulo_cidade.text = str(_cidade_atual.call("texto_painel"))
+		_atualizar_hud_progresso()
+	else:
+		_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+func _criar_painel_treinador(camada: CanvasLayer) -> void:
+	painel_treinador = PanelContainer.new()
+	painel_treinador.anchor_left = 0.5
+	painel_treinador.anchor_right = 0.5
+	painel_treinador.anchor_top = 0.5
+	painel_treinador.anchor_bottom = 0.5
+	painel_treinador.offset_left = -380.0
+	painel_treinador.offset_right = 380.0
+	painel_treinador.offset_top = -290.0
+	painel_treinador.offset_bottom = 290.0
+	painel_treinador.custom_minimum_size = Vector2(760.0, 580.0)
+	painel_treinador.visible = false
+	camada.add_child(painel_treinador)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_treinador.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Treinador de Profissão"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_treinador_info = Label.new()
+	rotulo_treinador_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_treinador_info)
+
+	rotulo_treinador_aviso = Label.new()
+	rotulo_treinador_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_treinador_aviso)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+
+	lista_treinador = VBoxContainer.new()
+	lista_treinador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_treinador.add_theme_constant_override("separation", 8)
+	rolagem.add_child(lista_treinador)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Voltar à prefeitura (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_treinador)
+	coluna.add_child(botao_sair)
+
+
+func _atualizar_treinador() -> void:
+	if lista_treinador == null or rotulo_treinador_info == null:
+		return
+	for filho in lista_treinador.get_children():
+		filho.queue_free()
+	if personagem.is_empty():
+		rotulo_treinador_info.text = "Crie um personagem para treinar profissões."
+		return
+
+	var raca_id := str(personagem.get("raca_id", ""))
+	var bloco := Profissoes.bloco_raca(dados_profissoes, raca_id)
+	var principal := str(bloco.get("principal", ""))
+	var secundaria := str(bloco.get("secundaria", ""))
+	var nome_principal := str(Profissoes.obter_profissao(dados_profissoes, principal).get("nome", "—"))
+	var nome_secundaria := str(Profissoes.obter_profissao(dados_profissoes, secundaria).get("nome", "—"))
+	var povo := ""
+	var povo_principal := ""
+	var povo_secundaria := ""
+	if is_instance_valid(_cidade_atual):
+		povo = str(_cidade_atual.get("raca_povo"))
+		var bloco_povo := Profissoes.bloco_raca(dados_profissoes, povo)
+		povo_principal = str(Profissoes.obter_profissao(dados_profissoes, str(bloco_povo.get("principal", ""))).get("nome", "—"))
+		povo_secundaria = str(Profissoes.obter_profissao(dados_profissoes, str(bloco_povo.get("secundaria", ""))).get("nome", "—"))
+	rotulo_treinador_info.text = "Povo da cidade: %s — principal: %s, secundária: %s\nSua raça: %s — principal: %s, secundária: %s\nOuro: %d  |  Cada nível dá +5%% de coleta e +0,5%% de achado raro. Treinar custa ouro." % [
+		povo, povo_principal, povo_secundaria,
+		str(personagem.get("raca", raca_id)), nome_principal, nome_secundaria,
+		Mercado.ouro(personagem)
+	]
+
+	var saldo := Mercado.ouro(personagem)
+	for entrada in dados_profissoes.get("profissoes", []):
+		if not entrada is Dictionary:
+			continue
+		var prof: Dictionary = entrada
+		if not bool(prof.get("coletavel", false)):
+			continue
+		var prof_id := str(prof.get("id", ""))
+		var nivel_atual := Treinador.nivel(personagem, prof_id)
+		var linha := VBoxContainer.new()
+		linha.add_theme_constant_override("separation", 2)
+
+		var nome := Label.new()
+		nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nome.text = "%s — %s" % [
+			str(prof.get("nome", prof_id)),
+			Profissoes.texto_afinidade(dados_profissoes, raca_id, prof_id)
+		]
+		nome.add_theme_color_override("font_color", Profissoes.cor_afinidade(dados_profissoes, raca_id, prof_id))
+		linha.add_child(nome)
+
+		var progresso := Label.new()
+		progresso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		progresso.text = Treinador.texto_progresso(personagem, prof_id)
+		progresso.add_theme_color_override("font_color", Color("c8d6c0"))
+		linha.add_child(progresso)
+
+		if nivel_atual >= Treinador.NIVEL_MAX:
+			var maximo := Label.new()
+			maximo.text = "Nível máximo alcançado."
+			maximo.add_theme_color_override("font_color", Color("9fe6b0"))
+			linha.add_child(maximo)
+		else:
+			var custo := Treinador.custo_treino(nivel_atual)
+			var ganho := Treinador.xp_treino(nivel_atual)
+			var botao := Button.new()
+			botao.text = "Treinar — %d ouro (+%d XP)" % [custo, ganho]
+			botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			botao.disabled = saldo < custo
+			botao.pressed.connect(_ao_treinar.bind(prof_id))
+			linha.add_child(botao)
+
+		lista_treinador.add_child(linha)
+
+
+func _ao_treinar(prof_id: String) -> void:
+	if not _treinador_aberto:
+		return
+	var resultado := Treinador.treinar(personagem, prof_id, dados_profissoes)
+	if rotulo_treinador_aviso != null:
+		rotulo_treinador_aviso.text = str(resultado.get("texto", ""))
+		rotulo_treinador_aviso.add_theme_color_override(
+			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+		)
+	if bool(resultado.get("ok", false)):
+		_atualizar_treinador()
+		_atualizar_painel_profissoes()
+		_atualizar_hud_progresso()
+		_salvar_personagem()
+
+
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
 	var arvore := StaticBody3D.new()
 	arvore.collision_layer = Cfg.CAMADA_OBSTACULOS
@@ -1173,6 +1388,7 @@ func _criar_hud() -> void:
 	_criar_painel_prece(camada)
 	_criar_painel_cidade(camada)
 	_criar_painel_mercado(camada)
+	_criar_painel_treinador(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -1647,6 +1863,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_iniciar_canalizacao()
 		elif _prece_estado != "livre":
 			_fechar_prece()
+		elif _treinador_aberto:
+			_fechar_treinador()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _cidade_aberta:
@@ -1848,6 +2066,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_cidade != null and painel_cidade.visible:
 		return true
 	if painel_mercado != null and painel_mercado.visible:
+		return true
+	if painel_treinador != null and painel_treinador.visible:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
@@ -2116,10 +2336,16 @@ func _coletar_no(no: Node) -> void:
 	if not achado.is_empty():
 		texto += "  Achado raro: %s!" % str(achado.get("nome", ""))
 		cor = Equipamento.cor_raridade(str(achado.get("raridade", "")))
+	# Treinador (Marco 19): toda coleta rende XP de profissão.
+	var treino := Treinador.adicionar_xp(personagem, prof_id, Treinador.XP_BASE_COLETA)
+	if bool(treino.get("subiu", false)):
+		texto += "  Profissão subiu para o nível %d!" % int(treino.get("nivel", 1))
+		cor = Color("9fe6b0")
 	_mostrar_mensagem_farm(texto, cor)
 	_salvar_personagem()
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
+	_atualizar_treinador()
 
 
 # --- Prece aos Deuses (Opção B) ---
@@ -2505,7 +2731,8 @@ func _atualizar_painel_profissoes() -> void:
 			var chance := Profissoes.chance_achado(personagem, dados_profissoes, prof_id)
 			var coletas: Dictionary = personagem.get("coletas_profissao", {})
 			var params := Profissoes.parametros_minigame(personagem, dados_profissoes, prof_id, catalogo_itens)
-			detalhe.text = "Coleta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s\nMinijogo: velocidade %.2f, fragilidade %.0f%%, desgaste %.0f%%, quebra %.0f%%" % [
+			detalhe.text = "%s\nColeta ×%.2f  |  Achado raro %.0f%%  |  Coletas: %d  |  %s\nMinijogo: velocidade %.2f, fragilidade %.0f%%, desgaste %.0f%%, quebra %.0f%%" % [
+				Treinador.texto_progresso(personagem, prof_id),
 				Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id),
 				chance * 100.0, int(coletas.get(prof_id, 0)),
 				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta",

@@ -5,6 +5,7 @@ extends RefCounted
 
 const ARQUIVO_DADOS := "res://data/profissoes.json"
 const Inventario = preload("res://scripts/inventory_system.gd")
+const Treinador = preload("res://scripts/profession_training_system.gd")
 
 static var _cache: Dictionary = {}
 
@@ -76,11 +77,12 @@ static func ferramenta_equipada(personagem: Dictionary, dados: Dictionary, prof_
 	return str(equipamento.get("arma", "")) == ferramenta
 
 
-# Afinidade racial × bônus da ferramenta equipada.
+# Afinidade racial × bônus da ferramenta equipada × nível de profissão.
 static func multiplicador_coleta(personagem: Dictionary, dados: Dictionary, prof_id: String) -> float:
 	var multiplicador := afinidade(dados, str(personagem.get("raca_id", "")), prof_id)
 	if ferramenta_equipada(personagem, dados, prof_id):
 		multiplicador *= 1.0 + regra(dados, "bonus_ferramenta", 0.20)
+	multiplicador *= Treinador.multiplicador_nivel(personagem, prof_id)
 	return multiplicador
 
 
@@ -251,6 +253,7 @@ static func chance_achado(personagem: Dictionary, dados: Dictionary, prof_id: St
 	if str(bloco.get("principal", "")) == prof_id:
 		chance *= regra(dados, "multiplicador_achado_principal", 2.0)
 	chance += float(sorte_atual(personagem, prof_id)) * regra(dados, "bonus_sorte_por_tentativa", 0.03)
+	chance += Treinador.bonus_achado(personagem, prof_id)
 	return minf(chance, regra(dados, "chance_achado_maxima", 0.60))
 
 
