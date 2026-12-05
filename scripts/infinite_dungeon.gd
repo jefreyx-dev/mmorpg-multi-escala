@@ -384,7 +384,7 @@ static func sortear_raridade(andar: int, rng: RandomNumberGenerator, bonus: floa
 # (itens com exclusivo_raca de outra raça não caem). Se não houver item
 # da raridade, desce um degrau até achar um.
 static func sortear_item(raridade: String, catalogo: Dictionary, rng: RandomNumberGenerator, raca_id: String = "") -> Dictionary:
-	var ordem := ["Supremo", "Lendário", "Superior", "Raro", "Normal", "Comum"]
+	var ordem: Array[String] = ["Supremo", "Lendário", "Superior", "Raro", "Normal", "Comum"]
 	var indice := ordem.find(raridade)
 	if indice < 0:
 		indice = ordem.size() - 1
