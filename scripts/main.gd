@@ -53,6 +53,11 @@ var pontos_pendentes: Dictionary = {}
 var rotulo_pendentes: Label
 var botao_confirmar_pontos: Button
 var botao_cancelar_pontos: Button
+# Marco 21: redistribuição paga dos pontos de atributo (respec com ouro).
+var rotulo_redistribuir: Label
+var botao_redistribuir: Button
+var rotulo_ficha_aviso: Label
+var _redistribuicao_confirmando := false
 var dados_habilidades: Dictionary = {}
 var painel_habilidades: PanelContainer
 var rotulo_pontos_habilidade: Label
@@ -2197,6 +2202,19 @@ func _criar_ficha(camada: CanvasLayer) -> void:
 	botao_cancelar_pontos.pressed.connect(_cancelar_pontos_pendentes)
 	linha_confirmar.add_child(botao_cancelar_pontos)
 
+	# Redistribuição paga (Marco 21): devolve todos os pontos por ouro.
+	rotulo_redistribuir = Label.new()
+	rotulo_redistribuir.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_redistribuir)
+	botao_redistribuir = Button.new()
+	botao_redistribuir.text = "Redistribuir pontos"
+	botao_redistribuir.custom_minimum_size.y = 36.0
+	botao_redistribuir.pressed.connect(_ao_redistribuir_pontos)
+	coluna.add_child(botao_redistribuir)
+	rotulo_ficha_aviso = Label.new()
+	rotulo_ficha_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_ficha_aviso)
+
 	var dica := Label.new()
 	dica.text = "Fechar a ficha confirma a prévia.  |  F5: salvar  |  F6/F7: XP de demonstração"
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2683,7 +2701,11 @@ func _alternar_ficha() -> void:
 	painel_habilidades.visible = false
 	painel_inventario.visible = false
 	painel_profissoes.visible = false
+	_redistribuicao_confirmando = false
+	if rotulo_ficha_aviso != null:
+		rotulo_ficha_aviso.text = ""
 	painel_ficha.visible = true
+	_atualizar_ficha()
 	if camera_rig:
 		camera_rig.call("entrar_zoom_perfil")
 	_definir_interacao_aba(true)
@@ -2694,6 +2716,9 @@ func _fechar_ficha() -> void:
 	if not painel_ficha.visible:
 		return
 	_confirmar_pontos_pendentes()
+	_redistribuicao_confirmando = false
+	if rotulo_ficha_aviso != null:
+		rotulo_ficha_aviso.text = ""
 	painel_ficha.visible = false
 	if camera_rig:
 		camera_rig.call("sair_zoom_perfil")
@@ -3562,6 +3587,7 @@ func _atualizar_painel_profissoes() -> void:
 
 # Aplica de uma vez todos os pontos que estavam só na prévia.
 func _confirmar_pontos_pendentes() -> void:
+	_redistribuicao_confirmando = false
 	if pontos_pendentes.is_empty() or personagem.is_empty():
 		return
 	for atributo in pontos_pendentes.keys():
@@ -3576,8 +3602,53 @@ func _confirmar_pontos_pendentes() -> void:
 
 
 func _cancelar_pontos_pendentes() -> void:
+	_redistribuicao_confirmando = false
 	pontos_pendentes.clear()
 	_atualizar_ficha()
+
+
+# Redistribuição paga (Marco 21): dois toques para confirmar, porque a ação
+# devolve todos os pontos gastos e restaura os atributos à base racial.
+func _ao_redistribuir_pontos() -> void:
+	if personagem.is_empty():
+		return
+	if not _redistribuicao_confirmando:
+		if Progressao.pontos_gastos(personagem) <= 0:
+			_avisar_ficha("Nenhum ponto gasto para redistribuir.", Color("ff9b9b"))
+			return
+		_redistribuicao_confirmando = true
+		_avisar_ficha(
+			"Confirmar? Os atributos voltam à base racial e todos os pontos ficam livres.",
+			Color("ffd23f")
+		)
+		_atualizar_ficha()
+		return
+	_redistribuicao_confirmando = false
+	var custo := Progressao.custo_redistribuicao(personagem)
+	if Mercado.ouro(personagem) < custo:
+		_avisar_ficha(
+			"Ouro insuficiente. Você tem %d e precisa de %d." % [Mercado.ouro(personagem), custo],
+			Color("ff9b9b")
+		)
+		_atualizar_ficha()
+		return
+	if not Mercado.gastar_ouro(personagem, custo):
+		_avisar_ficha("Não foi possível pagar a redistribuição.", Color("ff9b9b"))
+		return
+	pontos_pendentes.clear()
+	var devolvidos := Progressao.redistribuir_pontos(personagem)
+	_registrar_log("geral", "Redistribuiu %d ponto(s) de atributo por %d de ouro." % [devolvidos, custo])
+	_salvar_personagem()
+	_atualizar_hud_progresso()
+	_atualizar_ficha()
+	_avisar_ficha("Redistribuição concluída: %d ponto(s) devolvido(s)." % devolvidos, Color("9fe6b0"))
+
+
+func _avisar_ficha(texto: String, cor: Color) -> void:
+	if rotulo_ficha_aviso == null:
+		return
+	rotulo_ficha_aviso.text = texto
+	rotulo_ficha_aviso.add_theme_color_override("font_color", cor)
 
 
 func _total_pontos_pendentes() -> int:
@@ -4540,6 +4611,23 @@ func _atualizar_ficha() -> void:
 		botao_confirmar_pontos.disabled = pendentes <= 0
 	if botao_cancelar_pontos != null:
 		botao_cancelar_pontos.disabled = pendentes <= 0
+
+	# Redistribuição paga (Marco 21): mostra o custo e o total a devolver.
+	var custo_redistribuicao := Progressao.custo_redistribuicao(personagem)
+	var gastos_atuais := Progressao.pontos_gastos(personagem)
+	if rotulo_redistribuir != null:
+		if gastos_atuais <= 0:
+			rotulo_redistribuir.text = "Nenhum ponto gasto para redistribuir."
+		else:
+			rotulo_redistribuir.text = "Redistribuir %d ponto(s) por %d de ouro. Os atributos voltam à base racial." % [
+				gastos_atuais, custo_redistribuicao
+			]
+	if botao_redistribuir != null:
+		botao_redistribuir.disabled = gastos_atuais <= 0 or Mercado.ouro(personagem) < custo_redistribuicao
+		if _redistribuicao_confirmando:
+			botao_redistribuir.text = "Confirmar redistribuição — %d ouro" % custo_redistribuicao
+		else:
+			botao_redistribuir.text = "Redistribuir pontos — %d ouro" % custo_redistribuicao
 
 	for filho in lista_atributos.get_children():
 		filho.queue_free()

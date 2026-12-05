@@ -5,6 +5,10 @@ extends RefCounted
 const NIVEL_MAXIMO := 100
 const PONTOS_POR_NIVEL := 5
 const ATRIBUTOS := ["forca", "destreza", "inteligencia", "vitalidade", "sabedoria", "carisma"]
+# Redistribuição paga (Marco 21): custo em ouro, a calibrar. A morte
+# (seção 9 do GDD) continua sendo a única redistribuição gratuita.
+const CUSTO_REDISTRIBUICAO_BASE := 50
+const CUSTO_REDISTRIBUICAO_POR_NIVEL := 15
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Equipamento = preload("res://scripts/equipment_system.gd")
 
@@ -75,6 +79,47 @@ static func distribuir_ponto(personagem: Dictionary, atributo: String) -> bool:
 	personagem["atributos"] = valores
 	personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) - 1
 	return true
+
+
+# Custo em ouro para redistribuir todos os pontos de atributo.
+static func custo_redistribuicao(personagem: Dictionary) -> int:
+	return CUSTO_REDISTRIBUICAO_BASE \
+		+ CUSTO_REDISTRIBUICAO_POR_NIVEL * maxi(0, int(personagem.get("nivel", 1)) - 1)
+
+
+# Quantos pontos livres já foram gastos: atributos atuais menos a base racial
+# (a base já inclui os bônus de classe, que não são redistribuíveis).
+static func pontos_gastos(personagem: Dictionary) -> int:
+	var valores: Dictionary = personagem.get("atributos", {})
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var bases: Dictionary = personagem.get("atributos_base", {})
+	var gastos := 0
+	for atributo in ATRIBUTOS:
+		var base := float(bases.get(atributo, valores.get(atributo, 0.0)))
+		var multiplicador := maxf(float(multiplicadores.get(atributo, 1.0)), 0.01)
+		gastos += maxi(0, roundi((float(valores.get(atributo, base)) - base) / multiplicador))
+	return gastos
+
+
+# Devolve todos os pontos gastos e restaura os atributos à base racial.
+# Retorna quantos pontos voltaram para o saldo livre.
+static func redistribuir_pontos(personagem: Dictionary) -> int:
+	if personagem.is_empty():
+		return 0
+	var bases: Dictionary = personagem.get("atributos_base", {})
+	if bases.is_empty():
+		return 0
+	var valores: Dictionary = personagem.get("atributos", {}).duplicate(true)
+	var multiplicadores: Dictionary = personagem.get("multiplicadores", {})
+	var devolvidos := 0
+	for atributo in ATRIBUTOS:
+		var base := float(bases.get(atributo, valores.get(atributo, 0.0)))
+		var multiplicador := maxf(float(multiplicadores.get(atributo, 1.0)), 0.01)
+		devolvidos += maxi(0, roundi((float(valores.get(atributo, base)) - base) / multiplicador))
+		valores[atributo] = base
+	personagem["atributos"] = valores
+	personagem["pontos_atributo"] = int(personagem.get("pontos_atributo", 0)) + devolvidos
+	return devolvidos
 
 
 # Valores derivados definidos na seção 8 do GDD, incluindo equipamento.
