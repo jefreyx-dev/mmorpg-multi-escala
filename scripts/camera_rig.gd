@@ -46,6 +46,13 @@ var _nivel_base_guardado := -1
 var _zoom_log_ativo := false
 var _nivel_log_guardado := -1
 
+# --- Zoom do Reino / RTS (Marco 23) ---
+# O painel do reino mira a base do Deus com uma câmera alta e afastada,
+# lembrando a visão de um RTS. Guarda o nível para devolver ao fechar.
+var _zoom_reino_ativo := false
+var _nivel_reino_guardado := -1
+var _angulo_reino_forcado := -1.0
+
 
 func _ready() -> void:
 	rotation_degrees.y = Cfg.CAMERA_GUINADA      # Giro fixo estilo isométrico
@@ -70,8 +77,8 @@ func _ready() -> void:
 # Roda do mouse: para cima aproxima, para baixo afasta (um nível por "clique").
 func _unhandled_input(event: InputEvent) -> void:
 	# Durante a ficha o zoom fica travado para não perder o nível salvo.
-	# A Sala de Log também trava a roda enquanto o diorama está aberto.
-	if _nivel_guardado >= 0 or _zoom_log_ativo:
+	# A Sala de Log e o Reino também travam a roda enquanto estão abertos.
+	if _nivel_guardado >= 0 or _zoom_log_ativo or _zoom_reino_ativo:
 		return
 	var botao := event as InputEventMouseButton
 	if botao == null or not botao.pressed:
@@ -156,6 +163,45 @@ func sair_zoom_log() -> void:
 	_zoom_log_ativo = false
 	nivel = _nivel_log_guardado if _nivel_log_guardado >= 0 else nivel
 	_nivel_log_guardado = -1
+	alvo = _alvo_guardado
+	_alvo_guardado = null
+	if is_instance_valid(_foco_temporario):
+		_foco_temporario.queue_free()
+	_foco_temporario = null
+
+
+# Reino / RTS (Marco 23): visão alta e afastada sobre a base do Deus.
+# Reaproveita o foco temporário da Sala de Log, mas com o nível do mapa e
+# um ângulo quase de cima para dar a leitura de estratégia.
+func entrar_zoom_reino(ponto: Vector3) -> void:
+	if _zoom_reino_ativo or _zoom_log_ativo or _zoom_base_ativo or _zoom_coleta_ativo \
+			or _zoom_pesca_ativo or _zoom_prece_ativo or _nivel_guardado >= 0:
+		return
+	if alvo == null:
+		return
+	_zoom_reino_ativo = true
+	_nivel_reino_guardado = nivel
+	_alvo_guardado = alvo
+	_foco_temporario = Node3D.new()
+	var pai := get_parent()
+	if pai != null:
+		pai.add_child(_foco_temporario)
+	else:
+		add_child(_foco_temporario)
+	_foco_temporario.global_position = ponto
+	alvo = _foco_temporario
+	nivel = 3
+	_angulo_reino_forcado = 78.0
+	_deslocamento_alvo = Vector3.ZERO
+
+
+func sair_zoom_reino() -> void:
+	if not _zoom_reino_ativo:
+		return
+	_zoom_reino_ativo = false
+	nivel = _nivel_reino_guardado if _nivel_reino_guardado >= 0 else nivel
+	_nivel_reino_guardado = -1
+	_angulo_reino_forcado = -1.0
 	alvo = _alvo_guardado
 	_alvo_guardado = null
 	if is_instance_valid(_foco_temporario):
@@ -301,8 +347,11 @@ func _process(delta: float) -> void:
 	# Transição suave de distância e ângulo até o nível escolhido.
 	var n: Dictionary = Cfg.NIVEIS_ZOOM[nivel]
 	var t := 1.0 - exp(-Cfg.SUAVIDADE_ZOOM * delta)
-	_distancia_atual = lerpf(_distancia_atual, n["distancia"], t)
-	_angulo_atual = lerpf(_angulo_atual, n["angulo"], t)
+	var angulo_alvo := float(n["angulo"])
+	if _angulo_reino_forcado >= 0.0:
+		angulo_alvo = _angulo_reino_forcado
+	_distancia_atual = lerpf(_distancia_atual, float(n["distancia"]), t)
+	_angulo_atual = lerpf(_angulo_atual, angulo_alvo, t)
 	_aplicar_zoom()
 
 

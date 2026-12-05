@@ -10,6 +10,7 @@
     {"id": "base", "nome": "Base", "cor": "a8d08d"},
     {"id": "montaria", "nome": "Montaria", "cor": "e0b48a"},
     {"id": "gloria", "nome": "Glória", "cor": "ffe08a"},
+    {"id": "reino", "nome": "Reino", "cor": "c9a44a"},
     {"id": "masmorra", "nome": "Masmorra", "cor": "b0a0ff"}
   ]
 }

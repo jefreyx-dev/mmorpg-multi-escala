@@ -1,0 +1,62 @@
+{
+  "regras": {
+    "populacao_base": 6,
+    "bonus_farm_por_coletor": 0.02,
+    "fracao_forja": 0.25,
+    "limite_offline_segundos": 28800.0,
+    "recursos_iniciais": {
+      "madeira": 30.0,
+      "comida": 30.0,
+      "ouro": 50.0,
+      "mana": 10.0
+    }
+  },
+  "recursos": [
+    {"id": "madeira", "nome": "Madeira", "cor": "8a5a34"},
+    {"id": "comida", "nome": "Comida", "cor": "e3c15a"},
+    {"id": "ouro", "nome": "Ouro", "cor": "d9b45a"},
+    {"id": "mana", "nome": "Mana", "cor": "4fc3e8"}
+  ],
+  "coletores": [
+    {
+      "id": "lenhador",
+      "nome": "Lenhador",
+      "recurso": "madeira",
+      "producao": 6.0,
+      "custo": {"ouro": 10.0},
+      "cor": "7a4e2d",
+      "profissao": "lenha",
+      "descricao": "Corta lenha nos arredores e abastece a forja."
+    },
+    {
+      "id": "fazendeiro",
+      "nome": "Fazendeiro",
+      "recurso": "comida",
+      "producao": 5.0,
+      "custo": {"ouro": 10.0},
+      "cor": "9c6b3f",
+      "profissao": "agricultura",
+      "descricao": "Cultiva os campos e mantém a população alimentada."
+    },
+    {
+      "id": "garimpeiro",
+      "nome": "Garimpeiro",
+      "recurso": "ouro",
+      "producao": 3.0,
+      "custo": {"madeira": 10.0, "comida": 10.0},
+      "cor": "d9b45a",
+      "profissao": "mineracao",
+      "descricao": "Extrai ouro das pedras e sustenta novas construções."
+    },
+    {
+      "id": "canalizador",
+      "nome": "Canalizador",
+      "recurso": "mana",
+      "producao": 2.0,
+      "custo": {"ouro": 15.0, "comida": 5.0},
+      "cor": "4fc3e8",
+      "profissao": "extracao_mana",
+      "descricao": "Concentra mana para os rituais do Deus."
+    }
+  ]
+}

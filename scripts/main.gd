@@ -35,6 +35,8 @@ const SalaLog = preload("res://scripts/log_room.gd")
 const Ascensao = preload("res://scripts/ascension_system.gd")
 const AltarAscensao = preload("res://scripts/ascension_altar.gd")
 const EstatuaAscensao = preload("res://scripts/ascension_statue.gd")
+const Reino = preload("res://scripts/reino_system.gd")
+const ColetorNPC = preload("res://scripts/collector_npc.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -203,6 +205,18 @@ var rotulo_ascensao_aviso: Label
 var botao_ascensao: Button
 var _ascensao_aberta := false
 var dados_deuses: Dictionary = {}
+# Reino do Deus (Marco 23): painel RTS, NPCs coletores e forja.
+var painel_reino: PanelContainer
+var rotulo_reino_info: Label
+var rotulo_reino_recursos: Label
+var rotulo_reino_forja: Label
+var rotulo_reino_aviso: Label
+var lista_reino_coletores: VBoxContainer
+var rotulo_reino_hud: Label
+var _reino_aberto := false
+var _tempo_atualizacao_reino := 0.0
+var coletores_mundo: Array = []
+var dados_coletores: Dictionary = {}
 
 
 func _ready() -> void:
@@ -212,6 +226,7 @@ func _ready() -> void:
 	dados_profissoes = Profissoes.carregar_dados()
 	dados_montarias = Montaria.carregar_dados()
 	dados_deuses = Ascensao.carregar_dados()
+	dados_coletores = Reino.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -239,6 +254,7 @@ func _ready() -> void:
 	_criar_altar_ascensao()
 	_criar_estatua_ascensao()
 	_criar_base()
+	_criar_coletores_mundo()
 	_criar_sala_log()
 	_criar_npcs()
 	jogador_atual = _criar_jogador()
@@ -272,6 +288,8 @@ func _normalizar_dados_progresso() -> void:
 	Gloria.normalizar_personagem(personagem)
 	# Ascensão (Marco 22): estado do deus e da estátua.
 	Ascensao.normalizar_personagem(personagem)
+	# Reino do Deus (Marco 23): recursos, coletores e forja.
+	Reino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
 	Missoes.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
@@ -865,6 +883,42 @@ func _criar_base() -> void:
 	add_child(no)
 	base_mundo = no
 	no.call("atualizar", personagem, Time.get_unix_time_from_system())
+
+
+# Coletores do reino (Marco 23): pequenos NPCs ao redor da base do Deus.
+# O visual é recriado a partir do save; a produção fica em reino_system.gd.
+func _criar_coletores_mundo() -> void:
+	for no in coletores_mundo:
+		if is_instance_valid(no):
+			no.queue_free()
+	coletores_mundo.clear()
+	if not is_instance_valid(base_mundo):
+		return
+	var lista := Reino.lista_coletores(personagem)
+	if lista.is_empty():
+		return
+	var origem: Vector3 = base_mundo.global_position
+	for i in lista.size():
+		var entrada: Variant = lista[i]
+		if not entrada is Dictionary:
+			continue
+		var c: Dictionary = entrada
+		var tipo := Reino.coletor_tipo(dados_coletores, str(c.get("tipo", "")))
+		if tipo.is_empty():
+			continue
+		var no := ColetorNPC.new()
+		no.call("configurar", tipo, i)
+		var angulo := TAU * float(i) / float(maxi(1, lista.size())) + PI * 0.25
+		var raio := 4.2 + 0.5 * float(i % 2)
+		var x := origem.x + cos(angulo) * raio
+		var z := origem.z + sin(angulo) * raio
+		no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+		add_child(no)
+		coletores_mundo.append(no)
+
+
+func _sincronizar_coletores_mundo() -> void:
+	_criar_coletores_mundo()
 
 
 # Sala de Log (Marco 20): fica a oeste da cidade, espelhando a base a leste.
@@ -2166,6 +2220,20 @@ func _criar_hud() -> void:
 	rotulo_gloria.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_gloria)
 
+	# Reino do Deus (Marco 23): atalho e resumo no canto superior direito.
+	rotulo_reino_hud = Label.new()
+	rotulo_reino_hud.text = ""
+	rotulo_reino_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_reino_hud.anchor_left = 1.0
+	rotulo_reino_hud.anchor_right = 1.0
+	rotulo_reino_hud.offset_left = -620.0
+	rotulo_reino_hud.offset_right = -16.0
+	rotulo_reino_hud.offset_top = 138.0
+	rotulo_reino_hud.offset_bottom = 168.0
+	rotulo_reino_hud.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_reino_hud.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_reino_hud)
+
 	# Missão ativa (Marco 16): primeira missão e progresso, à esquerda.
 	rotulo_missao = Label.new()
 	rotulo_missao.text = ""
@@ -2191,8 +2259,10 @@ func _criar_hud() -> void:
 	_criar_painel_base(camada)
 	_criar_painel_log(camada)
 	_criar_painel_ascensao(camada)
+	_criar_painel_reino(camada)
 	_atualizar_hud_montaria()
 	_atualizar_hud_gloria()
+	_atualizar_hud_reino()
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -2663,6 +2733,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.pressed or event.echo:
 		return
+	# Abrir um painel de aba fecha o Reino antes, para os zooms não se misturarem.
+	if _reino_aberto and event.keycode in [KEY_C, KEY_K, KEY_I, KEY_P]:
+		_fechar_reino()
 	if event.keycode == KEY_C:
 		_alternar_ficha()
 		get_viewport().set_input_as_handled()
@@ -2690,6 +2763,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_log()
 		elif _ascensao_aberta:
 			_fechar_ascensao()
+		elif _reino_aberto:
+			_fechar_reino()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _npc_aberto:
@@ -2750,6 +2825,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_N and not personagem.is_empty():
 		get_viewport().set_input_as_handled()
 		call_deferred("_abrir_cena_masmorra")
+	elif event.keycode == KEY_G and not personagem.is_empty():
+		_alternar_reino()
+		get_viewport().set_input_as_handled()
 
 
 # --- Ficha de atributos: abertura, prévia e zoom de perfil (Marco 10) ---
@@ -2801,6 +2879,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_fechar_log()
 	if ativa and _ascensao_aberta:
 		_fechar_ascensao()
+	if ativa and _reino_aberto:
+		_fechar_reino()
 	if ativa and _npc_aberto:
 		_fechar_npc()
 	_aplicar_bloqueio_e_rotulos(ativa)
@@ -2835,6 +2915,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 		altar_ascensao.call("definir_rotulo_visivel", not ativa)
 	if is_instance_valid(estatua_ascensao):
 		estatua_ascensao.call("definir_rotulo_visivel", not ativa)
+	for coletor in coletores_mundo:
+		if is_instance_valid(coletor):
+			coletor.call("definir_rotulo_visivel", not ativa)
 	for npc in npcs_mundo:
 		if is_instance_valid(npc):
 			npc.call("definir_rotulo_visivel", not ativa)
@@ -2918,6 +3001,15 @@ func _process(delta: float) -> void:
 		_atualizar_base_visual()
 		if _base_aberta:
 			_atualizar_painel_base()
+	# Reino do Deus (Marco 23): os coletores produzem mesmo com o painel fechado.
+	_tempo_atualizacao_reino += delta
+	if _tempo_atualizacao_reino >= 1.0:
+		_tempo_atualizacao_reino = 0.0
+		if not personagem.is_empty():
+			Reino.produzir(personagem, Time.get_unix_time_from_system())
+			_atualizar_hud_reino()
+			if _reino_aberto:
+				_atualizar_painel_reino()
 
 
 func _algum_painel_aberto() -> bool:
@@ -2942,6 +3034,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_log != null and painel_log.visible:
 		return true
 	if painel_ascensao != null and painel_ascensao.visible:
+		return true
+	if painel_reino != null and painel_reino.visible:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
@@ -4500,6 +4594,213 @@ func _avisar_base(resultado: Dictionary) -> void:
 func _atualizar_base_visual() -> void:
 	if is_instance_valid(base_mundo):
 		base_mundo.call("atualizar", personagem, Time.get_unix_time_from_system())
+
+
+# --- Reino do Deus: planeta em estilo RTS e NPCs coletores (Marco 23) ---
+
+func _alternar_reino() -> void:
+	if _reino_aberto:
+		_fechar_reino()
+		return
+	if personagem.is_empty():
+		return
+	if not Ascensao.concluida(personagem):
+		_mostrar_mensagem_farm(
+			"Apenas um Deus governa o planeta. Conclua a Ascensão no nível 100.",
+			Color("ff9b9b")
+		)
+		return
+	# Não abre por cima de minigame, pesca ou prece em andamento.
+	if _minigame_ativo or _pesca_estado != "livre" or _prece_estado != "livre":
+		return
+	if _algum_painel_aberto():
+		return
+	_abrir_reino()
+
+
+func _abrir_reino() -> void:
+	if _reino_aberto:
+		return
+	_reino_aberto = true
+	Reino.produzir(personagem, Time.get_unix_time_from_system())
+	if painel_reino != null:
+		painel_reino.visible = true
+	if rotulo_reino_aviso != null:
+		rotulo_reino_aviso.text = ""
+	_atualizar_painel_reino()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	if camera_rig != null and is_instance_valid(base_mundo):
+		camera_rig.call("entrar_zoom_reino", base_mundo.global_position)
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_reino() -> void:
+	if not _reino_aberto:
+		return
+	_reino_aberto = false
+	if painel_reino != null:
+		painel_reino.visible = false
+	if camera_rig != null and not _algum_painel_aberto():
+		camera_rig.call("sair_zoom_reino")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+func _atualizar_painel_reino() -> void:
+	if lista_reino_coletores == null or personagem.is_empty():
+		return
+	Reino.produzir(personagem, Time.get_unix_time_from_system())
+	if rotulo_reino_info != null:
+		rotulo_reino_info.text = "Planeta do Deus — visão RTS. Coletores trabalham em tempo real e abastecem a forja."
+	if rotulo_reino_recursos != null:
+		rotulo_reino_recursos.text = Reino.texto_status(personagem, dados_coletores)
+	if rotulo_reino_forja != null:
+		rotulo_reino_forja.text = Reino.texto_forja(personagem, dados_coletores)
+	for filho in lista_reino_coletores.get_children():
+		filho.queue_free()
+	var producao := Reino.producao_por_minuto(personagem, dados_coletores)
+	for entrada in Reino.coletores_disponiveis(dados_coletores):
+		if not entrada is Dictionary:
+			continue
+		var tipo: Dictionary = entrada
+		var tipo_id := str(tipo.get("id", ""))
+		var recurso_id := str(tipo.get("recurso", ""))
+		var quantidade := 0
+		for c in Reino.lista_coletores(personagem):
+			if c is Dictionary and str((c as Dictionary).get("tipo", "")) == tipo_id:
+				quantidade += 1
+		var bloco := VBoxContainer.new()
+		bloco.add_theme_constant_override("separation", 3)
+		var titulo := Label.new()
+		titulo.text = "%s ×%d — +%s %s/min" % [
+			str(tipo.get("nome", tipo_id)), quantidade,
+			Reino.formatar_quantidade(float(producao.get(recurso_id, 0.0))),
+			Reino.nome_recurso(dados_coletores, recurso_id),
+		]
+		bloco.add_child(titulo)
+		var descricao := Label.new()
+		descricao.text = str(tipo.get("descricao", ""))
+		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bloco.add_child(descricao)
+		var botao := Button.new()
+		botao.text = "Criar %s — custo: %s" % [
+			str(tipo.get("nome", tipo_id)), Reino.texto_custo(dados_coletores, tipo)
+		]
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var checagem := Reino.pode_criar(personagem, tipo_id, dados_coletores)
+		botao.disabled = not bool(checagem.get("ok", false))
+		botao.tooltip_text = str(checagem.get("texto", ""))
+		botao.pressed.connect(_ao_criar_coletor.bind(tipo_id))
+		bloco.add_child(botao)
+		lista_reino_coletores.add_child(bloco)
+
+
+func _ao_criar_coletor(tipo_id: String) -> void:
+	if not _reino_aberto:
+		return
+	var resultado := Reino.criar_coletor(
+		personagem, tipo_id, Time.get_unix_time_from_system(), dados_coletores
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
+		_sincronizar_coletores_mundo()
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _avisar_reino(resultado: Dictionary) -> void:
+	if rotulo_reino_aviso == null:
+		return
+	rotulo_reino_aviso.text = str(resultado.get("texto", ""))
+	rotulo_reino_aviso.add_theme_color_override(
+		"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+	)
+
+
+func _atualizar_hud_reino() -> void:
+	if rotulo_reino_hud == null:
+		return
+	if personagem.is_empty() or not Ascensao.concluida(personagem):
+		rotulo_reino_hud.text = ""
+		return
+	rotulo_reino_hud.text = "Reino (G): %d/%d coletores  |  Farm +%d%%" % [
+		Reino.populacao(personagem), Reino.populacao_maxima(personagem),
+		roundi(Reino.bonus_farm(personagem, dados_coletores) * 100.0),
+	]
+
+
+func _criar_painel_reino(camada: CanvasLayer) -> void:
+	painel_reino = PanelContainer.new()
+	painel_reino.anchor_left = 0.5
+	painel_reino.anchor_right = 0.5
+	painel_reino.anchor_top = 0.5
+	painel_reino.anchor_bottom = 0.5
+	painel_reino.offset_left = -460.0
+	painel_reino.offset_right = 460.0
+	painel_reino.offset_top = -320.0
+	painel_reino.offset_bottom = 320.0
+	painel_reino.custom_minimum_size = Vector2(920.0, 640.0)
+	painel_reino.visible = false
+	camada.add_child(painel_reino)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_reino.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Reino do Deus — Planeta em estilo RTS"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_reino_info = Label.new()
+	rotulo_reino_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_reino_info)
+
+	rotulo_reino_recursos = Label.new()
+	rotulo_reino_recursos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_reino_recursos)
+
+	rotulo_reino_forja = Label.new()
+	rotulo_reino_forja.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_reino_forja)
+
+	var dica := Label.new()
+	dica.text = "Cada coletor produz em tempo real e aumenta o farm. Madeira, ouro e mana também abastecem a forja do reino."
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(dica)
+
+	rotulo_reino_aviso = Label.new()
+	rotulo_reino_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_reino_aviso)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+
+	lista_reino_coletores = VBoxContainer.new()
+	lista_reino_coletores.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_reino_coletores.add_theme_constant_override("separation", 10)
+	rolagem.add_child(lista_reino_coletores)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Fechar (G)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_reino)
+	coluna.add_child(botao_sair)
 
 
 # --- Painel da Sala de Log (Marco 20) ---

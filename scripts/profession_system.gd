@@ -6,6 +6,7 @@ extends RefCounted
 const ARQUIVO_DADOS := "res://data/profissoes.json"
 const Inventario = preload("res://scripts/inventory_system.gd")
 const Treinador = preload("res://scripts/profession_training_system.gd")
+const Reino = preload("res://scripts/reino_system.gd")
 
 static var _cache: Dictionary = {}
 
@@ -78,11 +79,13 @@ static func ferramenta_equipada(personagem: Dictionary, dados: Dictionary, prof_
 
 
 # Afinidade racial × bônus da ferramenta equipada × nível de profissão.
+# Marco 23: cada coletor do reino do Deus também aumenta o farm.
 static func multiplicador_coleta(personagem: Dictionary, dados: Dictionary, prof_id: String) -> float:
 	var multiplicador := afinidade(dados, str(personagem.get("raca_id", "")), prof_id)
 	if ferramenta_equipada(personagem, dados, prof_id):
 		multiplicador *= 1.0 + regra(dados, "bonus_ferramenta", 0.20)
 	multiplicador *= Treinador.multiplicador_nivel(personagem, prof_id)
+	multiplicador *= 1.0 + Reino.bonus_farm(personagem)
 	return multiplicador
 
 
