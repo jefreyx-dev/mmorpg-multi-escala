@@ -1,0 +1,1 @@
+{"cidades":[{"centro":null,"descricao":"Cidade inicial, no campo, perto da água.","id":"cidade_vale","nivel_max":4,"nivel_min":1,"nome":"Vale do Início","prefeitura":true,"raca_povo":"humanos","raio":28.0,"servicos":["mercado","treinador_profissao","estabulo"],"tipo":"capital_inicial"}]}

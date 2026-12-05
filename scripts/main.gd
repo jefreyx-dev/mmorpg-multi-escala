@@ -15,6 +15,9 @@ const FarmMinigameBar = preload("res://scripts/farm_minigame_bar.gd")
 const Pesca = preload("res://scripts/fishing_system.gd")
 const PontoPesca = preload("res://scripts/fishing_spot.gd")
 const BarraPescaDupla = preload("res://scripts/fishing_minigame_duplo.gd")
+const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
+const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
+const Cidade = preload("res://scripts/city.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -85,6 +88,16 @@ var _peixe_atual: Dictionary = {}
 var _tempo_espera_pesca := 0.0
 var _tempo_mordida_pesca := 0.0
 var _dados_pesca: Dictionary = {}
+# Mapa procedural (Opção B): planeta 1024 m gerado por seed.
+var dados_cidades: Dictionary = {}
+var dados_planetas: Dictionary = {}
+var dados_planeta: Dictionary = {}
+var cidades_mundo: Array = []
+var painel_cidade: PanelContainer
+var rotulo_cidade: Label
+var _cidade_aberta := false
+var _cidade_atual: Node = null
+var _posicao_inicial := Vector3(0.0, 2.05, 0.0)
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -101,7 +114,16 @@ func _ready() -> void:
 	dados_profissoes = Profissoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
 	dados_mobs = MobSystem.carregar_mobs()
-	areas_mundo = MobSystem.listar_areas(dados_areas)
+	dados_cidades = GeradorPlaneta.carregar_cidades()
+	dados_planetas = GeradorPlaneta.carregar_planetas()
+	# Mapa procedural (Opção B): o planeta é gerado da seed antes de
+	# qualquer coisa ser colocada — terreno, áreas, lagos e cidade vêm
+	# daqui. O mapa plano antigo de 320 m foi substituído por este
+	# gerador (seed 20261204, tamanho 1024 m).
+	dados_planeta = GeradorPlaneta.gerar_planeta(_seed_planeta(), Cfg.TAMANHO_TERRENO, dados_areas, dados_cidades)
+	areas_mundo = dados_planeta.get("areas", [])
+	_posicao_inicial = dados_planeta.get("spawn", Cfg.POSICAO_INICIAL)
+	personagem["planeta"] = dados_planeta.get("planeta", {})
 	_criar_acoes_de_input()
 	_criar_ambiente()
 	_criar_terreno()
@@ -110,6 +132,7 @@ func _ready() -> void:
 	_criar_nos_farm()
 	_criar_pontos_pesca()
 	_criar_mobs()
+	_criar_cidade()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
 	_criar_camera(jogador_atual)
@@ -150,6 +173,21 @@ func _normalizar_dados_progresso() -> void:
 	# Marco 15: instante de retorno de cada spawn derrotado no mundo.
 	if not personagem.get("mobs_respawn") is Dictionary:
 		personagem["mobs_respawn"] = {}
+	# Mapa procedural (Opção B): todo save ganha um planeta com seed.
+	# Save antigo (versão 1, sem "planeta"): migra com a seed 12345 —
+	# a mesma da decoração antiga — e o spawn é reposicionado no chão
+	# novo, porque a posição salva era do mapa plano de 320 m.
+	# Save novo: usa a seed padrão do planeta inicial (20261204).
+	if not personagem.get("planeta") is Dictionary or personagem.get("planeta", {}).is_empty():
+		var seed_planeta := Cfg.PLANETA_SEED_PADRAO
+		if int(personagem.get("_versao_save", 1)) < 2:
+			seed_planeta = Cfg.PLANETA_SEED_MIGRACAO
+		personagem["planeta"] = {
+			"id": "planeta_vale", "nome": "Vale de Aether",
+			"seed": seed_planeta, "tamanho": Cfg.TAMANHO_TERRENO,
+			"deuses": [], "npcs_gerentes": [], "cidades": []
+		}
+		personagem.erase("posicao_mundo")
 	# Marco 13: garante o dicionário de equipamento e a ferramenta da raça.
 	Equipamento.equipamento(personagem)
 	Equipamento.garantir_ferramenta_inicial(personagem, Equipamento.carregar_catalogo())
@@ -221,11 +259,12 @@ func _restaurar_posicao(jogador: CharacterBody3D) -> void:
 	var posicao: Dictionary = personagem.get("posicao_mundo", {})
 	if posicao.is_empty():
 		return
-	jogador.position = Vector3(
-			float(posicao.get("x", Cfg.POSICAO_INICIAL.x)),
-			float(posicao.get("y", Cfg.POSICAO_INICIAL.y)),
-			float(posicao.get("z", Cfg.POSICAO_INICIAL.z))
-	)
+	# Mapa procedural: a altura salva do mapa plano não vale mais —
+	# o y é recalculado do terreno gerado, para o jogador não nascer
+	# dentro de uma colina nem flutuando.
+	var x := float(posicao.get("x", _posicao_inicial.x))
+	var z := float(posicao.get("z", _posicao_inicial.z))
+	jogador.position = Vector3(x, GeradorPlaneta.altura(x, z) + 0.05, z)
 
 
 func _guardar_posicao_jogador() -> void:
@@ -271,31 +310,18 @@ func _criar_ambiente() -> void:
 	add_child(sol)
 
 
-# Terreno plano grande com colisão (única camada que o clique do mouse enxerga).
+# Mapa procedural (Opção B): o terreno plano de 320 m foi substituído
+# pelo planeta gerado por seed (1024 m, altura com ruído, mar e paredes
+# na borda). A malha, a colisão HeightMapShape3D, o mar e as paredes
+# vivem em terrain_generator.gd; aqui só se coloca o mundo na cena.
 func _criar_terreno() -> void:
-	var tamanho := Cfg.TAMANHO_TERRENO
-	var chao := StaticBody3D.new()
-	chao.collision_layer = Cfg.CAMADA_CHAO
-	chao.collision_mask = 0
-	add_child(chao)
-
-	var malha := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(tamanho, tamanho)
-	malha.mesh = plano
-	malha.material_override = Cfg.criar_material(Color("6aa84f"))
-	chao.add_child(malha)
-
-	var colisao := CollisionShape3D.new()
-	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(tamanho, 1.0, tamanho)
-	colisao.shape = caixa
-	colisao.position.y = -0.5       # Topo da caixa fica em y = 0
-	chao.add_child(colisao)
+	var mundo := GeradorTerreno.criar_mundo(_seed_planeta(), Cfg.TAMANHO_TERRENO)
+	add_child(mundo)
 
 
-# Marco 15: cada área é um disco de cor própria desenhado sobre o terreno.
-# Os props ajudam a reconhecer o bioma sem alterar a colisão do chão.
+# Mapa procedural: as áreas agora são regiões encontradas pelo gerador
+# (centro e raio novos a cada seed). Não há mais disco de cor — o bioma
+# já aparece na cor do próprio terreno. Só os props marcam o bioma.
 func _criar_areas() -> void:
 	for entrada in areas_mundo:
 		if not entrada is Dictionary:
@@ -304,20 +330,10 @@ func _criar_areas() -> void:
 		var centro: Array = area.get("centro", [])
 		if centro.size() < 2:
 			continue
-		var pos := Vector3(float(centro[0]), 0.0, float(centro[1]))
+		var x := float(centro[0])
+		var z := float(centro[1])
+		var pos := Vector3(x, GeradorPlaneta.altura(x, z), z)
 		var raio := maxf(8.0, float(area.get("raio", 40.0)))
-		var cor := Color(str(area.get("cor", "6aa84f")))
-		var disco := MeshInstance3D.new()
-		var cilindro := CylinderMesh.new()
-		cilindro.top_radius = raio
-		cilindro.bottom_radius = raio
-		cilindro.height = 0.05
-		cilindro.radial_segments = 48
-		cilindro.rings = 1
-		disco.mesh = cilindro
-		disco.material_override = Cfg.criar_material(cor)
-		disco.position = pos + Vector3(0.0, 0.025, 0.0)
-		add_child(disco)
 		_criar_props_area(area, pos, raio)
 
 
@@ -367,7 +383,10 @@ func _criar_props_area(area: Dictionary, centro: Vector3, raio: float) -> void:
 func _ponto_dentro_area(rng: RandomNumberGenerator, centro: Vector3, raio: float) -> Vector3:
 	var angulo := rng.randf_range(0.0, TAU)
 	var distancia := sqrt(rng.randf()) * raio
-	return Vector3(centro.x + cos(angulo) * distancia, 0.0, centro.z + sin(angulo) * distancia)
+	var x := centro.x + cos(angulo) * distancia
+	var z := centro.z + sin(angulo) * distancia
+	# Mapa procedural: o ponto senta na altura do terreno, não em y = 0.
+	return Vector3(x, GeradorPlaneta.altura(x, z), z)
 
 
 func _cilindro_malha(raio: float, altura: float, lados: int) -> CylinderMesh:
@@ -406,20 +425,21 @@ func _criar_malha_area(malha: Mesh, cor: Color, pos: Vector3, giro: Vector3 = Ve
 
 
 # Cria todos os spawns do mobs.json. O id do spawn é estável para o save.
+# Mapa procedural: os spawns deixam de ser coordenadas fixas e passam a
+# ser sorteados dentro da área do mob (mesma contagem de antes, mesmo id
+# estável para o save de respawn).
 func _criar_mobs() -> void:
 	for entrada in MobSystem.listar_mobs(dados_mobs):
 		if not entrada is Dictionary:
 			continue
 		var mob: Dictionary = entrada
-		var spawns: Array = mob.get("spawns", [])
-		for i in spawns.size():
-			var ponto: Array = spawns[i]
-			if ponto.size() < 2:
-				continue
+		var pontos := GeradorPlaneta.spawns_para_mob(mob, areas_mundo, _seed_planeta())
+		for i in pontos.size():
 			var id_spawn := MobSystem.id_spawn(str(mob.get("id", "")), i)
 			var no := WorldMob.new() as StaticBody3D
 			no.call("configurar", mob, id_spawn)
-			no.position = Vector3(float(ponto[0]), 0.0, float(ponto[1]))
+			var pos_spawn: Vector3 = pontos[i]
+			no.position = pos_spawn
 			add_child(no)
 			mobs_no_mundo.append(no)
 			if _respawn_pendente(id_spawn):
@@ -469,59 +489,98 @@ func _atualizar_area() -> void:
 	]
 
 
-# Manchas de grama, árvores e pedras low-poly (dão noção de movimento e escala).
+# Decoração por densidade e por bioma, com a seed do planeta.
+# Árvore só em floresta (e rala em campo), pedra em qualquer lugar seco,
+# grama em campo e floresta. A área da cidade fica livre.
 func _criar_decoracao() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 12345                # Seed fixa: o mapa é sempre igual
+	rng.seed = _seed_planeta()
 	var limite := Cfg.TAMANHO_TERRENO * 0.45
+	var spawn := Vector2(_posicao_inicial.x, _posicao_inicial.z)
 
 	# Manchas de grama (caixas finíssimas, sem colisão).
 	var cores_grama := [Color("5b9744"), Color("78b85c"), Color("8bc46a")]
-	for i in 30:
+	var colocadas := 0
+	var tentativas := 0
+	while colocadas < 120 and tentativas < 600:
+		tentativas += 1
+		var x := rng.randf_range(-limite, limite)
+		var z := rng.randf_range(-limite, limite)
+		var b := GeradorPlaneta.bioma(x, z)
+		if b != "campo" and b != "floresta":
+			continue
+		if Vector2(x, z).distance_to(spawn) < 12.0:
+			continue
 		var mancha := MeshInstance3D.new()
 		var caixa := BoxMesh.new()
 		caixa.size = Vector3(rng.randf_range(4.0, 14.0), 0.02, rng.randf_range(4.0, 14.0))
 		mancha.mesh = caixa
 		mancha.material_override = Cfg.criar_material(cores_grama[rng.randi() % cores_grama.size()])
-		mancha.position = Vector3(rng.randf_range(-limite, limite), 0.011, rng.randf_range(-limite, limite))
+		mancha.position = Vector3(x, GeradorPlaneta.altura(x, z) + 0.011, z)
 		mancha.rotation.y = rng.randf_range(0.0, TAU)
 		add_child(mancha)
+		colocadas += 1
 
 	# Árvores (tronco + copa em cone com poucos lados).
-	for i in 60:
-		var pos := Vector3(rng.randf_range(-limite, limite), 0.0, rng.randf_range(-limite, limite))
-		if Vector2(pos.x, pos.z).length() < 8.0:
-			continue                # Mantém a área inicial livre
-		_criar_arvore(pos, rng.randf_range(0.8, 1.4))
+	colocadas = 0
+	tentativas = 0
+	while colocadas < 220 and tentativas < 1500:
+		tentativas += 1
+		var x := rng.randf_range(-limite, limite)
+		var z := rng.randf_range(-limite, limite)
+		var b := GeradorPlaneta.bioma(x, z)
+		var pode := false
+		if b == "floresta":
+			pode = true
+		elif b == "campo" and rng.randf() < 0.15:
+			pode = true
+		if not pode:
+			continue
+		if Vector2(x, z).distance_to(spawn) < 12.0:
+			continue
+		_criar_arvore(Vector3(x, GeradorPlaneta.altura(x, z), z), rng.randf_range(0.8, 1.4))
+		colocadas += 1
 
 	# Pedras (caixas cinzas giradas).
-	for i in 30:
-		var pos := Vector3(rng.randf_range(-limite, limite), 0.0, rng.randf_range(-limite, limite))
-		if Vector2(pos.x, pos.z).length() < 6.0:
+	colocadas = 0
+	tentativas = 0
+	while colocadas < 120 and tentativas < 800:
+		tentativas += 1
+		var x := rng.randf_range(-limite, limite)
+		var z := rng.randf_range(-limite, limite)
+		if GeradorPlaneta.altura(x, z) < 0.0:
 			continue
-		_criar_pedra(pos, rng.randf_range(0.8, 2.2), rng.randf_range(0.0, TAU))
+		if Vector2(x, z).distance_to(spawn) < 10.0:
+			continue
+		_criar_pedra(Vector3(x, GeradorPlaneta.altura(x, z), z), rng.randf_range(0.8, 2.2), rng.randf_range(0.0, TAU))
+		colocadas += 1
 
 
-# Um nó de coleta por profissão coletável, em círculo perto do início.
+# Um nó de coleta por profissão coletável, no bioma da profissão.
 func _criar_nos_farm() -> void:
 	var coletaveis := Profissoes.profissoes_coletaveis(dados_profissoes)
-	var total := maxi(1, coletaveis.size())
 	for i in coletaveis.size():
 		var prof: Dictionary = coletaveis[i]
 		if str(prof.get("id", "")) == "pesca":
 			continue
 		var no := FarmNode.new() as StaticBody3D
 		no.call("configurar", str(prof.get("id", "")), str(prof.get("nome", "")), Color(str(prof.get("cor", "8d8d95"))), float(prof.get("recarga", 20.0)))
-		var angulo := TAU * float(i) / float(total)
-		var raio := 7.6 + float(i % 3) * 0.8
-		no.position = Vector3(cos(angulo) * raio, 0.0, sin(angulo) * raio)
+		# Mapa procedural: cada nó nasce no bioma da profissão
+		# (mineração na montanha, ervas na floresta...), não mais num
+		# círculo ao redor do spawn.
+		no.position = GeradorPlaneta.posicao_no_farm(str(prof.get("id", "")), areas_mundo, _seed_planeta())
 		add_child(no)
 		nos_farm.append(no)
 
 
-# Pontos de pesca na água: lago perto do spawn e Pântano Nebuloso.
+# Pontos de pesca nos lagos gerados: Lago do Vale perto da cidade e
+# Pântano Nebuloso na região de pântano. Se o gerador não devolver
+# lagos, usa os pontos fixos antigos como fallback.
 func _criar_pontos_pesca() -> void:
-	for entrada in Pesca.pontos_pesca():
+	var lagos: Array = dados_planeta.get("lagos", [])
+	if lagos.is_empty():
+		lagos = Pesca.pontos_pesca()
+	for entrada in lagos:
 		if not entrada is Dictionary:
 			continue
 		var ponto: Dictionary = entrada
@@ -532,10 +591,128 @@ func _criar_pontos_pesca() -> void:
 			Color(str(ponto.get("cor", "3d8fd1"))),
 			float(ponto.get("recarga", 18.0)),
 			float(ponto.get("raio_agua", 4.0)))
-		var pos: Vector3 = ponto.get("posicao", Vector3.ZERO)
-		no.position = pos
+		var px := 0.0
+		var pz := 0.0
+		if ponto.has("centro"):
+			var c: Array = ponto.get("centro", [])
+			if c.size() >= 2:
+				px = float(c[0])
+				pz = float(c[1])
+		else:
+			var p0: Vector3 = ponto.get("posicao", Vector3.ZERO)
+			px = p0.x
+			pz = p0.z
+		no.position = Vector3(px, GeradorPlaneta.altura(px, pz), pz)
 		add_child(no)
 		pontos_pesca.append(no)
+
+
+# --- Cidade inicial (mapa procedural, Opção B) ---
+
+func _criar_cidade() -> void:
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var no := Cidade.new() as StaticBody3D
+	no.call("configurar", cidade_dados)
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var x := float(centro[0])
+	var z := float(centro[1])
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	cidades_mundo.append(no)
+
+
+func _cidade_proxima() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := 3.4
+	for cidade in cidades_mundo:
+		if not is_instance_valid(cidade):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(cidade.global_position)
+		if distancia < melhor_distancia:
+			melhor = cidade
+			melhor_distancia = distancia
+	return melhor
+
+
+func _abrir_cidade(cidade: Node) -> void:
+	if _cidade_aberta or not is_instance_valid(cidade):
+		return
+	_cidade_atual = cidade
+	_cidade_aberta = true
+	if painel_cidade != null:
+		painel_cidade.visible = true
+	if rotulo_cidade != null:
+		rotulo_cidade.text = str(cidade.call("texto_painel"))
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", cidade.global_position + Vector3(0.0, 1.5, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_perfil")
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_cidade() -> void:
+	if not _cidade_aberta:
+		return
+	_cidade_aberta = false
+	_cidade_atual = null
+	if painel_cidade != null:
+		painel_cidade.visible = false
+	# Se outro painel já abriu por cima (C/K/I/P), o zoom de perfil é
+	# dele — só devolve o zoom quando não há mais painel aberto.
+	if camera_rig != null and not _algum_painel_aberto():
+		camera_rig.call("sair_zoom_perfil")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# Painel da prefeitura: nome, povo, serviços. Fase 1 é só texto.
+func _criar_painel_cidade(camada: CanvasLayer) -> void:
+	painel_cidade = PanelContainer.new()
+	painel_cidade.anchor_left = 0.0
+	painel_cidade.anchor_top = 0.0
+	painel_cidade.anchor_right = 0.0
+	painel_cidade.anchor_bottom = 1.0
+	painel_cidade.offset_left = 18.0
+	painel_cidade.offset_right = 388.0
+	painel_cidade.offset_top = 92.0
+	painel_cidade.offset_bottom = -18.0
+	painel_cidade.custom_minimum_size = Vector2(370.0, 0.0)
+	painel_cidade.visible = false
+	camada.add_child(painel_cidade)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_cidade.add_child(rolagem)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Prefeitura"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_cidade = Label.new()
+	rotulo_cidade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_cidade)
+
+	var dica := Label.new()
+	dica.text = "Feche com E, ou abra C/K/I/P."
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(dica)
 
 
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
@@ -604,7 +781,8 @@ func _criar_pedra(posicao: Vector3, tamanho: float, giro: float) -> void:
 
 func _criar_jogador() -> CharacterBody3D:
 	var jogador := JogadorScript.new() as CharacterBody3D
-	jogador.position = Cfg.POSICAO_INICIAL
+	jogador.position = _posicao_inicial
+	jogador.set("posicao_inicial", _posicao_inicial)
 	jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(jogador)
 	return jogador
@@ -636,7 +814,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -683,6 +861,7 @@ func _criar_hud() -> void:
 	_criar_painel_profissoes(camada)
 	_criar_painel_minigame(camada)
 	_criar_painel_pesca(camada)
+	_criar_painel_cidade(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -1025,7 +1204,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_alternar_profissoes()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_E:
-		if _pesca_estado == "mordida":
+		if _cidade_aberta:
+			_fechar_cidade()
+		elif _pesca_estado == "mordida":
 			_fisgar()
 		elif _pesca_estado == "luta":
 			if barra_pesca != null:
@@ -1095,6 +1276,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_encerrar_minigame()
 	if ativa and _pesca_estado != "livre":
 		_encerrar_pesca()
+	if ativa and _cidade_aberta:
+		_fechar_cidade()
 	_aplicar_bloqueio_e_rotulos(ativa)
 	if ativa:
 		_tempo_mensagem_farm = 0.0
@@ -1113,6 +1296,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for ponto in pontos_pesca:
 		if is_instance_valid(ponto):
 			ponto.call("definir_rotulo_visivel", not ativa)
+	for cidade in cidades_mundo:
+		if is_instance_valid(cidade):
+			cidade.call("definir_rotulo_visivel", not ativa)
 	for mob in mobs_no_mundo:
 		if is_instance_valid(mob):
 			mob.call("definir_rotulo_visivel", not ativa)
@@ -1195,6 +1381,8 @@ func _algum_painel_aberto() -> bool:
 		return true
 	if painel_profissoes != null and painel_profissoes.visible:
 		return true
+	if painel_cidade != null and painel_cidade.visible:
+		return true
 	return false
 
 
@@ -1230,6 +1418,10 @@ func _atualizar_prompt_farm() -> void:
 	var ponto := _ponto_pesca_proximo()
 	if ponto != null:
 		rotulo_interacao.text = Pesca.texto_prompt(personagem, dados_profissoes, str(ponto.get("nome_ponto")))
+		return
+	var cidade := _cidade_proxima()
+	if cidade != null:
+		rotulo_interacao.text = "E — entrar na Prefeitura de %s" % str(cidade.get("nome_cidade"))
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -1275,6 +1467,10 @@ func _ao_pressionar_coletar() -> void:
 	var ponto := _ponto_pesca_proximo()
 	if ponto != null:
 		_iniciar_pesca(ponto)
+		return
+	var cidade := _cidade_proxima()
+	if cidade != null:
+		_abrir_cidade(cidade)
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -2391,6 +2587,12 @@ func _atualizar_ficha() -> void:
 # O resumo só demonstra que os dados escolhidos chegaram ao jogo.
 func _carregar_personagem() -> Dictionary:
 	return SaveSystem.carregar()
+
+
+# Seed do planeta do save atual (a migração já garantiu o campo "planeta").
+func _seed_planeta() -> int:
+	var planeta: Dictionary = personagem.get("planeta", {})
+	return int(planeta.get("seed", Cfg.PLANETA_SEED_PADRAO))
 
 
 func _salvar_personagem() -> void:

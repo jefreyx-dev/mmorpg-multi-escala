@@ -2,6 +2,7 @@
 extends CharacterBody3D
 
 const Cfg = preload("res://data/game_config.gd")
+const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 
 var _destino := Vector3.ZERO            # Ponto clicado no chão
 var _indo_para_destino := false         # Está andando até o ponto clicado?
@@ -9,6 +10,9 @@ var _tempo_travado := 0.0               # Detecta quando bate em obstáculo e pa
 var _marcador: MeshInstance3D           # Marcador visual do ponto clicado
 var interacao_bloqueada := false        # Ficha/habilidades/inventário abertos
 var multiplicador_velocidade := 1.0     # Passiva racial (fadas +12%)
+# Mapa procedural: o spawn de verdade (centro da cidade inicial), definido
+# pelo main.gd. É para cá que o jogador volta se cair do mapa.
+var posicao_inicial := Vector3(0.0, 2.05, 0.0)
 # Marco 13A revisado: durante a coleta o personagem encara o objeto.
 var _ponto_olhar := Vector3.ZERO
 var _tem_ponto_olhar := false
@@ -18,6 +22,10 @@ func _ready() -> void:
 	# Colisão: o jogador é da camada "jogador" e colide com chão e obstáculos.
 	collision_layer = Cfg.CAMADA_JOGADOR
 	collision_mask = Cfg.CAMADA_CHAO | Cfg.CAMADA_OBSTACULOS
+	# Mapa procedural: o terreno tem degraus de 1 m a cada 4 m. O
+	# floor_snap padrão (0,1 m) soltava o jogador do chão a cada
+	# descida e ele caía/flutuava — 0,5 m mantém ele grudado na ladeira.
+	floor_snap_length = 0.5
 
 	# Corpo (cápsula azul de 1,8 m, com os pés em y = 0).
 	var corpo := MeshInstance3D.new()
@@ -98,6 +106,8 @@ func _definir_destino_pelo_mouse(posicao_tela: Vector2) -> void:
 	if camera == null:
 		return
 	# Raio da câmera através do ponto clicado; só colide com a camada do chão.
+	# O y do destino já vem do raycast no terreno gerado (não é zerado):
+	# é ele que faz o clique funcionar em colinas e montanhas.
 	var origem := camera.project_ray_origin(posicao_tela)
 	var fim := origem + camera.project_ray_normal(posicao_tela) * 1000.0
 	var consulta := PhysicsRayQueryParameters3D.create(origem, fim, Cfg.CAMADA_CHAO)
@@ -179,9 +189,11 @@ func _physics_process(delta: float) -> void:
 			_tempo_travado = 0.0
 	_marcador.visible = _indo_para_destino
 
-	# Segurança: se cair do mapa, volta ao início.
-	if global_position.y < -20.0:
-		global_position = Cfg.POSICAO_INICIAL
+	# Segurança: se cair do mapa, volta ao início (cidade inicial).
+	# Mapa procedural: o chão aqui tem altura, então o limite é relativo
+	# ao terreno, não um -20 fixo.
+	if global_position.y < GeradorPlaneta.altura(global_position.x, global_position.z) - 20.0:
+		global_position = Vector3(posicao_inicial.x, GeradorPlaneta.altura(posicao_inicial.x, posicao_inicial.z) + 0.05, posicao_inicial.z)
 		velocity = Vector3.ZERO
 
 

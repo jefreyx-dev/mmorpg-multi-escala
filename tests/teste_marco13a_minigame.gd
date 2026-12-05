@@ -129,6 +129,11 @@ func _run() -> void:
 
 	cena.jogador_atual.position = no.global_position + Vector3(1.2, 0.0, 0.0)
 	await process_frame
+	# No mapa procedural os mobs nascem por bioma e podem ficar ao lado do nó;
+	# como o E prioriza combate, desliga os mobs para isolar a coleta.
+	for mob in cena.get("mobs_no_mundo"):
+		if is_instance_valid(mob):
+			mob.call("definir_disponivel", false)
 	cena.call("_ao_pressionar_coletar")
 	await process_frame
 	_verificar(bool(cena.get("_minigame_ativo")), "E abre o minijogo")

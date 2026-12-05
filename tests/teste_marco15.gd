@@ -46,7 +46,7 @@ func _run() -> void:
 	var dados_mobs := MobSystem.carregar_mobs()
 	var areas := MobSystem.listar_areas(dados_areas)
 	var mobs := MobSystem.listar_mobs(dados_mobs)
-	_verificar(Cfg.TAMANHO_TERRENO == 320.0, "terreno do mundo cresceu para 320×320")
+	_verificar(Cfg.TAMANHO_TERRENO == 1024.0, "terreno do mundo tem 1024×1024")
 	_verificar(areas.size() == 5, "5 áreas cadastradas (obtido: %d)" % areas.size())
 	_verificar(mobs.size() == 9, "9 mobs cadastrados (obtido: %d)" % mobs.size())
 	_verificar(MobSystem.total_spawns(mobs) == 12, "12 pontos de spawn (obtido: %d)" % MobSystem.total_spawns(mobs))
@@ -119,7 +119,15 @@ func _run() -> void:
 	_verificar(cena.get("mobs_no_mundo").size() == 12, "mundo criou os 12 mobs")
 	_verificar(str(cena.rotulo_area.text).contains("Campos do Vale"), "HUD começa na área Campos do Vale")
 
-	cena.jogador_atual.position = Vector3(0.0, 0.05, -90.0)
+	# No mapa procedural o centro da Floresta é escolhido pela seed;
+	# usa o centro real de areas_mundo em vez do valor fixo antigo.
+	var centro_floresta := Vector3(0.0, 0.05, -90.0)
+	for entrada in cena.get("areas_mundo"):
+		if entrada is Dictionary and str(entrada.get("id", "")) == "floresta":
+			var centro: Array = entrada.get("centro", [])
+			if centro.size() >= 2:
+				centro_floresta = Vector3(float(centro[0]), 0.05, float(centro[1]))
+	cena.jogador_atual.position = centro_floresta
 	await process_frame
 	await process_frame
 	_verificar(str(cena.rotulo_area.text).contains("Floresta Sombria"), "HUD muda ao entrar na Floresta")

@@ -4,7 +4,7 @@ extends RefCounted
 const CAMINHO_SAVE := "user://personagem.json"
 const CAMINHO_TEMP := "user://personagem.tmp"
 const CAMINHO_BACKUP := "user://personagem.bak"
-const VERSAO_SAVE := 1
+const VERSAO_SAVE := 2
 
 
 static func existe_save() -> bool:
