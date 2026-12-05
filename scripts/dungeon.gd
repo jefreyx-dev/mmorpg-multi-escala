@@ -8,8 +8,10 @@ const Progressao = preload("res://scripts/character_progression.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
+const MasmorraInfinita = preload("res://scripts/infinite_dungeon.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
 const CENA_COMBATE := "res://scenes/Combat.tscn"
+const CENA_MASMORRA_INFINITA := "res://scenes/InfiniteDungeon.tscn"
 const ID_GUARDIAO := "cripta_guardiao_derrotado"
 const ID_BAU := "cripta_bau_aberto"
 const ID_SAQUE_BAU := "cripta_fragmento_reivindicado"
@@ -22,6 +24,7 @@ var jogador: CharacterBody3D
 var perto_guardiao := false
 var perto_bau := false
 var perto_portal := false
+var perto_portal_infinito := false
 var guardiao_derrotado := false
 var bau_aberto := false
 var encontro_ativo := false
@@ -29,6 +32,7 @@ var encontro_ativo := false
 var area_guardiao: Area3D
 var area_bau: Area3D
 var area_portal: Area3D
+var area_portal_infinito: Area3D
 var guardiao_visual: Node3D
 var bau_tampa: MeshInstance3D
 var texto_interacao: Label
@@ -133,6 +137,7 @@ func _criar_masmorra() -> void:
 		_criar_tocha(Vector3(3.35, 1.7, z))
 
 	_criar_portal_visual()
+	_criar_portal_infinito_visual()
 	guardiao_visual = _criar_guardiao_visual()
 	guardiao_visual.position = Vector3(0.0, 0.0, -8.0)
 	guardiao_visual.scale = Vector3.ONE * 1.7
@@ -301,6 +306,10 @@ func _criar_interacoes() -> void:
 	area_portal = _criar_area(Vector3(0.0, 0.0, 11.4), 1.4)
 	area_portal.body_entered.connect(_ao_entrar_area_portal)
 	area_portal.body_exited.connect(_ao_sair_area_portal)
+	# Segundo portal, na mesma entrada: leva à Masmorra Infinita.
+	area_portal_infinito = _criar_area(Vector3(3.8, 0.0, 11.4), 1.4)
+	area_portal_infinito.body_entered.connect(_ao_entrar_area_portal_infinito)
+	area_portal_infinito.body_exited.connect(_ao_sair_area_portal_infinito)
 
 
 func _criar_area(posicao: Vector3, raio: float) -> Area3D:
@@ -340,6 +349,8 @@ func _atualizar_instrucoes() -> void:
 		texto_interacao.text = "Guardião da Cripta bloqueia o corredor. Pressione E para iniciar o combate."
 	elif perto_bau and guardiao_derrotado and not bau_aberto:
 		texto_interacao.text = "O baú da cripta está ao alcance. Pressione E para abrir."
+	elif perto_portal_infinito:
+		texto_interacao.text = "Portal da Masmorra Infinita. Pressione E para descer ao andar %d." % MasmorraInfinita.garantir_estado(personagem).get("andar_atual", 1)
 	elif perto_portal:
 		texto_interacao.text = "Portal de saída. Pressione E para voltar ao mundo."
 	elif guardiao_derrotado and bau_aberto:
@@ -372,6 +383,18 @@ func _ao_sair_area_bau(corpo: Node3D) -> void:
 		_atualizar_instrucoes()
 
 
+func _ao_entrar_area_portal_infinito(corpo: Node3D) -> void:
+	if corpo == jogador:
+		perto_portal_infinito = true
+		_atualizar_instrucoes()
+
+
+func _ao_sair_area_portal_infinito(corpo: Node3D) -> void:
+	if corpo == jogador:
+		perto_portal_infinito = false
+		_atualizar_instrucoes()
+
+
 func _ao_entrar_area_portal(corpo: Node3D) -> void:
 	if corpo == jogador:
 		perto_portal = true
@@ -393,6 +416,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		call_deferred("_iniciar_combate_do_guardiao")
 	elif perto_bau and guardiao_derrotado and not bau_aberto:
 		_abrir_bau()
+	elif perto_portal_infinito:
+		call_deferred("_entrar_masmorra_infinita")
 	elif perto_portal:
 		call_deferred("_voltar_ao_mundo")
 
@@ -463,6 +488,44 @@ func _guardar_posicao() -> void:
 		return
 	var posicao := jogador.position
 	personagem["posicao_masmorra"] = {"x": posicao.x, "y": posicao.y, "z": posicao.z}
+
+
+# Entrada da Masmorra Infinita: o andar é o salvo (1 na primeira vez).
+# O guardião e o baú da cripta não são exigidos para entrar — a masmorra
+# infinita é um desafio à parte, não a recompensa da cripta.
+func _entrar_masmorra_infinita() -> void:
+	if not is_inside_tree():
+		return
+	var andar := MasmorraInfinita.entrar(personagem)
+	_guardar_posicao()
+	SaveSystem.salvar(personagem)
+	get_tree().set_meta("andar_masmorra_infinita", andar)
+	get_tree().change_scene_to_file(CENA_MASMORRA_INFINITA)
+
+
+func _criar_portal_infinito_visual() -> void:
+	# Portal roxo, ao lado do portal de saída (teal), na entrada.
+	var cor := _material(Color("9b59d0"))
+	for x in [2.55, 5.05]:
+		var pilar := MeshInstance3D.new()
+		var caixa := BoxMesh.new()
+		caixa.size = Vector3(0.35, 2.5, 0.45)
+		pilar.mesh = caixa
+		pilar.material_override = cor
+		pilar.position = Vector3(x, 1.25, 11.3)
+		add_child(pilar)
+	var topo := MeshInstance3D.new()
+	var caixa_topo := BoxMesh.new()
+	caixa_topo.size = Vector3(2.8, 0.35, 0.45)
+	topo.mesh = caixa_topo
+	topo.material_override = cor
+	topo.position = Vector3(3.8, 2.5, 11.3)
+	add_child(topo)
+	var letreiro := Label3D.new()
+	letreiro.text = "MASMORRA INFINITA"
+	letreiro.font_size = 28
+	letreiro.position = Vector3(3.8, 3.1, 11.3)
+	add_child(letreiro)
 
 
 func _voltar_ao_mundo() -> void:

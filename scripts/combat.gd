@@ -42,6 +42,11 @@ var recompensa_xp := XP_INIMIGO_TREINO
 var nome_inimigo := "Guardião de treino"
 var id_encontro := ""
 var cena_retorno := CENA_MUNDO
+# Destino só da derrota (opcional): se o encontro definir "cena_derrota",
+# o botão "Voltar ao mundo" depois de uma derrota leva para lá, e não
+# para cena_retorno. Sem ela, derrota e vitória voltam para o mesmo lugar.
+var cena_derrota := ""
+var combate_vencido := false
 # Marco 15: encontros do mundo gravam respawn; masmorra grava progresso.
 var tipo_encontro := "masmorra"
 var respawn_segundos := 0.0
@@ -109,6 +114,7 @@ func _aplicar_configuracao_encontro() -> void:
 	escala_inimigo = clampf(float(encontro.get("escala", escala_inimigo)), 0.5, 5.0)
 	id_encontro = str(encontro.get("id", ""))
 	cena_retorno = str(encontro.get("cena_retorno", CENA_MUNDO))
+	cena_derrota = str(encontro.get("cena_derrota", ""))
 	tipo_encontro = str(encontro.get("tipo", "masmorra"))
 	respawn_segundos = maxf(0.0, float(encontro.get("respawn", 0.0)))
 	nivel_inimigo = maxi(0, int(encontro.get("nivel", 0)))
@@ -479,6 +485,7 @@ func _animar_golpe(modelo: Node3D, posicao_avanco: float):
 
 func _finalizar_combate(vitoria: bool) -> void:
 	combate_encerrado = true
+	combate_vencido = vitoria
 	turno_ocupado = false
 	_botao_ativar_acoes(false)
 	# A bênção dura até o fim deste combate (ou 5 minutos, o que vier antes).
@@ -658,6 +665,12 @@ func _atualizar_botao_pocao() -> void:
 
 
 func _voltar_ao_mundo() -> void:
+	# Derrota com destino próprio (ex.: masmorra infinita volta ao mundo,
+	# sem perder o andar): só vale depois do combate encerrado. Desistir
+	# no meio da luta continua voltando para cena_retorno.
+	if combate_encerrado and not combate_vencido and not cena_derrota.is_empty():
+		get_tree().change_scene_to_file(cena_derrota)
+		return
 	get_tree().change_scene_to_file(cena_retorno)
 
 
