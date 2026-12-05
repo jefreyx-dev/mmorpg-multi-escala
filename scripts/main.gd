@@ -42,11 +42,13 @@ const Climate = preload("res://scripts/climate_power_system.gd")
 const EfeitoClima = preload("res://scripts/climate_effect.gd")
 const GodTree = preload("res://scripts/god_tree_system.gd")
 const ServoDivino = preload("res://scripts/divine_servant.gd")
+const Nave = preload("res://scripts/ship_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
+const CENA_NAVE := "res://scenes/ShipFlight.tscn"
 const ID_BAU_MASMORRA := "cripta_bau_aberto"
 const ID_SAQUE_BAU_MASMORRA := "cripta_fragmento_reivindicado"
 const ID_POCAO_BAU_MASMORRA := "cripta_pocao_reivindicada"
@@ -240,6 +242,8 @@ var botoes_arvore: Dictionary = {}
 var botao_mob_global: Button
 var servos_mundo: Array = []
 var mobs_globais_mundo: Array = []
+# Nave e voo (Marco 26): dados da Aurora Estelar e liberação pelo Deus.
+var dados_nave: Dictionary = {}
 
 
 func _ready() -> void:
@@ -253,6 +257,7 @@ func _ready() -> void:
 	dados_divino = Divino.carregar_dados()
 	dados_clima = Climate.carregar_dados()
 	dados_arvore = GodTree.carregar_dados()
+	dados_nave = Nave.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -323,6 +328,8 @@ func _normalizar_dados_progresso() -> void:
 	Reino.normalizar_personagem(personagem)
 	# Árvore dos deuses (Marco 25A): ranks, servos, armas e mobs globais.
 	GodTree.normalizar_personagem(personagem)
+	# Nave e voo (Marco 26): viagens e distância percorrida no espaço.
+	Nave.normalizar_personagem(personagem)
 	# Mana, Adoração e Medo (Marco 24): medidores por planeta e mana compartilhada.
 	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
@@ -2236,7 +2243,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/log/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/log/prece  |  C/K/I/P: painéis  |  M: montaria  |  L: nave (Deus)  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -2925,6 +2932,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_G and not personagem.is_empty():
 		_alternar_reino()
 		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_L and not personagem.is_empty():
+		get_viewport().set_input_as_handled()
+		# Troca de cena depois do evento, como em B/N.
+		call_deferred("_abrir_cena_nave")
 
 
 # --- Ficha de atributos: abertura, prévia e zoom de perfil (Marco 10) ---
@@ -3962,6 +3973,26 @@ func _abrir_cena_masmorra() -> void:
 	if is_inside_tree() and not personagem.is_empty():
 		_salvar_personagem()
 		get_tree().change_scene_to_file(CENA_MASMORRA)
+
+
+# Marco 26: o Deus lança a nave para o voo em terceira pessoa. A checagem
+# fica separada da troca de cena para o teste conseguir exercitá-la.
+func _abrir_cena_nave() -> void:
+	if not is_inside_tree():
+		return
+	if _preparar_lancamento_nave():
+		get_tree().change_scene_to_file(CENA_NAVE)
+
+
+func _preparar_lancamento_nave() -> bool:
+	if personagem.is_empty():
+		return false
+	var checagem := Nave.pode_lancar(personagem, dados_nave)
+	if not bool(checagem.get("ok", false)):
+		_mostrar_mensagem_farm(str(checagem.get("texto", "")), Color("ff9b9b"))
+		return false
+	_salvar_personagem()
+	return true
 
 
 func _conceder_xp(quantidade: int) -> void:
@@ -5034,6 +5065,9 @@ func _atualizar_hud_reino() -> void:
 		Divino.formatar(Divino.mana(personagem)),
 		Divino.formatar(Divino.mana_maxima(personagem, dados_divino)),
 	]
+	var linha_nave := Nave.texto_hud(personagem, dados_nave)
+	if not linha_nave.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_nave
 
 
 func _criar_painel_reino(camada: CanvasLayer) -> void:

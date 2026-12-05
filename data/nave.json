@@ -1,0 +1,29 @@
+{
+  "nave": {
+    "id": "aurora_estelar",
+    "nome": "Aurora Estelar",
+    "descricao": "Nave de Deus feita para cruzar o espaço até o núcleo da galáxia.",
+    "velocidade": 34.0,
+    "velocidade_boost": 82.0,
+    "aceleracao": 24.0,
+    "freio": 46.0,
+    "giro": 64.0,
+    "distancia_camera": 11.0,
+    "altura_camera": 3.4
+  },
+  "regras": {
+    "requer_ascensao": true,
+    "limite_espaco": 1200.0,
+    "limite_orbita": 24.0,
+    "distancia_inicial": 190.0,
+    "altura_inicial": 30.0,
+    "yaw_inicial": 35.0,
+    "pitch_inicial": -8.0
+  },
+  "textos": {
+    "bloqueada": "Só um Deus pode pilotar a nave. Conclua a Ascensão no altar da cidade.",
+    "pronta": "Aurora Estelar pronta. Pressione L para lançar.",
+    "controles": "W/S: acelerar e frear  •  A/D ou ←/→: girar  •  ↑/↓: inclinar  •  Shift: boost  •  Arraste com o botão esquerdo: mirar  •  R: voltar à órbita  •  Esc: voltar ao planeta",
+    "viagem": "Viagem registrada: %s percorridos."
+  }
+}
