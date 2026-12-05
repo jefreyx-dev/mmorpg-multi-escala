@@ -1,0 +1,54 @@
+{
+  "missoes": [
+    {
+      "id": "coletar_madeira",
+      "titulo": "Lenha para a praça",
+      "npc_id": "prefeito_valdo",
+      "tipo": "coletar",
+      "descricao": "O prefeito precisa de 5 Madeiras Brutas para consertar os bancos da praça.",
+      "objetivo": {"item_id": "madeira_bruta", "quantidade": 5},
+      "recompensa": {"ouro": 60, "xp": 80, "gloria": 1},
+      "repetivel": false
+    },
+    {
+      "id": "derrotar_javalis",
+      "titulo": "Javalis na estrada",
+      "npc_id": "prefeito_valdo",
+      "tipo": "derrotar",
+      "descricao": "Derrote 3 Javalis Selvagens que estão bloqueando a estrada da cidade.",
+      "objetivo": {"mob_id": "javali_selvagem", "nome": "Javali Selvagem", "quantidade": 3},
+      "recompensa": {"ouro": 80, "xp": 120, "gloria": 1},
+      "repetivel": false
+    },
+    {
+      "id": "entregar_peixe",
+      "titulo": "Peixe fresco",
+      "npc_id": "mercadora_bruna",
+      "tipo": "entregar",
+      "descricao": "Bruna quer 3 Peixes Pequenos para abastecer a banca do mercado.",
+      "objetivo": {"item_id": "peixe_pequeno", "quantidade": 3},
+      "recompensa": {"ouro": 70, "xp": 90, "gloria": 1},
+      "repetivel": true
+    },
+    {
+      "id": "coletar_minerio",
+      "titulo": "Ferro para a forja",
+      "npc_id": "treinador_garra",
+      "tipo": "coletar",
+      "descricao": "Garra precisa de 4 Minérios de Ferro para preparar ferramentas de treino.",
+      "objetivo": {"item_id": "minerio_ferro", "quantidade": 4},
+      "recompensa": {"ouro": 90, "xp": 110, "gloria": 1},
+      "repetivel": false
+    },
+    {
+      "id": "entregar_couro",
+      "titulo": "Couro para as selas",
+      "npc_id": "tratador_mira",
+      "tipo": "entregar",
+      "descricao": "Mira quer 3 Couros Brutos para consertar as selas do estábulo.",
+      "objetivo": {"item_id": "couro_bruto", "quantidade": 3},
+      "recompensa": {"ouro": 75, "xp": 100, "gloria": 1, "itens": [{"id": "pocao_menor", "quantidade": 1}]},
+      "repetivel": true
+    }
+  ]
+}

@@ -22,6 +22,9 @@ const Mercado = preload("res://scripts/market_system.gd")
 const Treinador = preload("res://scripts/profession_training_system.gd")
 const Montaria = preload("res://scripts/mount_system.gd")
 const Gloria = preload("res://scripts/glory_system.gd")
+const NPC = preload("res://scripts/npc.gd")
+const NPCSystem = preload("res://scripts/npc_system.gd")
+const Missoes = preload("res://scripts/quest_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -144,6 +147,18 @@ var rotulo_montaria: Label
 var rotulo_gloria: Label
 var _estabulo_aberto := false
 var _montaria_montada := false
+# Cidade viva (Marco 16): NPCs, diálogos, missões e negociação.
+var dados_npcs: Dictionary = {}
+var dados_missoes: Dictionary = {}
+var npcs_mundo: Array = []
+var painel_npc: PanelContainer
+var rotulo_npc_nome: Label
+var rotulo_npc_dialogo: Label
+var rotulo_npc_aviso: Label
+var lista_missoes_npc: VBoxContainer
+var rotulo_missao: Label
+var _npc_aberto := false
+var _npc_atual: Node = null
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -159,6 +174,8 @@ func _ready() -> void:
 		_normalizar_dados_progresso()
 	dados_profissoes = Profissoes.carregar_dados()
 	dados_montarias = Montaria.carregar_dados()
+	dados_npcs = NPCSystem.carregar_dados()
+	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
 	dados_mobs = MobSystem.carregar_mobs()
 	dados_cidades = GeradorPlaneta.carregar_cidades()
@@ -181,6 +198,7 @@ func _ready() -> void:
 	_criar_santuarios()
 	_criar_mobs()
 	_criar_cidade()
+	_criar_npcs()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
 	_criar_camera(jogador_atual)
@@ -191,6 +209,7 @@ func _ready() -> void:
 	_atualizar_habilidades()
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
+	_atualizar_hud_missao()
 
 
 # Inicializa campos novos para personagens criados antes deste marco.
@@ -205,6 +224,8 @@ func _normalizar_dados_progresso() -> void:
 	Montaria.normalizar_personagem(personagem)
 	# Glória (Marco 20B): moeda premium, separada do ouro.
 	Gloria.normalizar_personagem(personagem)
+	# Missões da cidade (Marco 16): ativas, concluídas e abates.
+	Missoes.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -740,6 +761,46 @@ func _criar_cidade() -> void:
 	cidades_mundo.append(no)
 
 
+# Cria os NPCs da cidade inicial ao redor da praça, fora do raio da
+# prefeitura para o E continuar abrindo a cidade quando o jogador está nela.
+func _criar_npcs() -> void:
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var cidade_id := str(cidade_dados.get("id", ""))
+	var base_x := float(centro[0])
+	var base_z := float(centro[1])
+	for dados in NPCSystem.da_cidade(dados_npcs, cidade_id):
+		if not dados is Dictionary:
+			continue
+		var no := NPC.new() as Node3D
+		no.call("configurar", dados)
+		var rel: Array = dados.get("posicao", [0.0, 0.0])
+		var x := base_x + (float(rel[0]) if rel.size() > 0 else 0.0)
+		var z := base_z + (float(rel[1]) if rel.size() > 1 else 0.0)
+		no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+		add_child(no)
+		npcs_mundo.append(no)
+
+
+func _npc_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := 3.0
+	for npc in npcs_mundo:
+		if not is_instance_valid(npc):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(npc.global_position)
+		if distancia < melhor_distancia:
+			melhor = npc
+			melhor_distancia = distancia
+	return melhor
+
+
 func _cidade_proxima() -> Node:
 	if not is_instance_valid(jogador_atual):
 		return null
@@ -883,6 +944,189 @@ func _criar_painel_cidade(camada: CanvasLayer) -> void:
 	coluna.add_child(dica)
 
 
+# --- Cidade viva: NPCs, diálogos e missões (Marco 16) ---
+
+func _abrir_npc(npc: Node) -> void:
+	if _npc_aberto or not is_instance_valid(npc):
+		return
+	_npc_atual = npc
+	_npc_aberto = true
+	# Um NPC sempre abre por cima da prefeitura/serviços.
+	_cidade_aberta = false
+	_mercado_aberto = false
+	_treinador_aberto = false
+	_estabulo_aberto = false
+	if painel_cidade != null:
+		painel_cidade.visible = false
+	if painel_mercado != null:
+		painel_mercado.visible = false
+	if painel_treinador != null:
+		painel_treinador.visible = false
+	if painel_estabulo != null:
+		painel_estabulo.visible = false
+	if painel_npc != null:
+		painel_npc.visible = true
+	if rotulo_npc_aviso != null:
+		rotulo_npc_aviso.text = ""
+	_atualizar_painel_npc()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", npc.global_position + Vector3(0.0, 1.4, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_perfil")
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_npc() -> void:
+	if not _npc_aberto:
+		return
+	_npc_aberto = false
+	_npc_atual = null
+	if painel_npc != null:
+		painel_npc.visible = false
+	if camera_rig != null and not _algum_painel_aberto():
+		camera_rig.call("sair_zoom_perfil")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+func _criar_painel_npc(camada: CanvasLayer) -> void:
+	painel_npc = PanelContainer.new()
+	painel_npc.anchor_left = 0.5
+	painel_npc.anchor_right = 0.5
+	painel_npc.anchor_top = 0.0
+	painel_npc.anchor_bottom = 1.0
+	painel_npc.offset_left = -360.0
+	painel_npc.offset_right = 360.0
+	painel_npc.offset_top = 92.0
+	painel_npc.offset_bottom = -18.0
+	painel_npc.custom_minimum_size = Vector2(720.0, 0.0)
+	painel_npc.visible = false
+	camada.add_child(painel_npc)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	painel_npc.add_child(rolagem)
+
+	var coluna := VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_theme_constant_override("separation", 8)
+	rolagem.add_child(coluna)
+
+	rotulo_npc_nome = Label.new()
+	rotulo_npc_nome.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(rotulo_npc_nome)
+
+	rotulo_npc_dialogo = Label.new()
+	rotulo_npc_dialogo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_npc_dialogo)
+
+	var separador := HSeparator.new()
+	coluna.add_child(separador)
+
+	var titulo_missoes := Label.new()
+	titulo_missoes.text = "Missões"
+	titulo_missoes.add_theme_font_size_override("font_size", 18)
+	coluna.add_child(titulo_missoes)
+
+	lista_missoes_npc = VBoxContainer.new()
+	lista_missoes_npc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_missoes_npc.add_theme_constant_override("separation", 6)
+	coluna.add_child(lista_missoes_npc)
+
+	rotulo_npc_aviso = Label.new()
+	rotulo_npc_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_npc_aviso.add_theme_color_override("font_color", Color("ffe08a"))
+	coluna.add_child(rotulo_npc_aviso)
+
+	var dica := Label.new()
+	dica.text = "Feche com E. As missões de abate contam só vitórias no mundo."
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(dica)
+
+
+func _atualizar_painel_npc() -> void:
+	if not is_instance_valid(_npc_atual):
+		return
+	if rotulo_npc_nome != null:
+		rotulo_npc_nome.text = "%s — %s" % [
+			str(_npc_atual.get("nome_npc")), str(_npc_atual.get("cargo"))
+		]
+	if rotulo_npc_dialogo != null:
+		rotulo_npc_dialogo.text = "%s\n\n%s" % [
+			str(_npc_atual.get("saudacao")), str(_npc_atual.get("dialogo"))
+		]
+	if lista_missoes_npc == null:
+		return
+	for filho in lista_missoes_npc.get_children():
+		filho.queue_free()
+	var ids: Array = _npc_atual.get("missoes")
+	for chave in ids:
+		var missao_id := str(chave)
+		var missao := Missoes.obter(dados_missoes, missao_id)
+		if missao.is_empty():
+			continue
+		var estado := Missoes.estado(personagem, dados_missoes, missao_id)
+		var titulo := Label.new()
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		titulo.text = "%s — %s\n%s" % [
+			str(missao.get("titulo", missao_id)),
+			Missoes.texto_objetivo(personagem, missao, catalogo_itens),
+			str(missao.get("descricao", ""))
+		]
+		lista_missoes_npc.add_child(titulo)
+		var botao := Button.new()
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		match estado:
+			"disponivel":
+				botao.text = "Aceitar missão"
+				botao.pressed.connect(_ao_aceitar_missao.bind(missao_id))
+			"ativa":
+				botao.text = "Em andamento"
+				botao.disabled = true
+			"pronta":
+				botao.text = "Entregar missão"
+				botao.pressed.connect(_ao_entregar_missao.bind(missao_id))
+			_:
+				botao.text = "Concluída"
+				botao.disabled = true
+		lista_missoes_npc.add_child(botao)
+
+
+func _ao_aceitar_missao(missao_id: String) -> void:
+	var resultado := Missoes.aceitar(personagem, dados_missoes, missao_id)
+	if rotulo_npc_aviso != null:
+		rotulo_npc_aviso.text = str(resultado.get("texto", ""))
+	_atualizar_painel_npc()
+	_atualizar_hud_missao()
+	_salvar_personagem()
+
+
+func _ao_entregar_missao(missao_id: String) -> void:
+	var resultado := Missoes.entregar(personagem, dados_missoes, missao_id, catalogo_itens)
+	if rotulo_npc_aviso != null:
+		rotulo_npc_aviso.text = str(resultado.get("texto", ""))
+	_atualizar_painel_npc()
+	_atualizar_hud_missao()
+	_atualizar_hud_progresso()
+	_atualizar_hud_gloria()
+	_atualizar_inventario()
+	_salvar_personagem()
+
+
+func _atualizar_hud_missao() -> void:
+	if rotulo_missao == null:
+		return
+	if personagem.is_empty():
+		rotulo_missao.text = ""
+		return
+	rotulo_missao.text = Missoes.texto_hud(personagem, dados_missoes, catalogo_itens)
+
+
 # --- Mercado da cidade (Marco 18) ---
 
 func _abrir_mercado() -> void:
@@ -1012,9 +1256,12 @@ func _atualizar_mercado() -> void:
 		filho.queue_free()
 	var saldo := Mercado.ouro(personagem)
 	if rotulo_mercado_ouro != null:
-		rotulo_mercado_ouro.text = "Ouro: %d  |  Glória: %d" % [saldo, Gloria.gloria(personagem)]
+		var desconto := roundi(Mercado.desconto_negociacao(personagem) * 100.0)
+		rotulo_mercado_ouro.text = "Ouro: %d  |  Glória: %d  |  Negociação: -%d%% (Carisma)" % [
+			saldo, Gloria.gloria(personagem), desconto
+		]
 
-	for entrada in Mercado.estoque(catalogo_itens):
+	for entrada in Mercado.estoque(catalogo_itens, personagem, true):
 		var item_id := str(entrada.get("item_id", ""))
 		var preco := int(entrada.get("preco", 0))
 		var botao := Button.new()
@@ -1049,7 +1296,7 @@ func _atualizar_mercado() -> void:
 func _ao_comprar(item_id: String) -> void:
 	if not _mercado_aberto:
 		return
-	var resultado := Mercado.comprar(personagem, item_id, catalogo_itens)
+	var resultado := Mercado.comprar(personagem, item_id, catalogo_itens, 1, true)
 	if rotulo_mercado_aviso != null:
 		rotulo_mercado_aviso.text = str(resultado.get("texto", ""))
 		rotulo_mercado_aviso.add_theme_color_override(
@@ -1623,7 +1870,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -1704,6 +1951,14 @@ func _criar_hud() -> void:
 	rotulo_gloria.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_gloria)
 
+	# Missão ativa (Marco 16): primeira missão e progresso, à esquerda.
+	rotulo_missao = Label.new()
+	rotulo_missao.text = ""
+	rotulo_missao.position = Vector2(12.0, 130.0)
+	rotulo_missao.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_missao.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_missao)
+
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
 	_criar_ficha(camada)
@@ -1714,6 +1969,7 @@ func _criar_hud() -> void:
 	_criar_painel_pesca(camada)
 	_criar_painel_prece(camada)
 	_criar_painel_cidade(camada)
+	_criar_painel_npc(camada)
 	_criar_painel_mercado(camada)
 	_criar_painel_treinador(camada)
 	_criar_painel_estabulo(camada)
@@ -2199,6 +2455,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_estabulo()
 		elif _mercado_aberto:
 			_fechar_mercado()
+		elif _npc_aberto:
+			_fechar_npc()
 		elif _cidade_aberta:
 			_fechar_cidade()
 		elif _montaria_montada:
@@ -2293,6 +2551,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_fechar_prece()
 	if ativa and _cidade_aberta:
 		_fechar_cidade()
+	if ativa and _npc_aberto:
+		_fechar_npc()
 	_aplicar_bloqueio_e_rotulos(ativa)
 	if ativa:
 		_tempo_mensagem_farm = 0.0
@@ -2317,6 +2577,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for cidade in cidades_mundo:
 		if is_instance_valid(cidade):
 			cidade.call("definir_rotulo_visivel", not ativa)
+	for npc in npcs_mundo:
+		if is_instance_valid(npc):
+			npc.call("definir_rotulo_visivel", not ativa)
 	for mob in mobs_no_mundo:
 		if is_instance_valid(mob):
 			mob.call("definir_rotulo_visivel", not ativa)
@@ -2410,6 +2673,8 @@ func _algum_painel_aberto() -> bool:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
+	if painel_npc != null and painel_npc.visible:
+		return true
 	return false
 
 
@@ -2449,6 +2714,12 @@ func _atualizar_prompt_farm() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		rotulo_interacao.text = "E — entrar na Prefeitura de %s" % str(cidade.get("nome_cidade"))
+		return
+	var npc := _npc_proximo()
+	if npc != null:
+		rotulo_interacao.text = "E — conversar com %s (%s)" % [
+			str(npc.get("nome_npc")), str(npc.get("cargo"))
+		]
 		return
 	var santuario := _santuario_proximo()
 	if santuario != null:
@@ -2502,6 +2773,10 @@ func _ao_pressionar_coletar() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		_abrir_cidade(cidade)
+		return
+	var npc := _npc_proximo()
+	if npc != null:
+		_abrir_npc(npc)
 		return
 	var santuario := _santuario_proximo()
 	if santuario != null:
@@ -2685,6 +2960,7 @@ func _coletar_no(no: Node) -> void:
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
 	_atualizar_treinador()
+	_atualizar_hud_missao()
 
 
 # --- Prece aos Deuses (Opção B) ---

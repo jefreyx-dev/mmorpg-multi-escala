@@ -8,6 +8,7 @@ const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Prece = preload("res://scripts/prayer_system.gd")
+const Missoes = preload("res://scripts/quest_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -41,6 +42,7 @@ var dano_inimigo := DANO_INIMIGO_TREINO
 var recompensa_xp := XP_INIMIGO_TREINO
 var nome_inimigo := "Guardião de treino"
 var id_encontro := ""
+var mob_id := ""
 var cena_retorno := CENA_MUNDO
 # Destino só da derrota (opcional): se o encontro definir "cena_derrota",
 # o botão "Voltar ao mundo" depois de uma derrota leva para lá, e não
@@ -113,6 +115,7 @@ func _aplicar_configuracao_encontro() -> void:
 	recompensa_xp = maxi(0, int(encontro.get("recompensa_xp", recompensa_xp)))
 	escala_inimigo = clampf(float(encontro.get("escala", escala_inimigo)), 0.5, 5.0)
 	id_encontro = str(encontro.get("id", ""))
+	mob_id = str(encontro.get("mob_id", ""))
 	cena_retorno = str(encontro.get("cena_retorno", CENA_MUNDO))
 	cena_derrota = str(encontro.get("cena_derrota", ""))
 	tipo_encontro = str(encontro.get("tipo", "masmorra"))
@@ -499,6 +502,9 @@ func _finalizar_combate(vitoria: bool) -> void:
 				var respawns: Dictionary = personagem.get("mobs_respawn", {}).duplicate(true)
 				respawns[id_encontro] = Time.get_unix_time_from_system() + maxf(1.0, respawn_segundos)
 				personagem["mobs_respawn"] = respawns
+				# Missões de abate (Marco 16): conta a vitória no mundo.
+				if not mob_id.is_empty():
+					Missoes.registrar_abate(personagem, mob_id)
 			else:
 				var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
 				progresso[id_encontro] = true

@@ -90,6 +90,7 @@ static func id_spawn(mob_id: String, indice: int) -> String:
 static func config_encontro(mob: Dictionary, spawn_id: String, cena_retorno: String) -> Dictionary:
 	return {
 		"id": spawn_id,
+		"mob_id": str(mob.get("id", "")),
 		"nome": str(mob.get("nome", "Monstro")),
 		"vida": maxi(1, int(mob.get("vida", 50))),
 		"dano": maxi(1, int(mob.get("dano", 10))),

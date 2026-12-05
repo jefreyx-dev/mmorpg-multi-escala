@@ -1,0 +1,52 @@
+{
+  "npcs": [
+    {
+      "id": "prefeito_valdo",
+      "nome": "Prefeito Valdo",
+      "cargo": "Prefeito",
+      "raca": "humanos",
+      "cidade_id": "cidade_vale",
+      "posicao": [5.0, 4.0],
+      "cor": "4a6fa5",
+      "saudacao": "Bem-vindo ao Vale do Início, viajante.",
+      "dialogo": "A cidade cresce, mas ainda faltam braços. Se puder ajudar com lenha ou espantar os javalis da estrada, há recompensa em ouro e Glória.",
+      "missoes": ["coletar_madeira", "derrotar_javalis"]
+    },
+    {
+      "id": "mercadora_bruna",
+      "nome": "Bruna, a Mercadora",
+      "cargo": "Mercadora",
+      "raca": "humanos",
+      "cidade_id": "cidade_vale",
+      "posicao": [-5.0, 4.0],
+      "cor": "b8862f",
+      "saudacao": "Olhe à vontade. Meus preços são justos — e melhores ainda para quem sabe conversar.",
+      "dialogo": "Carisma abre portas e bolsas. Quanto mais Carisma você tiver, menor fica o preço de compra no mercado. Traga peixes frescos e eu pago bem.",
+      "missoes": ["entregar_peixe"]
+    },
+    {
+      "id": "treinador_garra",
+      "nome": "Garra, o Treinador",
+      "cargo": "Treinador",
+      "raca": "orcs",
+      "cidade_id": "cidade_vale",
+      "posicao": [5.0, -4.0],
+      "cor": "5f8a4a",
+      "saudacao": "Força sem técnica é só barulho. Quer treinar?",
+      "dialogo": "Minério bom vira ferramenta boa. Se me trouxer ferro suficiente, eu recompenso e você já sai treinando a profissão.",
+      "missoes": ["coletar_minerio"]
+    },
+    {
+      "id": "tratador_mira",
+      "nome": "Mira, a Tratadora",
+      "cargo": "Tratadora do Estábulo",
+      "raca": "elfos",
+      "cidade_id": "cidade_vale",
+      "posicao": [-5.0, -4.0],
+      "cor": "3f8a7a",
+      "saudacao": "Shhh... os animais estão calmos hoje.",
+      "dialogo": "Couro bem tratado mantém as selas e os arreios. Se juntar couro suficiente, eu troco por ouro e uma poção para a estrada.",
+      "missoes": ["entregar_couro"]
+    }
+  ]
+}

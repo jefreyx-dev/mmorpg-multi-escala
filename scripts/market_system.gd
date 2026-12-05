@@ -12,6 +12,9 @@ const Inventario = preload("res://scripts/inventory_system.gd")
 
 const OURO_INICIAL := 120
 const FRACAO_VENDA := 0.40
+# Negociação por Carisma (Marco 16): 1% de desconto por ponto, até 25%.
+const DESCONTO_POR_CARISMA := 0.01
+const DESCONTO_MAXIMO := 0.25
 
 # Preços fixos do estoque. Itens fora desta lista não são vendidos pela loja,
 # mas ainda podem ser vendidos pelo jogador.
@@ -89,21 +92,52 @@ static func preco_compra(item: Dictionary) -> int:
 	return int(PRECO_BASE_RARIDADE.get(raridade, 10))
 
 
+# Desconto de negociação: 1% por ponto de Carisma, limitado a 25%.
+static func desconto_negociacao(personagem: Dictionary) -> float:
+	var atributos: Dictionary = personagem.get("atributos", {})
+	var carisma := float(atributos.get("carisma", 0.0))
+	return clampf(carisma * DESCONTO_POR_CARISMA, 0.0, DESCONTO_MAXIMO)
+
+
+static func preco_compra_negociado(item: Dictionary, personagem: Dictionary) -> int:
+	var desconto := desconto_negociacao(personagem)
+	return maxi(1, floori(float(preco_compra(item)) * (1.0 - desconto)))
+
+
+static func adicionar_ouro(personagem: Dictionary, quantidade: int) -> int:
+	normalizar_ouro(personagem)
+	personagem["ouro"] = ouro(personagem) + maxi(0, quantidade)
+	return int(personagem["ouro"])
+
+
+static func gastar_ouro(personagem: Dictionary, quantidade: int) -> bool:
+	normalizar_ouro(personagem)
+	var custo := maxi(0, quantidade)
+	if ouro(personagem) < custo:
+		return false
+	personagem["ouro"] = ouro(personagem) - custo
+	return true
+
+
 static func preco_venda(item: Dictionary) -> int:
 	return maxi(1, floori(float(preco_compra(item)) * FRACAO_VENDA))
 
 
 # Lista do que o mercado vende, já com nome e preço prontos para a UI.
-static func estoque(catalogo: Dictionary) -> Array:
+# Com negociar = true, aplica o desconto de Carisma do personagem.
+static func estoque(catalogo: Dictionary, personagem: Dictionary = {}, negociar: bool = false) -> Array:
 	var resultado: Array = []
 	for item_id in ESTOQUE:
 		var item := Inventario.buscar_item(catalogo, str(item_id))
 		if item.is_empty():
 			continue
+		var preco := preco_compra(item)
+		if negociar:
+			preco = preco_compra_negociado(item, personagem)
 		resultado.append({
 			"item_id": str(item_id),
 			"nome": str(item.get("nome", item_id)),
-			"preco": preco_compra(item),
+			"preco": preco,
 			"categoria": str(item.get("categoria", "")),
 			"raridade": str(item.get("raridade", "")),
 			"descricao": str(item.get("descricao", "")),
@@ -116,7 +150,8 @@ static func vende_item(item_id: String) -> bool:
 
 
 # Compra uma unidade. Devolve { ok, texto, ouro, preco, item_id }.
-static func comprar(personagem: Dictionary, item_id: String, catalogo: Dictionary, quantidade: int = 1) -> Dictionary:
+# Com negociar = true, aplica o desconto de Carisma (Marco 16).
+static func comprar(personagem: Dictionary, item_id: String, catalogo: Dictionary, quantidade: int = 1, negociar: bool = false) -> Dictionary:
 	normalizar_ouro(personagem)
 	var qtd := maxi(1, quantidade)
 	var item := Inventario.buscar_item(catalogo, item_id)
@@ -125,7 +160,10 @@ static func comprar(personagem: Dictionary, item_id: String, catalogo: Dictionar
 			"ok": false, "texto": "O mercado não vende esse item.", "ouro": ouro(personagem),
 			"preco": 0, "item_id": item_id,
 		}
-	var preco_total := preco_compra(item) * qtd
+	var preco_unitario := preco_compra(item)
+	if negociar:
+		preco_unitario = preco_compra_negociado(item, personagem)
+	var preco_total := preco_unitario * qtd
 	if ouro(personagem) < preco_total:
 		return {
 			"ok": false, "texto": "Ouro insuficiente. Você tem %d e precisa de %d." % [ouro(personagem), preco_total],

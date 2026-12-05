@@ -154,20 +154,23 @@ func _run() -> void:
 	_verificar(cena.lista_mercado_compra.get_child_count() > 0, "coluna de compra tem itens")
 	_verificar(cena.lista_mercado_venda.get_child_count() > 0, "coluna de venda lista a mochila")
 
+	var preco_negociado := Mercado.preco_compra_negociado(pocoes, cena.personagem)
 	cena.call("_ao_comprar", "pocao_menor")
 	await process_frame
-	_verificar(int(cena.personagem.get("ouro", 0)) == 175, "compra pelo painel desconta o ouro")
+	_verificar(int(cena.personagem.get("ouro", 0)) == 200 - preco_negociado,
+		"compra pelo painel desconta o preço negociado")
 	_verificar(int(cena.personagem["inventario"].get("pocao_menor", 0)) == 3,
 		"compra pelo painel entrega a poção")
 	_verificar(str(cena.rotulo_mercado_aviso.text).contains("Comprou"),
 		"painel avisa a compra")
-	_verificar(int(SaveSystem.carregar().get("ouro", -1)) == 175, "save grava o ouro após comprar")
+	_verificar(int(SaveSystem.carregar().get("ouro", -1)) == 200 - preco_negociado,
+		"save grava o ouro após comprar")
 
 	cena.call("_ao_vender", "madeira_bruta")
 	await process_frame
 	_verificar(int(cena.personagem["inventario"].get("madeira_bruta", 0)) == 2,
 		"venda pelo painel remove a madeira")
-	_verificar(int(cena.personagem.get("ouro", 0)) == 175 + Mercado.preco_venda(madeira),
+	_verificar(int(cena.personagem.get("ouro", 0)) == 200 - preco_negociado + Mercado.preco_venda(madeira),
 		"venda pelo painel soma o ouro")
 
 	# 9) E fecha o mercado e volta à prefeitura, sem fechar a cidade.
