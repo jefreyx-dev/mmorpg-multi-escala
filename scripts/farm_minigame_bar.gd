@@ -8,17 +8,17 @@ const ZONA_ERRO := 0.25
 const ZONA_ACERTO := 0.375
 const ZONA_COLETA := 0.625
 
-# A escala exibida vai de 1 a 10 (10 é impossível). A barra converte essa
+# A escala exibida vai de 1 a 7 (7 é impossível). A barra converte essa
 # escala para a velocidade real de deslocamento usando uma referência fixa.
-# A base 1.5 deixa a velocidade neutra (escala 8.0) em 4.0, 5x a antiga.
-const VELOCIDADE_ESCALA_MAXIMA := 9.99
+# A base 1.5 deixa a velocidade neutra (escala 5.0) em 2.5.
+const VELOCIDADE_ESCALA_MAXIMA := 6.99
 const VELOCIDADE_ESCALA_REFERENCIA := 3.0
 const VELOCIDADE_BARRA_BASE := 1.5
 
 var progresso := 0.0
 var direcao := 1.0
 var velocidade := VELOCIDADE_BARRA_BASE
-var velocidade_escala := 8.0
+var velocidade_escala := 5.0
 var ativa := false
 
 

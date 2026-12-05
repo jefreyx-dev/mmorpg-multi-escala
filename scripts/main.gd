@@ -1302,7 +1302,7 @@ func _iniciar_minigame(no: Node) -> void:
 	if rotulo_minigame_resultado != null:
 		rotulo_minigame_resultado.text = "Centro: coleta na hora. Áreas amarelas: 3 acertos. Pontas: erro e desgaste."
 	if barra_minigame != null:
-		barra_minigame.call("configurar", float(_dados_minigame.get("velocidade", 8.0)))
+		barra_minigame.call("configurar", float(_dados_minigame.get("velocidade", 5.0)))
 	_aplicar_bloqueio_e_rotulos(true)
 	if jogador_atual != null:
 		jogador_atual.call("definir_olhar_para", no.global_position + Vector3(0.0, 0.9, 0.0))
@@ -1320,7 +1320,7 @@ func _atualizar_rotulo_minigame() -> void:
 	var alvo := int(_dados_minigame.get("acertos_parciais", 3))
 	rotulo_minigame_tentativas.text = "Acertos parciais: %d/%d  |  Ferramenta: %s  |  Desgaste: %.0f%%  |  Velocidade: %.2f" % [
 		_acertos_parciais, alvo, ferramenta, desgaste,
-		float(_dados_minigame.get("velocidade", 8.0))
+		float(_dados_minigame.get("velocidade", 5.0))
 	]
 
 
@@ -1682,7 +1682,7 @@ func _atualizar_painel_profissoes() -> void:
 				Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id),
 				chance * 100.0, int(coletas.get(prof_id, 0)),
 				"ferramenta equipada" if Profissoes.ferramenta_equipada(personagem, dados_profissoes, prof_id) else "sem ferramenta",
-				float(params.get("velocidade", 8.0)), float(params.get("fragilidade", 0.0)) * 100.0,
+				float(params.get("velocidade", 5.0)), float(params.get("fragilidade", 0.0)) * 100.0,
 				float(params.get("desgaste_atual", 0.0)), float(params.get("chance_quebra", 0.0)) * 100.0
 			]
 			detalhe.add_theme_color_override("font_color", Color("c8d6c0"))
