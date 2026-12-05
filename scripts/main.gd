@@ -18,6 +18,7 @@ const BarraPescaDupla = preload("res://scripts/fishing_minigame_duplo.gd")
 const Prece = preload("res://scripts/prayer_system.gd")
 const Santuario = preload("res://scripts/sanctuary.gd")
 const BarraPrece = preload("res://scripts/prayer_channel_bar.gd")
+const Mercado = preload("res://scripts/market_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -114,6 +115,14 @@ var rotulo_cidade: Label
 var _cidade_aberta := false
 var _cidade_atual: Node = null
 var _posicao_inicial := Vector3(0.0, 2.05, 0.0)
+# Mercado da cidade (Marco 18): ouro, compra e venda.
+var painel_mercado: PanelContainer
+var rotulo_mercado_ouro: Label
+var rotulo_mercado_aviso: Label
+var lista_mercado_compra: VBoxContainer
+var lista_mercado_venda: VBoxContainer
+var botao_mercado: Button
+var _mercado_aberto := false
 # Marco 15: áreas coloridas do mapa e mobs com respawn persistido.
 var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
@@ -166,6 +175,8 @@ func _ready() -> void:
 func _normalizar_dados_progresso() -> void:
 	# Prece (Opção B): devoção, bênção, maldição e contadores de prece.
 	Prece.normalizar_personagem(personagem)
+	# Mercado (Marco 18): todo save passa a ter ouro.
+	Mercado.normalizar_ouro(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -721,6 +732,10 @@ func _abrir_cidade(cidade: Node) -> void:
 		return
 	_cidade_atual = cidade
 	_cidade_aberta = true
+	# Reabrir a prefeitura sempre começa nela, nunca no mercado.
+	_mercado_aberto = false
+	if painel_mercado != null:
+		painel_mercado.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = true
 	if rotulo_cidade != null:
@@ -739,6 +754,9 @@ func _fechar_cidade() -> void:
 		return
 	_cidade_aberta = false
 	_cidade_atual = null
+	_mercado_aberto = false
+	if painel_mercado != null:
+		painel_mercado.visible = false
 	if painel_cidade != null:
 		painel_cidade.visible = false
 	# Se outro painel já abriu por cima (C/K/I/P), o zoom de perfil é
@@ -785,10 +803,211 @@ func _criar_painel_cidade(camada: CanvasLayer) -> void:
 	rotulo_cidade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_cidade)
 
+	botao_mercado = Button.new()
+	botao_mercado.text = "Abrir mercado"
+	botao_mercado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_mercado.pressed.connect(_abrir_mercado)
+	coluna.add_child(botao_mercado)
+
 	var dica := Label.new()
 	dica.text = "Feche com E, ou abra C/K/I/P."
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(dica)
+
+
+# --- Mercado da cidade (Marco 18) ---
+
+func _abrir_mercado() -> void:
+	if not _cidade_aberta or _mercado_aberto:
+		return
+	_mercado_aberto = true
+	if painel_cidade != null:
+		painel_cidade.visible = false
+	if painel_mercado != null:
+		painel_mercado.visible = true
+	if rotulo_mercado_aviso != null:
+		rotulo_mercado_aviso.text = ""
+	_atualizar_mercado()
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_mercado() -> void:
+	if not _mercado_aberto:
+		return
+	_mercado_aberto = false
+	if painel_mercado != null:
+		painel_mercado.visible = false
+	if _cidade_aberta:
+		if painel_cidade != null:
+			painel_cidade.visible = true
+		if rotulo_cidade != null and is_instance_valid(_cidade_atual):
+			rotulo_cidade.text = str(_cidade_atual.call("texto_painel"))
+		_atualizar_hud_progresso()
+	else:
+		_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# Painel do mercado: duas colunas, comprar à esquerda e vender à direita.
+func _criar_painel_mercado(camada: CanvasLayer) -> void:
+	painel_mercado = PanelContainer.new()
+	painel_mercado.anchor_left = 0.5
+	painel_mercado.anchor_right = 0.5
+	painel_mercado.anchor_top = 0.5
+	painel_mercado.anchor_bottom = 0.5
+	painel_mercado.offset_left = -430.0
+	painel_mercado.offset_right = 430.0
+	painel_mercado.offset_top = -300.0
+	painel_mercado.offset_bottom = 300.0
+	painel_mercado.custom_minimum_size = Vector2(860.0, 600.0)
+	painel_mercado.visible = false
+	camada.add_child(painel_mercado)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_mercado.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Mercado de Vale do Início"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_mercado_ouro = Label.new()
+	rotulo_mercado_ouro.text = "Ouro: 0"
+	coluna.add_child(rotulo_mercado_ouro)
+
+	rotulo_mercado_aviso = Label.new()
+	rotulo_mercado_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_mercado_aviso)
+
+	var colunas := HBoxContainer.new()
+	colunas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colunas.add_theme_constant_override("separation", 16)
+	coluna.add_child(colunas)
+
+	# Coluna de compra.
+	var compra := VBoxContainer.new()
+	compra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	compra.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colunas.add_child(compra)
+	var titulo_compra := Label.new()
+	titulo_compra.text = "Comprar"
+	titulo_compra.add_theme_font_size_override("font_size", 18)
+	compra.add_child(titulo_compra)
+	var rolagem_compra := ScrollContainer.new()
+	rolagem_compra.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem_compra.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	compra.add_child(rolagem_compra)
+	lista_mercado_compra = VBoxContainer.new()
+	lista_mercado_compra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_mercado_compra.add_theme_constant_override("separation", 4)
+	rolagem_compra.add_child(lista_mercado_compra)
+
+	# Coluna de venda.
+	var venda := VBoxContainer.new()
+	venda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	venda.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	colunas.add_child(venda)
+	var titulo_venda := Label.new()
+	titulo_venda.text = "Vender"
+	titulo_venda.add_theme_font_size_override("font_size", 18)
+	venda.add_child(titulo_venda)
+	var rolagem_venda := ScrollContainer.new()
+	rolagem_venda.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem_venda.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	venda.add_child(rolagem_venda)
+	lista_mercado_venda = VBoxContainer.new()
+	lista_mercado_venda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_mercado_venda.add_theme_constant_override("separation", 4)
+	rolagem_venda.add_child(lista_mercado_venda)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Voltar à prefeitura (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_mercado)
+	coluna.add_child(botao_sair)
+
+
+func _atualizar_mercado() -> void:
+	if lista_mercado_compra == null or lista_mercado_venda == null:
+		return
+	for filho in lista_mercado_compra.get_children():
+		filho.queue_free()
+	for filho in lista_mercado_venda.get_children():
+		filho.queue_free()
+	var saldo := Mercado.ouro(personagem)
+	if rotulo_mercado_ouro != null:
+		rotulo_mercado_ouro.text = "Ouro: %d" % saldo
+
+	for entrada in Mercado.estoque(catalogo_itens):
+		var item_id := str(entrada.get("item_id", ""))
+		var preco := int(entrada.get("preco", 0))
+		var botao := Button.new()
+		botao.text = "Comprar %s — %d ouro" % [str(entrada.get("nome", item_id)), preco]
+		botao.tooltip_text = str(entrada.get("descricao", ""))
+		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao.disabled = saldo < preco
+		botao.pressed.connect(_ao_comprar.bind(item_id))
+		lista_mercado_compra.add_child(botao)
+
+	var itens := SistemaInventario.listar_itens(personagem, catalogo_itens)
+	if itens.is_empty():
+		var vazio := Label.new()
+		vazio.text = "Mochila vazia."
+		lista_mercado_venda.add_child(vazio)
+	else:
+		for item in itens:
+			var item_id := str(item.get("id", ""))
+			var preco := Mercado.preco_venda(item)
+			var botao := Button.new()
+			botao.text = "Vender 1× %s (×%d) — %d ouro" % [
+				str(item.get("nome", item_id)), int(item.get("quantidade", 0)), preco
+			]
+			botao.tooltip_text = str(item.get("descricao", ""))
+			botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			botao.pressed.connect(_ao_vender.bind(item_id))
+			lista_mercado_venda.add_child(botao)
+
+
+func _ao_comprar(item_id: String) -> void:
+	if not _mercado_aberto:
+		return
+	var resultado := Mercado.comprar(personagem, item_id, catalogo_itens)
+	if rotulo_mercado_aviso != null:
+		rotulo_mercado_aviso.text = str(resultado.get("texto", ""))
+		rotulo_mercado_aviso.add_theme_color_override(
+			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+		)
+	if bool(resultado.get("ok", false)):
+		_atualizar_mercado()
+		_atualizar_inventario()
+		_atualizar_hud_progresso()
+		_salvar_personagem()
+
+
+func _ao_vender(item_id: String) -> void:
+	if not _mercado_aberto:
+		return
+	var resultado := Mercado.vender(personagem, item_id, catalogo_itens)
+	if rotulo_mercado_aviso != null:
+		rotulo_mercado_aviso.text = str(resultado.get("texto", ""))
+		rotulo_mercado_aviso.add_theme_color_override(
+			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+		)
+	if bool(resultado.get("ok", false)):
+		_atualizar_mercado()
+		_atualizar_inventario()
+		_atualizar_hud_progresso()
+		_salvar_personagem()
 
 
 func _criar_arvore(posicao: Vector3, escala: float) -> void:
@@ -953,6 +1172,7 @@ func _criar_hud() -> void:
 	_criar_painel_pesca(camada)
 	_criar_painel_prece(camada)
 	_criar_painel_cidade(camada)
+	_criar_painel_mercado(camada)
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -1427,6 +1647,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_iniciar_canalizacao()
 		elif _prece_estado != "livre":
 			_fechar_prece()
+		elif _mercado_aberto:
+			_fechar_mercado()
 		elif _cidade_aberta:
 			_fechar_cidade()
 		elif _pesca_estado == "mordida":
@@ -1624,6 +1846,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_profissoes != null and painel_profissoes.visible:
 		return true
 	if painel_cidade != null and painel_cidade.visible:
+		return true
+	if painel_mercado != null and painel_mercado.visible:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
@@ -2923,11 +3147,12 @@ func _atualizar_hud_progresso() -> void:
 	var nivel := int(personagem.get("nivel", 1))
 	var atual := int(personagem.get("xp_atual", 0))
 	var necessario := Progressao.xp_para_proximo_nivel(nivel)
+	var ouro := Mercado.ouro(personagem)
 	if nivel >= Progressao.NIVEL_MAXIMO:
-		rotulo_progresso.text = "Nível %d — nível máximo" % nivel
+		rotulo_progresso.text = "Nível %d - nível máximo  |  Ouro: %d" % [nivel, ouro]
 	else:
-		rotulo_progresso.text = "Nível %d — XP: %d / %d — pontos livres: %d" % [
-			nivel, atual, necessario, int(personagem.get("pontos_atributo", 0))
+		rotulo_progresso.text = "Nível %d - XP: %d / %d - pontos livres: %d  |  Ouro: %d" % [
+			nivel, atual, necessario, int(personagem.get("pontos_atributo", 0)), ouro
 		]
 
 

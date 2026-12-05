@@ -2,8 +2,8 @@
 # Segue o padrão de farm_node.gd / fishing_spot.gd: StaticBody3D com
 # configurar(), rótulo flutuante e definir_rotulo_visivel(). A prefeitura
 # é o ponto de interação (E); o painel com nome, povo e serviços vive no
-# main.gd. Fase 1: só o painel — mercado, treinador e estábulo são texto
-# por enquanto, sem sistema de loja. O estábulo já é o gancho da montaria.
+# main.gd. O mercado já é um sistema real (Marco 18); treinador e estábulo
+# continuam como texto. O estábulo é o gancho da montaria.
 extends StaticBody3D
 
 const Cfg = preload("res://data/game_config.gd")
@@ -40,7 +40,7 @@ func _ready() -> void:
 # Texto do painel da prefeitura, no mesmo formato dos outros painéis.
 func texto_painel() -> String:
 	var nomes_servicos := {
-		"mercado": "Mercado — comprar e vender itens (em breve)",
+		"mercado": "Mercado — comprar e vender itens por ouro",
 		"treinador_profissao": "Treinador de Profissão — profissões do povo daqui (em breve)",
 		"estabulo": "Estábulo — guardar montarias (gancho para a montaria)",
 	}
