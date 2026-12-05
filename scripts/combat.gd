@@ -10,6 +10,7 @@ const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Prece = preload("res://scripts/prayer_system.gd")
 const Missoes = preload("res://scripts/quest_system.gd")
+const LogSystem = preload("res://scripts/log_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -517,6 +518,11 @@ func _finalizar_combate(vitoria: bool) -> void:
 				var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
 				progresso[id_encontro] = true
 				personagem["progresso_masmorra"] = progresso
+		LogSystem.registrar(personagem, "combate", "Venceu %s e recebeu %d XP." % [nome_inimigo, recompensa_xp])
+		if niveis_ganhos > 0:
+			LogSystem.registrar(personagem, "geral", "Subiu para o nível %d." % int(personagem["nivel"]))
+		if not evolucoes.is_empty():
+			LogSystem.registrar(personagem, "geral", "Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
 		_salvar_personagem()
 		rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
 		if tipo_encontro == "mundo" and respawn_segundos > 0.0:
@@ -531,6 +537,7 @@ func _finalizar_combate(vitoria: bool) -> void:
 			rotulo_estado.text += " Escolha seu ramo no painel K."
 	else:
 		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
+		LogSystem.registrar(personagem, "combate", "Foi derrotado por %s." % nome_inimigo)
 		_salvar_personagem()
 
 

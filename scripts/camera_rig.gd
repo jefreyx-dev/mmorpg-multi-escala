@@ -41,6 +41,11 @@ var _zoom_prece_ativo := false
 var _zoom_base_ativo := false
 var _nivel_base_guardado := -1
 
+# --- Zoom da Sala de Log (Marco 20) ---
+# O painel mira o diorama e usa o zoom máximo (aproximado, nível 0).
+var _zoom_log_ativo := false
+var _nivel_log_guardado := -1
+
 
 func _ready() -> void:
 	rotation_degrees.y = Cfg.CAMERA_GUINADA      # Giro fixo estilo isométrico
@@ -65,7 +70,8 @@ func _ready() -> void:
 # Roda do mouse: para cima aproxima, para baixo afasta (um nível por "clique").
 func _unhandled_input(event: InputEvent) -> void:
 	# Durante a ficha o zoom fica travado para não perder o nível salvo.
-	if _nivel_guardado >= 0:
+	# A Sala de Log também trava a roda enquanto o diorama está aberto.
+	if _nivel_guardado >= 0 or _zoom_log_ativo:
 		return
 	var botao := event as InputEventMouseButton
 	if botao == null or not botao.pressed:
@@ -83,6 +89,8 @@ func entrar_zoom_perfil() -> void:
 	# de guardar o nível para a ficha. Assim os dois modos não se misturam.
 	if _zoom_base_ativo:
 		sair_zoom_base()
+	if _zoom_log_ativo:
+		sair_zoom_log()
 	if _nivel_guardado >= 0:
 		return
 	_nivel_guardado = nivel
@@ -103,7 +111,7 @@ func sair_zoom_perfil() -> void:
 # Base e farm (Marco 19): abre o painel no zoom médio, guardando o nível
 # que o jogador tinha escolhido. Não entra se outro zoom já estiver ativo.
 func entrar_zoom_base() -> void:
-	if _zoom_base_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or _nivel_guardado >= 0:
+	if _zoom_base_ativo or _zoom_log_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or _nivel_guardado >= 0:
 		return
 	_zoom_base_ativo = true
 	_nivel_base_guardado = nivel
@@ -120,10 +128,45 @@ func sair_zoom_base() -> void:
 	_deslocamento_alvo = Vector3.ZERO
 
 
+# Sala de Log (Marco 20): zoom máximo (aproximado) para apresentar o
+# diorama. A câmera mira o ponto do diorama, não o personagem.
+func entrar_zoom_log(ponto: Vector3) -> void:
+	if _zoom_log_ativo or _zoom_base_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or _nivel_guardado >= 0:
+		return
+	if alvo == null:
+		return
+	_zoom_log_ativo = true
+	_nivel_log_guardado = nivel
+	_alvo_guardado = alvo
+	_foco_temporario = Node3D.new()
+	var pai := get_parent()
+	if pai != null:
+		pai.add_child(_foco_temporario)
+	else:
+		add_child(_foco_temporario)
+	_foco_temporario.global_position = ponto
+	alvo = _foco_temporario
+	nivel = 0
+	_deslocamento_alvo = Vector3.ZERO
+
+
+func sair_zoom_log() -> void:
+	if not _zoom_log_ativo:
+		return
+	_zoom_log_ativo = false
+	nivel = _nivel_log_guardado if _nivel_log_guardado >= 0 else nivel
+	_nivel_log_guardado = -1
+	alvo = _alvo_guardado
+	_alvo_guardado = null
+	if is_instance_valid(_foco_temporario):
+		_foco_temporario.queue_free()
+	_foco_temporario = null
+
+
 # Aproxima a câmera no lado oposto ao personagem, além do objeto.
 # Assim o personagem encara a câmera e o nó fica entre os dois.
 func entrar_zoom_coleta(objeto: Node3D) -> void:
-	if _zoom_coleta_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or alvo == null or objeto == null:
+	if _zoom_coleta_ativo or _zoom_log_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or alvo == null or objeto == null:
 		return
 	_zoom_coleta_ativo = true
 	_nivel_guardado = nivel
@@ -167,7 +210,7 @@ func sair_zoom_coleta() -> void:
 # Aproxima a câmera no ponto entre jogador e água, SEM virar a câmera.
 # O jogador continua de costas para o espectador, olhando para a água.
 func entrar_zoom_pesca(objeto: Node3D) -> void:
-	if _zoom_pesca_ativo or _zoom_coleta_ativo or _zoom_prece_ativo or alvo == null or objeto == null:
+	if _zoom_pesca_ativo or _zoom_log_ativo or _zoom_coleta_ativo or _zoom_prece_ativo or alvo == null or objeto == null:
 		return
 	_zoom_pesca_ativo = true
 	_nivel_guardado = nivel
@@ -204,7 +247,7 @@ func sair_zoom_pesca() -> void:
 # Prece: mesma linha da coleta (câmera além do altar, personagem de frente),
 # para o jogador ver a personagem ajoelhada diante da divindade.
 func entrar_zoom_prece(objeto: Node3D) -> void:
-	if _zoom_prece_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or alvo == null or objeto == null:
+	if _zoom_prece_ativo or _zoom_log_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or alvo == null or objeto == null:
 		return
 	_zoom_prece_ativo = true
 	_nivel_guardado = nivel

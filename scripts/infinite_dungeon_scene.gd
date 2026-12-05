@@ -18,6 +18,7 @@ const Progressao = preload("res://scripts/character_progression.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
+const LogSystem = preload("res://scripts/log_system.gd")
 const MasmorraInfinita = preload("res://scripts/infinite_dungeon.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
@@ -679,6 +680,9 @@ func _abrir_bau() -> void:
 	Progressao.conceder_xp(personagem, int(bau.get("xp", 50)))
 	if is_instance_valid(bau_tampa):
 		bau_tampa.rotation.x = deg_to_rad(-45.0)
+	LogSystem.registrar(personagem, "masmorra", "Abriu o baú do andar %d: %s (+%d XP)." % [
+		andar_atual, ", ".join(nomes), int(bau.get("xp", 50))
+	])
 	SaveSystem.salvar(personagem)
 	texto_interacao.text = "Baú aberto! Recebeu %d XP e: %s." % [int(bau.get("xp", 50)), ", ".join(nomes)]
 	_atualizar_aparencia_objetivos()
@@ -695,6 +699,7 @@ func _descer_escada() -> void:
 	if not is_inside_tree():
 		return
 	var proximo := MasmorraInfinita.descer(personagem)
+	LogSystem.registrar(personagem, "masmorra", "Desceu para o andar %d da Masmorra Infinita." % proximo)
 	SaveSystem.salvar(personagem)
 	get_tree().set_meta("andar_masmorra_infinita", proximo)
 	get_tree().change_scene_to_file(CENA_MASMORRA_INFINITA)

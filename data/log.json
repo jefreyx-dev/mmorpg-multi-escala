@@ -1,0 +1,15 @@
+{
+  "limite": 200,
+  "categorias": [
+    {"id": "geral", "nome": "Geral", "cor": "d9d9d9"},
+    {"id": "combate", "nome": "Combate", "cor": "ff8a7a"},
+    {"id": "missoes", "nome": "Missões", "cor": "ffd23f"},
+    {"id": "mercado", "nome": "Mercado", "cor": "9fe6b0"},
+    {"id": "profissoes", "nome": "Profissões", "cor": "8ecae6"},
+    {"id": "prece", "nome": "Prece", "cor": "c8a2ff"},
+    {"id": "base", "nome": "Base", "cor": "a8d08d"},
+    {"id": "montaria", "nome": "Montaria", "cor": "e0b48a"},
+    {"id": "gloria", "nome": "Glória", "cor": "ffe08a"},
+    {"id": "masmorra", "nome": "Masmorra", "cor": "b0a0ff"}
+  ]
+}

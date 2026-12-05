@@ -30,6 +30,8 @@ const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
 const BaseSystem = preload("res://scripts/base_system.gd")
 const BaseFazenda = preload("res://scripts/base.gd")
+const LogSystem = preload("res://scripts/log_system.gd")
+const SalaLog = preload("res://scripts/log_room.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -176,6 +178,14 @@ var rotulo_base_aviso: Label
 var lista_base_canteiros: VBoxContainer
 var _base_aberta := false
 var _tempo_atualizacao_base := 0.0
+# Sala de Log (Marco 20): diorama, registro persistente e zoom máximo.
+var sala_log_mundo: Node = null
+var painel_log: PanelContainer
+var rotulo_log_info: Label
+var rotulo_log_aviso: Label
+var lista_log: VBoxContainer
+var _log_aberta := false
+var _filtro_log := "todos"
 
 
 func _ready() -> void:
@@ -209,6 +219,7 @@ func _ready() -> void:
 	_criar_mobs()
 	_criar_cidade()
 	_criar_base()
+	_criar_sala_log()
 	_criar_npcs()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
@@ -233,6 +244,8 @@ func _normalizar_dados_progresso() -> void:
 	Treinador.normalizar_personagem(personagem)
 	# Base e farm (Marco 19): canteiros e as sementes iniciais.
 	BaseSystem.normalizar_personagem(personagem)
+	# Sala de Log (Marco 20): registro público persistente.
+	LogSystem.normalizar_personagem(personagem)
 	# Estábulo (Marco 20): montarias compradas e a ativa.
 	Montaria.normalizar_personagem(personagem)
 	# Glória (Marco 20B): moeda premium, separada do ouro.
@@ -792,6 +805,23 @@ func _criar_base() -> void:
 	no.call("atualizar", personagem, Time.get_unix_time_from_system())
 
 
+# Sala de Log (Marco 20): fica a oeste da cidade, espelhando a base a leste.
+# É uma sala aberta com um diorama giratório do mundo e o registro público.
+func _criar_sala_log() -> void:
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var x := float(centro[0]) - 15.0
+	var z := float(centro[1]) + 10.0
+	var no := SalaLog.new()
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	sala_log_mundo = no
+
+
 # Cria os NPCs da cidade inicial ao redor da praça, fora do raio da
 # prefeitura para o E continuar abrindo a cidade quando o jogador está nela.
 func _criar_npcs() -> void:
@@ -938,6 +968,47 @@ func _fechar_base() -> void:
 	# Se outro painel já abriu por cima (C/K/I/P), o zoom é dele.
 	if camera_rig != null and not _algum_painel_aberto():
 		camera_rig.call("sair_zoom_base")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# --- Sala de Log (Marco 20) ---
+
+func _sala_log_proxima() -> Node:
+	if not is_instance_valid(jogador_atual) or not is_instance_valid(sala_log_mundo):
+		return null
+	var distancia := jogador_atual.global_position.distance_to(sala_log_mundo.global_position)
+	return sala_log_mundo if distancia < 4.6 else null
+
+
+func _abrir_log() -> void:
+	if _log_aberta or not is_instance_valid(sala_log_mundo):
+		return
+	_log_aberta = true
+	if painel_log != null:
+		painel_log.visible = true
+	if rotulo_log_aviso != null:
+		rotulo_log_aviso.text = ""
+	_atualizar_painel_log()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", sala_log_mundo.global_position + Vector3(0.0, 1.5, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_log", sala_log_mundo.call("posicao_diorama"))
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_log() -> void:
+	if not _log_aberta:
+		return
+	_log_aberta = false
+	if painel_log != null:
+		painel_log.visible = false
+	# Se outro painel já abriu por cima (C/K/I/P), o zoom é dele.
+	if camera_rig != null and not _algum_painel_aberto():
+		camera_rig.call("sair_zoom_log")
 	if jogador_atual != null:
 		jogador_atual.call("limpar_olhar")
 	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
@@ -1174,6 +1245,8 @@ func _ao_aceitar_missao(missao_id: String) -> void:
 	var resultado := Missoes.aceitar(personagem, dados_missoes, missao_id)
 	if rotulo_npc_aviso != null:
 		rotulo_npc_aviso.text = str(resultado.get("texto", ""))
+	if bool(resultado.get("ok", false)):
+		_registrar_log("missoes", str(resultado.get("texto", "")))
 	_atualizar_painel_npc()
 	_atualizar_hud_missao()
 	_salvar_personagem()
@@ -1183,6 +1256,8 @@ func _ao_entregar_missao(missao_id: String) -> void:
 	var resultado := Missoes.entregar(personagem, dados_missoes, missao_id, catalogo_itens)
 	if rotulo_npc_aviso != null:
 		rotulo_npc_aviso.text = str(resultado.get("texto", ""))
+	if bool(resultado.get("ok", false)):
+		_registrar_log("missoes", str(resultado.get("texto", "")))
 	_atualizar_painel_npc()
 	_atualizar_hud_missao()
 	_atualizar_hud_progresso()
@@ -1376,6 +1451,7 @@ func _ao_comprar(item_id: String) -> void:
 			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
 		)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("mercado", str(resultado.get("texto", "")))
 		_atualizar_mercado()
 		_atualizar_inventario()
 		_atualizar_hud_progresso()
@@ -1392,6 +1468,7 @@ func _ao_vender(item_id: String) -> void:
 			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
 		)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("mercado", str(resultado.get("texto", "")))
 		_atualizar_mercado()
 		_atualizar_inventario()
 		_atualizar_hud_progresso()
@@ -1571,6 +1648,7 @@ func _ao_treinar(prof_id: String) -> void:
 			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
 		)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("profissoes", str(resultado.get("texto", "")))
 		_atualizar_treinador()
 		_atualizar_painel_profissoes()
 		_atualizar_hud_progresso()
@@ -1744,6 +1822,7 @@ func _ao_comprar_montaria(montaria_id: String) -> void:
 			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
 		)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("montaria", str(resultado.get("texto", "")))
 		_atualizar_estabulo()
 		_atualizar_hud_montaria()
 		_atualizar_hud_progresso()
@@ -1760,6 +1839,7 @@ func _ao_usar_montaria(montaria_id: String) -> void:
 			"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
 		)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("montaria", str(resultado.get("texto", "")))
 		_atualizar_estabulo()
 		_atualizar_hud_montaria()
 		_aplicar_montaria_ativa()
@@ -1943,7 +2023,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/log/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -2047,6 +2127,7 @@ func _criar_hud() -> void:
 	_criar_painel_treinador(camada)
 	_criar_painel_estabulo(camada)
 	_criar_painel_base(camada)
+	_criar_painel_log(camada)
 	_atualizar_hud_montaria()
 	_atualizar_hud_gloria()
 
@@ -2529,6 +2610,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_estabulo()
 		elif _base_aberta:
 			_fechar_base()
+		elif _log_aberta:
+			_fechar_log()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _npc_aberto:
@@ -2629,6 +2712,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_fechar_cidade()
 	if ativa and _base_aberta:
 		_fechar_base()
+	if ativa and _log_aberta:
+		_fechar_log()
 	if ativa and _npc_aberto:
 		_fechar_npc()
 	_aplicar_bloqueio_e_rotulos(ativa)
@@ -2657,6 +2742,8 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 			cidade.call("definir_rotulo_visivel", not ativa)
 	if is_instance_valid(base_mundo):
 		base_mundo.call("definir_rotulo_visivel", not ativa)
+	if is_instance_valid(sala_log_mundo):
+		sala_log_mundo.call("definir_rotulo_visivel", not ativa)
 	for npc in npcs_mundo:
 		if is_instance_valid(npc):
 			npc.call("definir_rotulo_visivel", not ativa)
@@ -2761,6 +2848,8 @@ func _algum_painel_aberto() -> bool:
 		return true
 	if painel_base != null and painel_base.visible:
 		return true
+	if painel_log != null and painel_log.visible:
+		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
 	if painel_npc != null and painel_npc.visible:
@@ -2808,6 +2897,10 @@ func _atualizar_prompt_farm() -> void:
 	var base_no := _base_proxima()
 	if base_no != null:
 		rotulo_interacao.text = "E — cuidar da base e da fazenda"
+		return
+	var log_no := _sala_log_proxima()
+	if log_no != null:
+		rotulo_interacao.text = "E — abrir a Sala de Log"
 		return
 	var npc := _npc_proximo()
 	if npc != null:
@@ -2871,6 +2964,10 @@ func _ao_pressionar_coletar() -> void:
 	var base_no := _base_proxima()
 	if base_no != null:
 		_abrir_base()
+		return
+	var log_no := _sala_log_proxima()
+	if log_no != null:
+		_abrir_log()
 		return
 	var npc := _npc_proximo()
 	if npc != null:
@@ -3054,6 +3151,7 @@ func _coletar_no(no: Node) -> void:
 		texto += "  Profissão subiu para o nível %d!" % int(treino.get("nivel", 1))
 		cor = Color("9fe6b0")
 	_mostrar_mensagem_farm(texto, cor)
+	_registrar_log("profissoes", texto)
 	_salvar_personagem()
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
@@ -3209,6 +3307,7 @@ func _soltar_canalizacao() -> void:
 		)
 	var cor := Color("9fe6b0") if sucesso else Color("ff9b9b")
 	_mostrar_mensagem_farm(str(conclusao.get("texto", "Prece encerrada.")), cor)
+	_registrar_log("prece", str(conclusao.get("texto", "Prece encerrada.")))
 	_atualizar_estado_prece()
 	_salvar_personagem()
 	_atualizar_inventario()
@@ -3352,6 +3451,7 @@ func _pescar_capturado() -> void:
 	if bool(resultado.get("achado", false)):
 		cor = Color("ffd23f")
 	_mostrar_mensagem_farm(str(resultado.get("texto", "Pescou!")), cor)
+	_registrar_log("profissoes", str(resultado.get("texto", "")))
 	_salvar_personagem()
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
@@ -3524,6 +3624,7 @@ func _conceder_xp(quantidade: int) -> void:
 	_atualizar_habilidades()
 	if niveis_ganhos > 0:
 		print("Subiu %d nível(is)! Agora está no nível %d." % [niveis_ganhos, personagem["nivel"]])
+		_registrar_log("geral", "Subiu para o nível %d." % int(personagem["nivel"]))
 	if not evolucoes.is_empty():
 		print("Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
 
@@ -3541,6 +3642,7 @@ func _verificar_evolucao_classe(mostrar_aviso: bool) -> Array:
 				"Classe evoluída para %s! Atributos bônus aplicados." % str(nomes[nomes.size() - 1]),
 				Color("ffd23f")
 			)
+			_registrar_log("geral", "Classe evoluída para %s." % str(nomes[nomes.size() - 1]))
 		return nomes
 	if mostrar_aviso and not bool(personagem.get("aviso_ramo_mostrado", false)):
 		var atual := SistemaHabilidades.obter_classe(dados_habilidades, str(personagem.get("classe_id", "")))
@@ -4210,6 +4312,7 @@ func _ao_plantar(indice: int, cultura_id: String) -> void:
 	)
 	_avisar_base(resultado)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("base", str(resultado.get("texto", "")))
 		_atualizar_painel_base()
 		_atualizar_base_visual()
 		_atualizar_inventario()
@@ -4225,6 +4328,7 @@ func _ao_colher(indice: int) -> void:
 	)
 	_avisar_base(resultado)
 	if bool(resultado.get("ok", false)):
+		_registrar_log("base", str(resultado.get("texto", "")))
 		_atualizar_painel_base()
 		_atualizar_base_visual()
 		_atualizar_inventario()
@@ -4244,6 +4348,153 @@ func _avisar_base(resultado: Dictionary) -> void:
 func _atualizar_base_visual() -> void:
 	if is_instance_valid(base_mundo):
 		base_mundo.call("atualizar", personagem, Time.get_unix_time_from_system())
+
+
+# --- Painel da Sala de Log (Marco 20) ---
+
+# Atalho usado pelos sistemas para gravar uma ação no registro público.
+func _registrar_log(categoria_id: String, texto: String) -> void:
+	if personagem.is_empty():
+		return
+	LogSystem.registrar(personagem, categoria_id, texto)
+
+
+func _criar_painel_log(camada: CanvasLayer) -> void:
+	painel_log = PanelContainer.new()
+	painel_log.anchor_left = 0.5
+	painel_log.anchor_right = 0.5
+	painel_log.anchor_top = 0.5
+	painel_log.anchor_bottom = 0.5
+	painel_log.offset_left = -450.0
+	painel_log.offset_right = 450.0
+	painel_log.offset_top = -320.0
+	painel_log.offset_bottom = 320.0
+	painel_log.custom_minimum_size = Vector2(900.0, 640.0)
+	painel_log.visible = false
+	camada.add_child(painel_log)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_log.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Sala de Log"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_log_info = Label.new()
+	rotulo_log_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_log_info)
+
+	var dica := Label.new()
+	dica.text = "Registro público das ações do personagem. Use os filtros para navegar; as entradas mais recentes aparecem primeiro."
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dica.add_theme_color_override("font_color", Color("b8b8b8"))
+	coluna.add_child(dica)
+
+	var dados_log := LogSystem.carregar_dados()
+	var filtros := HFlowContainer.new()
+	filtros.add_theme_constant_override("h_separation", 6)
+	filtros.add_theme_constant_override("v_separation", 6)
+	coluna.add_child(filtros)
+
+	var grupo := ButtonGroup.new()
+	var botao_todos := Button.new()
+	botao_todos.text = "Todos"
+	botao_todos.toggle_mode = true
+	botao_todos.button_group = grupo
+	botao_todos.button_pressed = true
+	botao_todos.pressed.connect(_ao_filtrar_log.bind("todos"))
+	filtros.add_child(botao_todos)
+	for entrada in LogSystem.categorias(dados_log):
+		var info: Dictionary = entrada if entrada is Dictionary else {}
+		if info.is_empty():
+			continue
+		var categoria_id := str(info.get("id", ""))
+		var botao := Button.new()
+		botao.text = str(info.get("nome", categoria_id))
+		botao.toggle_mode = true
+		botao.button_group = grupo
+		botao.pressed.connect(_ao_filtrar_log.bind(categoria_id))
+		filtros.add_child(botao)
+
+	rotulo_log_aviso = Label.new()
+	rotulo_log_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_log_aviso)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+
+	lista_log = VBoxContainer.new()
+	lista_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_log.add_theme_constant_override("separation", 6)
+	rolagem.add_child(lista_log)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Fechar (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_log)
+	coluna.add_child(botao_sair)
+
+
+func _atualizar_painel_log() -> void:
+	if lista_log == null or personagem.is_empty():
+		return
+	for filho in lista_log.get_children():
+		filho.queue_free()
+	var dados_log := LogSystem.carregar_dados()
+	if rotulo_log_info != null:
+		rotulo_log_info.text = "Registro público de %s — %d entrada(s) (limite %d)." % [
+			str(personagem.get("nome", "personagem")),
+			LogSystem.total(personagem),
+			LogSystem.limite(dados_log),
+		]
+	var mostradas := 0
+	for entrada in LogSystem.registros_recentes(personagem):
+		if not entrada is Dictionary:
+			continue
+		var e: Dictionary = entrada
+		var categoria_id := str(e.get("categoria", "geral"))
+		if _filtro_log != "todos" and categoria_id != _filtro_log:
+			continue
+		mostradas += 1
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 8)
+		var quando := Label.new()
+		quando.text = str(e.get("quando", "--/-- --:--"))
+		quando.custom_minimum_size = Vector2(94.0, 0.0)
+		quando.add_theme_color_override("font_color", Color("9a9a9a"))
+		linha.add_child(quando)
+		var etiqueta := Label.new()
+		etiqueta.text = LogSystem.nome_categoria(dados_log, categoria_id)
+		etiqueta.custom_minimum_size = Vector2(96.0, 0.0)
+		etiqueta.add_theme_color_override("font_color", LogSystem.cor_categoria(dados_log, categoria_id))
+		linha.add_child(etiqueta)
+		var texto := Label.new()
+		texto.text = str(e.get("texto", ""))
+		texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(texto)
+		lista_log.add_child(linha)
+	if mostradas == 0:
+		var vazio := Label.new()
+		vazio.text = "Nenhum registro nesta categoria ainda."
+		vazio.add_theme_color_override("font_color", Color("9a9a9a"))
+		lista_log.add_child(vazio)
+
+
+func _ao_filtrar_log(categoria_id: String) -> void:
+	_filtro_log = categoria_id
+	_atualizar_painel_log()
 
 
 func _atualizar_hud_progresso() -> void:
