@@ -10,6 +10,8 @@ var _tempo_travado := 0.0               # Detecta quando bate em obstáculo e pa
 var _marcador: MeshInstance3D           # Marcador visual do ponto clicado
 var interacao_bloqueada := false        # Ficha/habilidades/inventário abertos
 var multiplicador_velocidade := 1.0     # Passiva racial (fadas +12%)
+# Marco de teste: V liga a super velocidade de exploração (×4).
+var multiplicador_teste := 1.0
 # Mapa procedural: o spawn de verdade (centro da cidade inicial), definido
 # pelo main.gd. É para cá que o jogador volta se cair do mapa.
 var posicao_inicial := Vector3(0.0, 2.05, 0.0)
@@ -67,6 +69,15 @@ func _ready() -> void:
 	add_child(_marcador)
 	_marcador.top_level = true
 	_marcador.visible = false
+
+
+# Teste de exploração: liga/desliga a super velocidade. Devolve true quando ligada.
+func alternar_velocidade_teste() -> bool:
+	if multiplicador_teste > 1.0:
+		multiplicador_teste = 1.0
+	else:
+		multiplicador_teste = Cfg.VELOCIDADE_TESTE_MULTIPLICADOR
+	return multiplicador_teste > 1.0
 
 
 # Chamado pelo main.gd ao abrir/fechar C, K ou I.
@@ -161,7 +172,7 @@ func _physics_process(delta: float) -> void:
 			direcao = ate_destino.normalized()
 
 	# Aceleração suave no plano horizontal.
-	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR * multiplicador_velocidade
+	var alvo := direcao * Cfg.VELOCIDADE_JOGADOR * multiplicador_velocidade * multiplicador_teste
 	velocity.x = move_toward(velocity.x, alvo.x, Cfg.ACELERACAO_JOGADOR * delta)
 	velocity.z = move_toward(velocity.z, alvo.z, Cfg.ACELERACAO_JOGADOR * delta)
 

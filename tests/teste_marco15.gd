@@ -119,6 +119,14 @@ func _run() -> void:
 	_verificar(cena.get("mobs_no_mundo").size() == 12, "mundo criou os 12 mobs")
 	_verificar(str(cena.rotulo_area.text).contains("Campos do Vale"), "HUD começa na área Campos do Vale")
 
+	# Super velocidade de teste (V): liga e desliga.
+	cena.jogador_atual.call("alternar_velocidade_teste")
+	_verificar(is_equal_approx(float(cena.jogador_atual.get("multiplicador_teste")), Cfg.VELOCIDADE_TESTE_MULTIPLICADOR),
+		"super velocidade de teste liga (×%.0f)" % Cfg.VELOCIDADE_TESTE_MULTIPLICADOR)
+	cena.jogador_atual.call("alternar_velocidade_teste")
+	_verificar(is_equal_approx(float(cena.jogador_atual.get("multiplicador_teste")), 1.0),
+		"super velocidade de teste desliga")
+
 	# No mapa procedural o centro da Floresta é escolhido pela seed;
 	# usa o centro real de areas_mundo em vez do valor fixo antigo.
 	var centro_floresta := Vector3(0.0, 0.05, -90.0)

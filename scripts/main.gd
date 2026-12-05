@@ -814,7 +814,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -1233,6 +1233,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F5:
 		_salvar_manualmente()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_V:
+		if is_instance_valid(jogador_atual):
+			var rapido: bool = bool(jogador_atual.call("alternar_velocidade_teste"))
+			_mostrar_mensagem_farm(
+				"Super velocidade de teste: %s (×%.0f)" % [
+					"ligada" if rapido else "desligada",
+					float(Cfg.VELOCIDADE_TESTE_MULTIPLICADOR)
+				],
+				Color("8fe3ff")
+			)
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_B and not personagem.is_empty():
 		get_viewport().set_input_as_handled()

@@ -25,6 +25,8 @@ const GRADE_TERRENO := 256              # 256 divisões = 257×257 vértices
 # --- Jogador ---
 const VELOCIDADE_JOGADOR := 7.0
 const ACELERACAO_JOGADOR := 50.0
+# Teste de exploração: V liga/desliga a super velocidade (×4).
+const VELOCIDADE_TESTE_MULTIPLICADOR := 4.0
 const GRAVIDADE := 25.0
 const VELOCIDADE_GIRO := 12.0
 
