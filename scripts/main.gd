@@ -37,6 +37,7 @@ const AltarAscensao = preload("res://scripts/ascension_altar.gd")
 const EstatuaAscensao = preload("res://scripts/ascension_statue.gd")
 const Reino = preload("res://scripts/reino_system.gd")
 const ColetorNPC = preload("res://scripts/collector_npc.gd")
+const Divino = preload("res://scripts/divine_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -217,6 +218,11 @@ var _reino_aberto := false
 var _tempo_atualizacao_reino := 0.0
 var coletores_mundo: Array = []
 var dados_coletores: Dictionary = {}
+# Mana, Adoração e Medo (Marco 24): medidores divinos no painel do reino.
+var dados_divino: Dictionary = {}
+var rotulo_divino_info: Label
+var botao_desastre: Button
+var botao_bencao: Button
 
 
 func _ready() -> void:
@@ -227,6 +233,7 @@ func _ready() -> void:
 	dados_montarias = Montaria.carregar_dados()
 	dados_deuses = Ascensao.carregar_dados()
 	dados_coletores = Reino.carregar_dados()
+	dados_divino = Divino.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -241,6 +248,9 @@ func _ready() -> void:
 	areas_mundo = dados_planeta.get("areas", [])
 	_posicao_inicial = dados_planeta.get("spawn", Cfg.POSICAO_INICIAL)
 	personagem["planeta"] = dados_planeta.get("planeta", {})
+	# O id do planeta pode ter sido definido agora; garante o estado divino nele.
+	if not personagem.is_empty():
+		Divino.normalizar_personagem(personagem, dados_divino)
 	_criar_acoes_de_input()
 	_criar_ambiente()
 	_criar_terreno()
@@ -290,6 +300,8 @@ func _normalizar_dados_progresso() -> void:
 	Ascensao.normalizar_personagem(personagem)
 	# Reino do Deus (Marco 23): recursos, coletores e forja.
 	Reino.normalizar_personagem(personagem)
+	# Mana, Adoração e Medo (Marco 24): medidores por planeta e mana compartilhada.
+	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
 	Missoes.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
@@ -2229,7 +2241,7 @@ func _criar_hud() -> void:
 	rotulo_reino_hud.offset_left = -620.0
 	rotulo_reino_hud.offset_right = -16.0
 	rotulo_reino_hud.offset_top = 138.0
-	rotulo_reino_hud.offset_bottom = 168.0
+	rotulo_reino_hud.offset_bottom = 198.0
 	rotulo_reino_hud.add_theme_color_override("font_outline_color", Color.BLACK)
 	rotulo_reino_hud.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_reino_hud)
@@ -3001,12 +3013,17 @@ func _process(delta: float) -> void:
 		_atualizar_base_visual()
 		if _base_aberta:
 			_atualizar_painel_base()
-	# Reino do Deus (Marco 23): os coletores produzem mesmo com o painel fechado.
+	# Reino do Deus (Marco 23) e medidores divinos (Marco 24): produção e
+	# regeneração continuam mesmo com o painel fechado.
 	_tempo_atualizacao_reino += delta
 	if _tempo_atualizacao_reino >= 1.0:
 		_tempo_atualizacao_reino = 0.0
 		if not personagem.is_empty():
-			Reino.produzir(personagem, Time.get_unix_time_from_system())
+			var agora := Time.get_unix_time_from_system()
+			Divino.atualizar(personagem, agora, dados_divino)
+			Reino.produzir(
+				personagem, agora, dados_coletores, Divino.bonus_producao(personagem, "", dados_divino)
+			)
 			_atualizar_hud_reino()
 			if _reino_aberto:
 				_atualizar_painel_reino()
@@ -4622,7 +4639,11 @@ func _abrir_reino() -> void:
 	if _reino_aberto:
 		return
 	_reino_aberto = true
-	Reino.produzir(personagem, Time.get_unix_time_from_system())
+	var agora := Time.get_unix_time_from_system()
+	Divino.atualizar(personagem, agora, dados_divino)
+	Reino.produzir(
+		personagem, agora, dados_coletores, Divino.bonus_producao(personagem, "", dados_divino)
+	)
 	if painel_reino != null:
 		painel_reino.visible = true
 	if rotulo_reino_aviso != null:
@@ -4653,16 +4674,32 @@ func _fechar_reino() -> void:
 func _atualizar_painel_reino() -> void:
 	if lista_reino_coletores == null or personagem.is_empty():
 		return
-	Reino.produzir(personagem, Time.get_unix_time_from_system())
+	var agora := Time.get_unix_time_from_system()
+	Divino.atualizar(personagem, agora, dados_divino)
+	var bonus_medo := Divino.bonus_producao(personagem, "", dados_divino)
+	Reino.produzir(personagem, agora, dados_coletores, bonus_medo)
 	if rotulo_reino_info != null:
 		rotulo_reino_info.text = "Planeta do Deus — visão RTS. Coletores trabalham em tempo real e abastecem a forja."
 	if rotulo_reino_recursos != null:
 		rotulo_reino_recursos.text = Reino.texto_status(personagem, dados_coletores)
 	if rotulo_reino_forja != null:
 		rotulo_reino_forja.text = Reino.texto_forja(personagem, dados_coletores)
+	if rotulo_divino_info != null:
+		rotulo_divino_info.text = "%s\n%s" % [
+			Divino.texto_status(personagem, dados_divino),
+			Divino.texto_efeito(personagem, dados_divino),
+		]
+	var pronto_desastre := Divino.disponivel(personagem, "desastre", agora, dados_divino)
+	if botao_desastre != null:
+		botao_desastre.disabled = not bool(pronto_desastre.get("ok", false))
+		botao_desastre.tooltip_text = str(pronto_desastre.get("texto", ""))
+	var pronto_bencao := Divino.disponivel(personagem, "bencao", agora, dados_divino)
+	if botao_bencao != null:
+		botao_bencao.disabled = not bool(pronto_bencao.get("ok", false))
+		botao_bencao.tooltip_text = str(pronto_bencao.get("texto", ""))
 	for filho in lista_reino_coletores.get_children():
 		filho.queue_free()
-	var producao := Reino.producao_por_minuto(personagem, dados_coletores)
+	var producao := Reino.producao_por_minuto(personagem, dados_coletores, bonus_medo)
 	for entrada in Reino.coletores_disponiveis(dados_coletores):
 		if not entrada is Dictionary:
 			continue
@@ -4702,13 +4739,46 @@ func _atualizar_painel_reino() -> void:
 func _ao_criar_coletor(tipo_id: String) -> void:
 	if not _reino_aberto:
 		return
+	var agora := Time.get_unix_time_from_system()
 	var resultado := Reino.criar_coletor(
-		personagem, tipo_id, Time.get_unix_time_from_system(), dados_coletores
+		personagem, tipo_id, agora, dados_coletores,
+		Divino.bonus_producao(personagem, "", dados_divino)
 	)
 	_avisar_reino(resultado)
 	if bool(resultado.get("ok", false)):
 		_registrar_log("reino", str(resultado.get("texto", "")))
 		_sincronizar_coletores_mundo()
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+# Desastre básico (Marco 24): gera medo e reduz a Adoração. Os poderes
+# climáticos completos ficam para o Marco 25.
+func _ao_desastre() -> void:
+	if not _reino_aberto:
+		return
+	var resultado := Divino.registrar_desastre(
+		personagem, Time.get_unix_time_from_system(), dados_divino
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+# Bênção básica (Marco 24): reduz o medo e recupera a Adoração.
+func _ao_bencao() -> void:
+	if not _reino_aberto:
+		return
+	var resultado := Divino.registrar_bencao(
+		personagem, Time.get_unix_time_from_system(), dados_divino
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
 		_atualizar_painel_reino()
 		_atualizar_hud_reino()
 		_salvar_personagem()
@@ -4729,9 +4799,13 @@ func _atualizar_hud_reino() -> void:
 	if personagem.is_empty() or not Ascensao.concluida(personagem):
 		rotulo_reino_hud.text = ""
 		return
-	rotulo_reino_hud.text = "Reino (G): %d/%d coletores  |  Farm +%d%%" % [
+	rotulo_reino_hud.text = "Reino (G): %d/%d coletores  |  Farm +%d%%\nAdoração %s  |  Medo %s  |  Mana %s/%s" % [
 		Reino.populacao(personagem), Reino.populacao_maxima(personagem),
 		roundi(Reino.bonus_farm(personagem, dados_coletores) * 100.0),
+		Divino.formatar(Divino.adoracao(personagem)),
+		Divino.formatar(Divino.medo(personagem)),
+		Divino.formatar(Divino.mana(personagem)),
+		Divino.formatar(Divino.mana_maxima(personagem, dados_divino)),
 	]
 
 
@@ -4777,8 +4851,28 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	rotulo_reino_forja.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_reino_forja)
 
+	rotulo_divino_info = Label.new()
+	rotulo_divino_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_divino_info)
+
+	var linha_poderes := HBoxContainer.new()
+	linha_poderes.add_theme_constant_override("separation", 8)
+	coluna.add_child(linha_poderes)
+
+	botao_desastre = Button.new()
+	botao_desastre.text = "Desastre (+25 medo, -10 Adoração)"
+	botao_desastre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_desastre.pressed.connect(_ao_desastre)
+	linha_poderes.add_child(botao_desastre)
+
+	botao_bencao = Button.new()
+	botao_bencao.text = "Bênção (-25 medo, +5 Adoração)"
+	botao_bencao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_bencao.pressed.connect(_ao_bencao)
+	linha_poderes.add_child(botao_bencao)
+
 	var dica := Label.new()
-	dica.text = "Cada coletor produz em tempo real e aumenta o farm. Madeira, ouro e mana também abastecem a forja do reino."
+	dica.text = "Cada coletor produz em tempo real e aumenta o farm. Madeira, ouro e mana também abastecem a forja do reino. O medo acelera madeira, comida e ouro, mas reduz a Adoração e a mana; só a bênção o diminui."
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(dica)
 

@@ -8,6 +8,8 @@ extends RefCounted
 const ARQUIVO_DADOS := "res://data/coletores.json"
 # Só estes recursos vão para o estoque da forja. A comida sustenta a população.
 const RECURSOS_FORJA := ["madeira", "ouro", "mana"]
+# O medo dos NPCs (Marco 24) acelera a produção destes recursos.
+const RECURSOS_MEDO := ["madeira", "comida", "ouro"]
 
 static var _cache: Dictionary = {}
 
@@ -163,8 +165,11 @@ static func bonus_farm(personagem: Dictionary, dados: Dictionary = {}) -> float:
 
 
 # Produção somada de cada recurso por minuto, com o nível do coletor.
-static func producao_por_minuto(personagem: Dictionary, dados: Dictionary = {}) -> Dictionary:
+# O bônus de medo (Marco 24) vale só para madeira, comida e ouro.
+static func producao_por_minuto(personagem: Dictionary, dados: Dictionary = {},
+		bonus_medo: float = 0.0) -> Dictionary:
 	var dados_reino := dados if not dados.is_empty() else carregar_dados()
+	var fator_medo := 1.0 + maxf(0.0, bonus_medo)
 	var resultado: Dictionary = {}
 	for info in recursos(dados_reino):
 		if not info is Dictionary:
@@ -185,6 +190,8 @@ static func producao_por_minuto(personagem: Dictionary, dados: Dictionary = {}) 
 			continue
 		var nivel := maxi(1, int(c.get("nivel", 1)))
 		var multiplicador := 1.0 + 0.25 * float(nivel - 1)
+		if RECURSOS_MEDO.has(rid):
+			multiplicador *= fator_medo
 		resultado[rid] = float(resultado.get(rid, 0.0)) \
 			+ float(tipo.get("producao", 0.0)) * multiplicador
 	return resultado
@@ -192,8 +199,9 @@ static func producao_por_minuto(personagem: Dictionary, dados: Dictionary = {}) 
 
 # Acumula a produção desde a última chamada. O tempo offline é limitado para
 # a produção não crescer sem controle. Parte da madeira, do ouro e da mana
-# vai para a forja.
-static func produzir(personagem: Dictionary, agora: float, dados: Dictionary = {}) -> Dictionary:
+# vai para a forja. O bônus de medo é aplicado antes da divisão da forja.
+static func produzir(personagem: Dictionary, agora: float, dados: Dictionary = {},
+		bonus_medo: float = 0.0) -> Dictionary:
 	if personagem.is_empty():
 		return {}
 	var dados_reino := dados if not dados.is_empty() else carregar_dados()
@@ -207,7 +215,7 @@ static func produzir(personagem: Dictionary, agora: float, dados: Dictionary = {
 	if decorrido <= 0.0:
 		return {"ok": false, "texto": "Ainda não há tempo para produzir."}
 	decorrido = minf(decorrido, regra(dados_reino, "limite_offline_segundos", 28800.0))
-	var por_minuto := producao_por_minuto(personagem, dados_reino)
+	var por_minuto := producao_por_minuto(personagem, dados_reino, bonus_medo)
 	var fracao := regra(dados_reino, "fracao_forja", 0.25)
 	var atuais := recursos_atuais(personagem)
 	var estoque := forja(personagem)
@@ -268,9 +276,9 @@ static func pode_criar(personagem: Dictionary, tipo_id: String, dados: Dictionar
 
 
 static func criar_coletor(personagem: Dictionary, tipo_id: String, agora: float,
-		dados: Dictionary = {}) -> Dictionary:
+		dados: Dictionary = {}, bonus_medo: float = 0.0) -> Dictionary:
 	var dados_reino := dados if not dados.is_empty() else carregar_dados()
-	produzir(personagem, agora, dados_reino)
+	produzir(personagem, agora, dados_reino, bonus_medo)
 	var checagem := pode_criar(personagem, tipo_id, dados_reino)
 	if not bool(checagem.get("ok", false)):
 		return checagem

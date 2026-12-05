@@ -1,0 +1,25 @@
+{
+  "regras": {
+    "adoracao_inicial": 50.0,
+    "adoracao_maxima": 100.0,
+    "medo_maximo": 100.0,
+    "mana_inicial": 40.0,
+    "mana_base_maxima": 100.0,
+    "mana_por_coletor": 20.0,
+    "mana_por_adoracao_minuto": 0.5,
+    "adoracao_regen_minuto": 2.0,
+    "adoracao_por_coletor_minuto": 0.5,
+    "medo_penalidade_adoracao": 0.05,
+    "medo_bonus_producao_maximo": 0.5,
+    "medo_penalidade_mana": 0.5,
+    "desastre_medo": 25.0,
+    "desastre_adoracao": 10.0,
+    "desastre_custo_mana": 30.0,
+    "desastre_recarga": 60.0,
+    "bencao_medo": 25.0,
+    "bencao_adoracao": 5.0,
+    "bencao_custo_mana": 20.0,
+    "bencao_recarga": 60.0,
+    "limite_offline_segundos": 28800.0
+  }
+}
