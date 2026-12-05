@@ -1,9 +1,9 @@
-# Personagem jogador: humanóide low-poly que anda com WASD/setas ou
-# clicando no chão. A colisão continua sendo uma cápsula invisível.
+# Personagem jogador: modelo animado do Quaternius que anda com WASD/setas
+# ou clicando no chão. A colisão continua sendo uma cápsula invisível.
 extends CharacterBody3D
 
 const Cfg = preload("res://data/game_config.gd")
-const Estilo = preload("res://scripts/visual_style.gd")
+const Animado = preload("res://scripts/animated_character.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 
 var _destino := Vector3.ZERO            # Ponto clicado no chão
@@ -24,7 +24,10 @@ var _tem_ponto_olhar := false
 # colisão continua de pé para não afundar no chão).
 var ajoelhado := false
 var _corpo: Node3D
-var _nariz: MeshInstance3D
+# Gênero usado para escolher o modelo Quaternius (Feminino/Masculino).
+# O main.gd define antes de adicionar o jogador à árvore.
+var genero_visual := "Masculino"
+var _animado: Node3D
 # Estábulo e montaria (Marco 20): visual simples e multiplicador de velocidade.
 var multiplicador_montaria := 1.0
 var _montaria_visual: Node3D
@@ -40,31 +43,22 @@ func _ready() -> void:
 	# descida e ele caía/flutuava — 0,5 m mantém ele grudado na ladeira.
 	floor_snap_length = 0.5
 
-	# Corpo low-poly (Marco 18): pernas, torso, braços e cabeça em malhas
-	# simples com cel-shading. A colisão abaixo continua sendo a cápsula.
-	var visual := Node3D.new()
+	# Corpo animado (Quaternius): o modelo e o AnimationPlayer ficam neste
+	# nó. A colisão abaixo continua sendo a cápsula invisível.
+	var visual := Animado.new()
 	visual.name = "VisualJogador"
 	add_child(visual)
 	_corpo = visual
-
-	var azul := Estilo.cor("jogador")
-	var calca := Estilo.cor("jogador_calca")
-	var pele := Estilo.cor("jogador_pele")
-
-	# Pernas (pés em y = 0).
-	Estilo.caixa(visual, Vector3(0.22, 0.62, 0.26), calca, Vector3(-0.16, 0.31, 0.0))
-	Estilo.caixa(visual, Vector3(0.22, 0.62, 0.26), calca, Vector3(0.16, 0.31, 0.0))
-	# Torso e cinto.
-	Estilo.caixa(visual, Vector3(0.60, 0.60, 0.34), azul, Vector3(0.0, 0.94, 0.0))
-	Estilo.caixa(visual, Vector3(0.62, 0.10, 0.36), calca.darkened(0.2), Vector3(0.0, 0.62, 0.0))
-	# Braços.
-	Estilo.caixa(visual, Vector3(0.16, 0.54, 0.18), calca, Vector3(-0.38, 0.92, 0.0))
-	Estilo.caixa(visual, Vector3(0.16, 0.54, 0.18), calca, Vector3(0.38, 0.92, 0.0))
-	# Cabeça, cabelo e o "nariz" amarelo que indica a frente (-Z).
-	Estilo.esfera(visual, 0.26, pele, Vector3(0.0, 1.48, 0.0))
-	Estilo.caixa(visual, Vector3(0.46, 0.14, 0.40), Estilo.cor("cabelo"), Vector3(0.0, 1.70, 0.02))
-	_nariz = Estilo.caixa(visual, Vector3(0.16, 0.12, 0.16), Estilo.cor("destaque"),
-		Vector3(0.0, 1.46, -0.28))
+	_animado = visual
+	if not visual.configurar(genero_visual, 1.0):
+		# Fallback mínimo: se o GLB não carregar, o jogo continua jogável.
+		var marcador := MeshInstance3D.new()
+		var caixa := BoxMesh.new()
+		caixa.size = Vector3(0.55, 1.7, 0.35)
+		marcador.mesh = caixa
+		marcador.material_override = Cfg.criar_material(Color("3b6fd4"))
+		marcador.position.y = 0.85
+		visual.add_child(marcador)
 
 	_construir_montaria()
 
@@ -173,15 +167,28 @@ func limpar_olhar() -> void:
 	_tem_ponto_olhar = false
 
 
-# Ajoelha no santuário: o corpo desce e encolhe um pouco, sem mexer na
-# colisão. Ao levantar, volta exatamente ao visual de pé.
+# Ajoelha no santuário usando a animação de agachamento do Quaternius,
+# sem mexer na colisão. Ao levantar, volta ao idle.
 func definir_ajoelhado(ativo: bool) -> void:
 	ajoelhado = ativo
-	if _corpo != null:
-		# O visual inteiro encolhe a partir dos pés; a colisão não muda.
-		# O nariz é filho do corpo, então acompanha a escala sozinho.
-		_corpo.position.y = 0.0
-		_corpo.scale = Vector3(1.0, 0.64, 1.0) if ativo else Vector3.ONE
+	if _animado != null:
+		if ativo:
+			_animado.call("tocar_ajoelhado")
+		else:
+			_animado.call("tocar_idle")
+
+
+# Escolhe a animação de acordo com o estado. "correndo" usa Sprint; o
+# padrão é Walk. Ajoelhado tem prioridade (prece).
+func _atualizar_animacao(movendo: bool, correndo: bool) -> void:
+	if _animado == null:
+		return
+	if ajoelhado:
+		_animado.call("tocar_ajoelhado")
+	elif movendo:
+		_animado.call("tocar_movimento", correndo)
+	else:
+		_animado.call("tocar_idle")
 
 
 # Clique esquerdo no chão = definir novo destino.
@@ -228,6 +235,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_olhar_para_camera(delta)
 		move_and_slide()
+		_atualizar_animacao(false, false)
 		_marcador.visible = false
 		return
 
@@ -269,6 +277,14 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, angulo_alvo, clampf(Cfg.VELOCIDADE_GIRO * delta, 0.0, 1.0))
 
 	move_and_slide()
+
+	# Animação de exploração: idle parado, walk andando e sprint em
+	# super velocidade/montaria. O limiar evita piscar entre clipes.
+	var velocidade_horizontal := Vector2(velocity.x, velocity.z).length()
+	var movendo := velocidade_horizontal > 0.15
+	var correndo := multiplicador_teste > 1.0 or multiplicador_montaria > 1.0 \
+		or velocidade_horizontal > Cfg.VELOCIDADE_JOGADOR * 1.4
+	_atualizar_animacao(movendo, correndo)
 
 	# Se o clique levou a um obstáculo e ele ficou parado, desiste do destino.
 	if _indo_para_destino:

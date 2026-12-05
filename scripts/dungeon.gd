@@ -292,6 +292,7 @@ func _criar_bau_visual() -> void:
 func _criar_jogador() -> CharacterBody3D:
 	var novo_jogador := JogadorScript.new() as CharacterBody3D
 	novo_jogador.position = Vector3(0.0, 0.05, 8.0)
+	novo_jogador.set("genero_visual", str(personagem.get("genero", "Masculino")))
 	novo_jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(novo_jogador)
 	return novo_jogador

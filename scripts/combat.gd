@@ -12,6 +12,7 @@ const Prece = preload("res://scripts/prayer_system.gd")
 const Missoes = preload("res://scripts/quest_system.gd")
 const LogSystem = preload("res://scripts/log_system.gd")
 const Ascensao = preload("res://scripts/ascension_system.gd")
+const Animado = preload("res://scripts/animated_character.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -154,13 +155,17 @@ func _criar_cenario() -> void:
 	chao.position.y = -0.05
 	add_child(chao)
 
-	modelo_jogador = _criar_figura(Color("3b6fd4"), Color("f2c14e"))
-	modelo_jogador.position = Vector3(-3.2, 0.0, 0.0)
-	add_child(modelo_jogador)
-	modelo_inimigo = _criar_figura(Color("9e3f3f"), Color("d9b58c"))
-	modelo_inimigo.position = Vector3(3.2, 0.0, 0.0)
+	# Jogador de frente para o inimigo (+X) e inimigo de frente para o
+	# jogador (-X). O modelo do Quaternius olha para -Z internamente.
+	modelo_jogador = _criar_personagem_animado(
+		Vector3(-3.2, 0.0, 0.0), -PI * 0.5, _genero_jogador(),
+		1.2, Color.WHITE, false, Color("3b6fd4"), Color("f2c14e")
+	)
+	modelo_inimigo = _criar_personagem_animado(
+		Vector3(3.2, 0.0, 0.0), PI * 0.5, "Masculino",
+		1.2, Color(1.0, 0.55, 0.55), true, Color("9e3f3f"), Color("d9b58c")
+	)
 	modelo_inimigo.scale = Vector3.ONE * escala_inimigo
-	add_child(modelo_inimigo)
 	_configurar_camera(camera)
 
 
@@ -176,6 +181,98 @@ func _configurar_camera(camera: Camera3D) -> void:
 		camera.fov = 50.0
 		camera.look_at(Vector3(0.0, 0.8, 0.0), Vector3.UP)
 	camera.current = true
+
+
+# Gênero salvo na ficha define o modelo do jogador no combate.
+func _genero_jogador() -> String:
+	var genero := str(personagem.get("genero", "Masculino")).to_lower()
+	if genero.begins_with("fem") or genero.begins_with("f"):
+		return "Feminino"
+	return "Masculino"
+
+
+# Cria o nó animado já na árvore (o AnimationPlayer precisa estar dentro
+# dela para tocar) e usa a figura de caixas como fallback se o GLB falhar.
+func _criar_personagem_animado(posicao: Vector3, rotacao_y: float, genero: String,
+		escala: float, tom: Color, tingir: bool,
+		cor_fallback: Color, cor_cabeca_fallback: Color) -> Node3D:
+	var figura := Animado.new()
+	figura.position = posicao
+	figura.rotation.y = rotacao_y
+	add_child(figura)
+	if not figura.configurar(genero, escala, tom, tingir):
+		var fallback := _criar_figura(cor_fallback, cor_cabeca_fallback)
+		figura.add_child(fallback)
+	return figura
+
+
+# --- Atalhos de animação (funcionam mesmo se o modelo for o fallback) ---
+
+func _tocar_idle(modelo: Node3D) -> void:
+	if modelo != null and modelo.has_method("tocar_idle"):
+		modelo.call("tocar_idle")
+
+
+func _tocar_morte(modelo: Node3D) -> void:
+	if modelo != null and modelo.has_method("tocar_morte"):
+		modelo.call("tocar_morte")
+
+
+func _tocar_item(modelo: Node3D) -> void:
+	if modelo != null and modelo.has_method("tocar_item"):
+		modelo.call("tocar_item")
+
+
+func _tocar_magia(modelo: Node3D) -> void:
+	if modelo != null and modelo.has_method("tocar_magia"):
+		modelo.call("tocar_magia")
+
+
+func _tocar_defesa(modelo: Node3D) -> void:
+	if modelo != null and modelo.has_method("tocar_defesa"):
+		modelo.call("tocar_defesa")
+
+
+# Espera a duração do clipe no modelo; sem modelo animado, usa um tempo curto.
+func _esperar_animacao(modelo: Node3D, nome: String, velocidade: float = 1.0) -> void:
+	var tempo := 0.3
+	if modelo != null and modelo.has_method("duracao"):
+		tempo = float(modelo.call("duracao", nome, velocidade))
+	await get_tree().create_timer(maxf(0.15, tempo)).timeout
+
+
+# Ataque corpo a corpo: avanço curto + clipe. O inimigo usa o soco (mais
+# rápido); o jogador usa o golpe de espada.
+func _animar_golpe(modelo: Node3D, posicao_avanco: float, rapido: bool = false) -> void:
+	if modelo == null:
+		return
+	if modelo.has_method("tocar_ataque"):
+		modelo.call("tocar_ataque", rapido)
+	var posicao_inicial := modelo.position.x
+	var animacao := create_tween()
+	animacao.tween_property(modelo, "position:x", posicao_avanco, 0.12)
+	animacao.tween_property(modelo, "position:x", posicao_inicial, 0.16)
+	var nome := "Punch_Jab" if rapido else "Sword_Attack"
+	await _esperar_animacao(modelo, nome, 1.4)
+	_tocar_idle(modelo)
+
+
+# Recebeu dano sem morrer: toca Hit_Chest e volta ao idle.
+func _animar_dano(modelo: Node3D) -> void:
+	if modelo == null:
+		return
+	if modelo.has_method("tocar_dano"):
+		modelo.call("tocar_dano")
+	await _esperar_animacao(modelo, "Hit_Chest", 1.0)
+	_tocar_idle(modelo)
+
+
+# Morte: toca Death01 e deixa o clipe terminar antes de mostrar o resultado.
+func _animar_morte(modelo: Node3D) -> void:
+	if modelo == null:
+		return
+	_tocar_morte(modelo)
+	await _esperar_animacao(modelo, "Death01", 1.0)
 
 
 func _criar_figura(cor_corpo: Color, cor_cabeca: Color) -> Node3D:
@@ -379,9 +476,11 @@ func _ao_atacar():
 	_atualizar_barras()
 	await _animar_golpe(modelo_jogador, -2.25)
 	if vida_inimigo <= 0:
-		_finalizar_combate(true)
+		await _animar_morte(modelo_inimigo)
+		_finalizar_combate(true, false)
 		return
-	await get_tree().create_timer(0.45).timeout
+	await _animar_dano(modelo_inimigo)
+	await get_tree().create_timer(0.2).timeout
 	await _turno_inimigo()
 
 
@@ -392,7 +491,9 @@ func _ao_defender():
 	_botao_ativar_acoes(false)
 	defendendo = true
 	rotulo_estado.text = "%s se prepara para bloquear o próximo golpe." % personagem.get("nome", "Você")
-	await get_tree().create_timer(0.35).timeout
+	_tocar_defesa(modelo_jogador)
+	await _esperar_animacao(modelo_jogador, "Spell_Simple_Enter", 1.2)
+	_tocar_idle(modelo_jogador)
 	await _turno_inimigo()
 
 
@@ -419,7 +520,10 @@ func _ao_usar_pocao():
 	rotulo_estado.text = "Poção usada: recuperou %d de vida. A poção foi consumida." % recuperada
 	_atualizar_barras()
 	_salvar_personagem()
-	await get_tree().create_timer(0.35).timeout
+	# Animação de usar item (a Poção de Vida é consumida no inventário).
+	_tocar_item(modelo_jogador)
+	await _esperar_animacao(modelo_jogador, "Interact", 2.0)
+	_tocar_idle(modelo_jogador)
 	await _turno_inimigo()
 
 
@@ -434,7 +538,7 @@ func _turno_inimigo():
 		await get_tree().create_timer(0.5).timeout
 		_iniciar_turno_jogador()
 		return
-	await _animar_golpe(modelo_inimigo, 2.25)
+	await _animar_golpe(modelo_inimigo, 2.25, true)
 	var defesa := maxf(0.0, float(atributos_derivados["defesa"]))
 	var reducao := defesa / (defesa + ESCALA_DEFESA)
 	var dano := maxi(1, roundi(float(dano_inimigo) * (1.0 - reducao)))
@@ -449,8 +553,10 @@ func _turno_inimigo():
 			await get_tree().create_timer(0.5).timeout
 			_iniciar_turno_jogador()
 			return
-		_finalizar_combate(false)
+		await _animar_morte(modelo_jogador)
+		_finalizar_combate(false, false)
 		return
+	await _animar_dano(modelo_jogador)
 	_iniciar_turno_jogador()
 
 
@@ -482,21 +588,16 @@ func _iniciar_turno_jogador() -> void:
 	turno_ocupado = false
 	_botao_ativar_acoes(true)
 	_atualizar_barras()
+	# Garante que os dois voltem ao idle no começo do turno do jogador.
+	_tocar_idle(modelo_jogador)
+	_tocar_idle(modelo_inimigo)
 
 
 func _raca_id() -> String:
 	return str(personagem.get("raca_id", ""))
 
 
-func _animar_golpe(modelo: Node3D, posicao_avanco: float):
-	var posicao_inicial := modelo.position.x
-	var animacao := create_tween()
-	animacao.tween_property(modelo, "position:x", posicao_avanco, 0.12)
-	animacao.tween_property(modelo, "position:x", posicao_inicial, 0.16)
-	await animacao.finished
-
-
-func _finalizar_combate(vitoria: bool) -> void:
+func _finalizar_combate(vitoria: bool, animar_morte: bool = true) -> void:
 	combate_encerrado = true
 	combate_vencido = vitoria
 	turno_ocupado = false
@@ -552,6 +653,14 @@ func _finalizar_combate(vitoria: bool) -> void:
 			rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
 		LogSystem.registrar(personagem, "combate", "Foi derrotado por %s." % nome_inimigo)
 		_salvar_personagem()
+
+	# Quem perdeu fica caído; quem venceu volta ao idle.
+	if animar_morte:
+		if vitoria:
+			_tocar_morte(modelo_inimigo)
+		else:
+			_tocar_morte(modelo_jogador)
+	_tocar_idle(modelo_jogador if vitoria else modelo_inimigo)
 
 
 func _botao_ativar_acoes(ativar: bool) -> void:
@@ -624,6 +733,9 @@ func _ao_usar_habilidade(indice: int) -> void:
 	var efeito := str(habilidade.get("efeito", "dano"))
 	var poder := SistemaHabilidades.poder(habilidade)
 	var nome := str(habilidade.get("nome", "Habilidade"))
+	# Habilidades de inteligência/sabedoria/carisma usam a animação de magia;
+	# as demais usam o golpe corpo a corpo.
+	var escala_magica := str(habilidade.get("escala", "")) in ["inteligencia", "sabedoria", "carisma"]
 
 	match efeito:
 		"dano":
@@ -636,7 +748,12 @@ func _ao_usar_habilidade(indice: int) -> void:
 				bonus_proximo_ataque = 0.0
 			vida_inimigo = maxi(0, vida_inimigo - dano)
 			rotulo_estado.text = "%s usa %s e causa %d de dano." % [personagem.get("nome", "Você"), nome, dano]
-			await _animar_golpe(modelo_jogador, -2.25)
+			if escala_magica:
+				_tocar_magia(modelo_jogador)
+				await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
+				_tocar_idle(modelo_jogador)
+			else:
+				await _animar_golpe(modelo_jogador, -2.25)
 		"cura":
 			var cura := maxi(1, roundi(float(atributos_derivados["cura"]) * poder * multiplicador \
 				* SistemaRacas.multiplicador_cura(_raca_id())))
@@ -645,6 +762,9 @@ func _ao_usar_habilidade(indice: int) -> void:
 			rotulo_estado.text = "%s usa %s e recupera %d de vida." % [
 				personagem.get("nome", "Você"), nome, vida_jogador - antes
 			]
+			_tocar_magia(modelo_jogador)
+			await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
+			_tocar_idle(modelo_jogador)
 		"mana":
 			var recuperado := maxi(1.0, mana_maxima_jogador * poder * multiplicador)
 			var antes := mana_jogador
@@ -652,28 +772,43 @@ func _ao_usar_habilidade(indice: int) -> void:
 			rotulo_estado.text = "%s usa %s e recupera %.0f de mana." % [
 				personagem.get("nome", "Você"), nome, mana_jogador - antes
 			]
+			_tocar_magia(modelo_jogador)
+			await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
+			_tocar_idle(modelo_jogador)
 		"defesa":
 			defendendo = true
 			rotulo_estado.text = "%s usa %s e prepara uma defesa." % [personagem.get("nome", "Você"), nome]
+			_tocar_defesa(modelo_jogador)
+			await _esperar_animacao(modelo_jogador, "Spell_Simple_Enter", 1.2)
+			_tocar_idle(modelo_jogador)
 		"ataque":
 			bonus_proximo_ataque = maxf(bonus_proximo_ataque, poder * multiplicador)
 			rotulo_estado.text = "%s usa %s: próximo ataque +%d%%." % [
 				personagem.get("nome", "Você"), nome, roundi(bonus_proximo_ataque * 100.0)
 			]
+			_tocar_defesa(modelo_jogador)
+			await _esperar_animacao(modelo_jogador, "Spell_Simple_Enter", 1.2)
+			_tocar_idle(modelo_jogador)
 		"atordoar":
 			inimigo_atordoado = true
 			rotulo_estado.text = "%s usa %s: %s fica impedido de agir." % [
 				personagem.get("nome", "Você"), nome, nome_inimigo
 			]
+			_tocar_magia(modelo_jogador)
+			await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
+			_tocar_idle(modelo_jogador)
 		_:
 			rotulo_estado.text = "Essa habilidade não funciona em combate."
 
 	_atualizar_barras()
 	_salvar_personagem()
 	if vida_inimigo <= 0:
-		_finalizar_combate(true)
+		await _animar_morte(modelo_inimigo)
+		_finalizar_combate(true, false)
 		return
-	await get_tree().create_timer(0.45).timeout
+	if efeito == "dano":
+		await _animar_dano(modelo_inimigo)
+	await get_tree().create_timer(0.2).timeout
 	await _turno_inimigo()
 
 

@@ -419,6 +419,7 @@ func _criar_jogador() -> CharacterBody3D:
 	var novo_jogador := JogadorScript.new() as CharacterBody3D
 	var entrada: Array = andar_dados.get("entrada", [0.0, 0.0])
 	novo_jogador.position = Vector3(float(entrada[0]), 0.05, float(entrada[1]) + 2.0)
+	novo_jogador.set("genero_visual", str(personagem.get("genero", "Masculino")))
 	novo_jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(novo_jogador)
 	return novo_jogador

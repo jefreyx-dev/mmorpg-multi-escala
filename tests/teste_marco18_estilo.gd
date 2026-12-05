@@ -106,17 +106,20 @@ func _testar_jogador() -> void:
 	get_root().add_child(jogador)
 	await process_frame
 	_verificar(not _tem_capsula(jogador), "jogador não usa CapsuleMesh visual")
-	_verificar(_malhas(jogador).size() >= 7, "jogador tem várias peças low-poly")
+	_verificar(_malhas(jogador).size() >= 1, "jogador tem malhas do modelo animado")
 	var forma := _primeira_colisao(jogador)
 	_verificar(forma is CapsuleShape3D, "colisão do jogador continua em cápsula")
 	var corpo: Node = jogador.get("_corpo")
 	_verificar(corpo is Node3D, "corpo visual do jogador é um nó 3D")
-	var todas_cel := true
-	for malha in _malhas(jogador):
-		var material: Material = malha.material_override
-		if not (material is ShaderMaterial) or material.next_pass == null:
-			todas_cel = false
-	_verificar(todas_cel, "todas as peças do jogador usam cel-shading com contorno")
+	# O visual agora é o modelo Quaternius com esqueleto e AnimationPlayer;
+	# o cel-shading das caixas antigas não se aplica a ele.
+	var esqueleto: Skeleton3D = jogador.find_child("Skeleton3D", true, false)
+	_verificar(esqueleto != null, "jogador tem esqueleto animado")
+	var anim: AnimationPlayer = jogador.find_child("AnimationPlayer", true, false)
+	_verificar(anim != null, "jogador tem AnimationPlayer")
+	if anim != null:
+		for clipe in ["Idle", "Walk", "Sprint", "Sword_Attack", "Hit_Chest", "Death01", "Interact"]:
+			_verificar(anim.has_animation(clipe), "jogador tem a animação %s" % clipe)
 	jogador.free()
 
 
