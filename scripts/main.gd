@@ -28,6 +28,8 @@ const Missoes = preload("res://scripts/quest_system.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
+const BaseSystem = preload("res://scripts/base_system.gd")
+const BaseFazenda = preload("res://scripts/base.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -166,6 +168,14 @@ var areas_mundo: Array = []
 var mobs_no_mundo: Array = []
 var rotulo_area: Label
 var _area_atual_id := ""
+# Base e farm (Marco 19): base perto da cidade, 4 canteiros e zoom médio.
+var base_mundo: Node = null
+var painel_base: PanelContainer
+var rotulo_base_info: Label
+var rotulo_base_aviso: Label
+var lista_base_canteiros: VBoxContainer
+var _base_aberta := false
+var _tempo_atualizacao_base := 0.0
 
 
 func _ready() -> void:
@@ -198,6 +208,7 @@ func _ready() -> void:
 	_criar_santuarios()
 	_criar_mobs()
 	_criar_cidade()
+	_criar_base()
 	_criar_npcs()
 	jogador_atual = _criar_jogador()
 	_restaurar_posicao(jogador_atual)
@@ -220,6 +231,8 @@ func _normalizar_dados_progresso() -> void:
 	Mercado.normalizar_ouro(personagem)
 	# Treinador (Marco 19): níveis e XP de cada profissão.
 	Treinador.normalizar_personagem(personagem)
+	# Base e farm (Marco 19): canteiros e as sementes iniciais.
+	BaseSystem.normalizar_personagem(personagem)
 	# Estábulo (Marco 20): montarias compradas e a ativa.
 	Montaria.normalizar_personagem(personagem)
 	# Glória (Marco 20B): moeda premium, separada do ouro.
@@ -761,6 +774,24 @@ func _criar_cidade() -> void:
 	cidades_mundo.append(no)
 
 
+# Base do jogador (Marco 19): fica no platô da cidade inicial, a leste,
+# dentro do raio achatado de 20 m. Casa + cerca + 4 canteiros.
+func _criar_base() -> void:
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var x := float(centro[0]) + 15.0
+	var z := float(centro[1]) + 10.0
+	var no := BaseFazenda.new()
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	base_mundo = no
+	no.call("atualizar", personagem, Time.get_unix_time_from_system())
+
+
 # Cria os NPCs da cidade inicial ao redor da praça, fora do raio da
 # prefeitura para o E continuar abrindo a cidade quando o jogador está nela.
 func _criar_npcs() -> void:
@@ -865,6 +896,48 @@ func _fechar_cidade() -> void:
 	# dele — só devolve o zoom quando não há mais painel aberto.
 	if camera_rig != null and not _algum_painel_aberto():
 		camera_rig.call("sair_zoom_perfil")
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# --- Base e farm (Marco 19) ---
+
+func _base_proxima() -> Node:
+	if not is_instance_valid(jogador_atual) or not is_instance_valid(base_mundo):
+		return null
+	var distancia := jogador_atual.global_position.distance_to(base_mundo.global_position)
+	return base_mundo if distancia < 4.6 else null
+
+
+func _abrir_base() -> void:
+	if _base_aberta or not is_instance_valid(base_mundo):
+		return
+	_base_aberta = true
+	if painel_base != null:
+		painel_base.visible = true
+	if rotulo_base_aviso != null:
+		rotulo_base_aviso.text = ""
+	_atualizar_painel_base()
+	_atualizar_base_visual()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", base_mundo.global_position + Vector3(0.0, 1.5, 0.0))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_base")
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_base() -> void:
+	if not _base_aberta:
+		return
+	_base_aberta = false
+	if painel_base != null:
+		painel_base.visible = false
+	# Se outro painel já abriu por cima (C/K/I/P), o zoom é dele.
+	if camera_rig != null and not _algum_painel_aberto():
+		camera_rig.call("sair_zoom_base")
 	if jogador_atual != null:
 		jogador_atual.call("limpar_olhar")
 	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
@@ -1870,7 +1943,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/prece  |  C/K/I/P: painéis  |  M: montaria  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -1973,6 +2046,7 @@ func _criar_hud() -> void:
 	_criar_painel_mercado(camada)
 	_criar_painel_treinador(camada)
 	_criar_painel_estabulo(camada)
+	_criar_painel_base(camada)
 	_atualizar_hud_montaria()
 	_atualizar_hud_gloria()
 
@@ -2453,6 +2527,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_treinador()
 		elif _estabulo_aberto:
 			_fechar_estabulo()
+		elif _base_aberta:
+			_fechar_base()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _npc_aberto:
@@ -2551,6 +2627,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_fechar_prece()
 	if ativa and _cidade_aberta:
 		_fechar_cidade()
+	if ativa and _base_aberta:
+		_fechar_base()
 	if ativa and _npc_aberto:
 		_fechar_npc()
 	_aplicar_bloqueio_e_rotulos(ativa)
@@ -2577,6 +2655,8 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for cidade in cidades_mundo:
 		if is_instance_valid(cidade):
 			cidade.call("definir_rotulo_visivel", not ativa)
+	if is_instance_valid(base_mundo):
+		base_mundo.call("definir_rotulo_visivel", not ativa)
 	for npc in npcs_mundo:
 		if is_instance_valid(npc):
 			npc.call("definir_rotulo_visivel", not ativa)
@@ -2652,6 +2732,14 @@ func _process(delta: float) -> void:
 	_atualizar_prompt_farm()
 	_atualizar_pesca(delta)
 	_atualizar_estado_prece()
+	# Base e farm: o visual cresce mesmo com o painel fechado; o painel
+	# aberto é atualizado uma vez por segundo para não reconstruir à toa.
+	_tempo_atualizacao_base += delta
+	if _tempo_atualizacao_base >= 1.0:
+		_tempo_atualizacao_base = 0.0
+		_atualizar_base_visual()
+		if _base_aberta:
+			_atualizar_painel_base()
 
 
 func _algum_painel_aberto() -> bool:
@@ -2670,6 +2758,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_treinador != null and painel_treinador.visible:
 		return true
 	if painel_estabulo != null and painel_estabulo.visible:
+		return true
+	if painel_base != null and painel_base.visible:
 		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
@@ -2714,6 +2804,10 @@ func _atualizar_prompt_farm() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		rotulo_interacao.text = "E — entrar na Prefeitura de %s" % str(cidade.get("nome_cidade"))
+		return
+	var base_no := _base_proxima()
+	if base_no != null:
+		rotulo_interacao.text = "E — cuidar da base e da fazenda"
 		return
 	var npc := _npc_proximo()
 	if npc != null:
@@ -2773,6 +2867,10 @@ func _ao_pressionar_coletar() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		_abrir_cidade(cidade)
+		return
+	var base_no := _base_proxima()
+	if base_no != null:
+		_abrir_base()
 		return
 	var npc := _npc_proximo()
 	if npc != null:
@@ -3978,6 +4076,174 @@ func _ao_desequipar(slot: String) -> void:
 		_atualizar_inventario()
 		_atualizar_ficha()
 		_atualizar_habilidades()
+
+
+# --- Painel da base e fazenda (Marco 19) ---
+
+func _criar_painel_base(camada: CanvasLayer) -> void:
+	painel_base = PanelContainer.new()
+	painel_base.anchor_left = 0.5
+	painel_base.anchor_right = 0.5
+	painel_base.anchor_top = 0.5
+	painel_base.anchor_bottom = 0.5
+	painel_base.offset_left = -430.0
+	painel_base.offset_right = 430.0
+	painel_base.offset_top = -300.0
+	painel_base.offset_bottom = 300.0
+	painel_base.custom_minimum_size = Vector2(860.0, 600.0)
+	painel_base.visible = false
+	camada.add_child(painel_base)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_base.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Base e fazenda"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_base_info = Label.new()
+	rotulo_base_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_base_info)
+
+	var dica := Label.new()
+	dica.text = "Plante 1 unidade da colheita como semente. A colheita rende conforme a Agricultura (raça, ferramenta e nível)."
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(dica)
+
+	rotulo_base_aviso = Label.new()
+	rotulo_base_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_base_aviso)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+
+	lista_base_canteiros = VBoxContainer.new()
+	lista_base_canteiros.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_base_canteiros.add_theme_constant_override("separation", 10)
+	rolagem.add_child(lista_base_canteiros)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Fechar (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_base)
+	coluna.add_child(botao_sair)
+
+
+func _atualizar_painel_base() -> void:
+	if lista_base_canteiros == null or personagem.is_empty():
+		return
+	for filho in lista_base_canteiros.get_children():
+		filho.queue_free()
+	var agora := Time.get_unix_time_from_system()
+	var multiplicador := Profissoes.multiplicador_coleta(personagem, dados_profissoes, "agricultura")
+	var raca_id := str(personagem.get("raca_id", ""))
+	if rotulo_base_info != null:
+		rotulo_base_info.text = "Agricultura: %s  |  Multiplicador de colheita: ×%.2f  |  Ouro: %d" % [
+			Profissoes.texto_afinidade(dados_profissoes, raca_id, "agricultura"),
+			multiplicador, Mercado.ouro(personagem),
+		]
+	var dados_base := BaseSystem.carregar_dados()
+	var lista_culturas := BaseSystem.culturas(dados_base)
+	var inventario: Dictionary = personagem.get("inventario", {}) if personagem.get("inventario") is Dictionary else {}
+	var lista := BaseSystem.canteiros(personagem)
+	for i in lista.size():
+		var estado := BaseSystem.estado_canteiro(personagem, i, agora)
+		var bloco := VBoxContainer.new()
+		bloco.add_theme_constant_override("separation", 4)
+		var titulo := Label.new()
+		var estado_txt := str(estado.get("estado", "vazio"))
+		match estado_txt:
+			"crescendo":
+				titulo.text = "Canteiro %d — %s crescendo (faltam %s)" % [
+					i + 1, str(estado.get("nome", "?")),
+					BaseSystem.formatar_tempo(float(estado.get("restante", 0.0))),
+				]
+			"pronto":
+				titulo.text = "Canteiro %d — %s pronto para colher" % [
+					i + 1, str(estado.get("nome", "?")),
+				]
+				titulo.add_theme_color_override("font_color", Color("ffe08a"))
+			_:
+				titulo.text = "Canteiro %d — vazio" % [i + 1]
+		bloco.add_child(titulo)
+		if estado_txt == "vazio":
+			var acoes := HBoxContainer.new()
+			acoes.add_theme_constant_override("separation", 6)
+			for cultura in lista_culturas:
+				var cultura_dict: Dictionary = cultura if cultura is Dictionary else {}
+				if cultura_dict.is_empty():
+					continue
+				var cultura_id := str(cultura_dict.get("id", ""))
+				var quantidade := int(inventario.get(cultura_id, 0))
+				var botao := Button.new()
+				botao.text = "Plantar %s (×%d)" % [str(cultura_dict.get("nome", cultura_id)), quantidade]
+				botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				botao.disabled = quantidade <= 0
+				botao.pressed.connect(_ao_plantar.bind(i, cultura_id))
+				acoes.add_child(botao)
+			bloco.add_child(acoes)
+		elif estado_txt == "pronto":
+			var botao := Button.new()
+			botao.text = "Colher %s" % str(estado.get("nome", "cultura"))
+			botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			botao.pressed.connect(_ao_colher.bind(i))
+			bloco.add_child(botao)
+		lista_base_canteiros.add_child(bloco)
+
+
+func _ao_plantar(indice: int, cultura_id: String) -> void:
+	if not _base_aberta:
+		return
+	var resultado := BaseSystem.plantar(
+		personagem, indice, cultura_id, catalogo_itens, Time.get_unix_time_from_system()
+	)
+	_avisar_base(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_base()
+		_atualizar_base_visual()
+		_atualizar_inventario()
+		_salvar_personagem()
+
+
+func _ao_colher(indice: int) -> void:
+	if not _base_aberta:
+		return
+	var resultado := BaseSystem.colher(
+		personagem, indice, dados_profissoes, catalogo_itens,
+		Time.get_unix_time_from_system()
+	)
+	_avisar_base(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_base()
+		_atualizar_base_visual()
+		_atualizar_inventario()
+		_atualizar_hud_progresso()
+		_salvar_personagem()
+
+
+func _avisar_base(resultado: Dictionary) -> void:
+	if rotulo_base_aviso == null:
+		return
+	rotulo_base_aviso.text = str(resultado.get("texto", ""))
+	rotulo_base_aviso.add_theme_color_override(
+		"font_color", Color("9fe6b0") if bool(resultado.get("ok", false)) else Color("ff9b9b")
+	)
+
+
+func _atualizar_base_visual() -> void:
+	if is_instance_valid(base_mundo):
+		base_mundo.call("atualizar", personagem, Time.get_unix_time_from_system())
 
 
 func _atualizar_hud_progresso() -> void:

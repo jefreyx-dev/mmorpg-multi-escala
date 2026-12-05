@@ -36,6 +36,11 @@ var _zoom_pesca_ativo := false
 # personagem → altar, vendo o personagem de frente e ajoelhado.
 var _zoom_prece_ativo := false
 
+# --- Zoom da base (Marco 19) ---
+# O painel da base usa o nível médio (1), sem deslocamento lateral.
+var _zoom_base_ativo := false
+var _nivel_base_guardado := -1
+
 
 func _ready() -> void:
 	rotation_degrees.y = Cfg.CAMERA_GUINADA      # Giro fixo estilo isométrico
@@ -74,6 +79,10 @@ func _unhandled_input(event: InputEvent) -> void:
 # Chamado pelo main.gd quando a ficha de atributos (C) abre.
 # Guarda o nível atual e aproxima a câmera; se já estiver no modo perfil, não faz nada.
 func entrar_zoom_perfil() -> void:
+	# Se a base estava com o zoom médio, devolve o nível do jogador antes
+	# de guardar o nível para a ficha. Assim os dois modos não se misturam.
+	if _zoom_base_ativo:
+		sair_zoom_base()
 	if _nivel_guardado >= 0:
 		return
 	_nivel_guardado = nivel
@@ -88,6 +97,26 @@ func sair_zoom_perfil() -> void:
 		return
 	nivel = _nivel_guardado
 	_nivel_guardado = -1
+	_deslocamento_alvo = Vector3.ZERO
+
+
+# Base e farm (Marco 19): abre o painel no zoom médio, guardando o nível
+# que o jogador tinha escolhido. Não entra se outro zoom já estiver ativo.
+func entrar_zoom_base() -> void:
+	if _zoom_base_ativo or _zoom_coleta_ativo or _zoom_pesca_ativo or _zoom_prece_ativo or _nivel_guardado >= 0:
+		return
+	_zoom_base_ativo = true
+	_nivel_base_guardado = nivel
+	nivel = 1
+	_deslocamento_alvo = Vector3.ZERO
+
+
+func sair_zoom_base() -> void:
+	if not _zoom_base_ativo:
+		return
+	_zoom_base_ativo = false
+	nivel = _nivel_base_guardado if _nivel_base_guardado >= 0 else nivel
+	_nivel_base_guardado = -1
 	_deslocamento_alvo = Vector3.ZERO
 
 

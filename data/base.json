@@ -1,0 +1,13 @@
+{
+  "canteiros_iniciais": 4,
+  "sementes_iniciais": {
+    "trigo": 1,
+    "cenoura": 1,
+    "abobora": 1
+  },
+  "culturas": [
+    {"id": "trigo", "nome": "Trigo", "tempo": 45.0, "rendimento_base": 2, "cor": "e3c15a"},
+    {"id": "cenoura", "nome": "Cenoura", "tempo": 60.0, "rendimento_base": 2, "cor": "e08a3c"},
+    {"id": "abobora", "nome": "Abóbora", "tempo": 90.0, "rendimento_base": 1, "cor": "d97a2b"}
+  ]
+}
