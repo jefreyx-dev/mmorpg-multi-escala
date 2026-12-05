@@ -54,10 +54,54 @@ const DESLOCAMENTO_PERFIL := 3.2   # Afasta o foco para a esquerda; o painel fic
 const SUAVIDADE_ZOOM_PERFIL := 5.0 # Um pouco mais lento que o zoom normal, para dar peso
 
 
-# Cria um material de cor chapada (sem textura) para o visual low-poly.
-static func criar_material(cor: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = cor
-	material.roughness = 1.0
-	material.metallic_specular = 0.0
+# --- Estilo visual (Marco 18) ---
+# Um único material cel-shading com contorno para tudo que é opaco.
+# O contorno vai no next_pass (inverted hull) e o shader quantiza a luz.
+const SHADER_CEL = preload("res://shaders/cel_shading.gdshader")
+const SHADER_CONTORNO = preload("res://shaders/cel_outline.gdshader")
+const SHADER_AGUA = preload("res://shaders/agua.gdshader")
+
+# Cache por cor: evita criar centenas de materiais iguais (grama, pedra...).
+static var _materiais: Dictionary = {}
+static var _materiais_agua: Dictionary = {}
+static var _materiais_brilhantes: Dictionary = {}
+
+
+# Cria (ou reaproveita) o material cel-shading de uma cor chapada.
+static func criar_material(cor: Color) -> ShaderMaterial:
+	var chave := cor.to_html()
+	if _materiais.has(chave):
+		return _materiais[chave] as ShaderMaterial
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_CEL
+	material.set_shader_parameter("albedo", cor)
+	var contorno := ShaderMaterial.new()
+	contorno.shader = SHADER_CONTORNO
+	material.next_pass = contorno
+	_materiais[chave] = material
+	return material
+
+
+# Água: shader próprio, transparente e com ondulação leve. Não recebe
+# contorno (o next_pass do cel-shading deixaria a superfície suja).
+static func criar_material_agua(cor: Color) -> ShaderMaterial:
+	var chave := cor.to_html()
+	if _materiais_agua.has(chave):
+		return _materiais_agua[chave] as ShaderMaterial
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_AGUA
+	material.set_shader_parameter("albedo", cor)
+	_materiais_agua[chave] = material
+	return material
+
+
+# Material cel-shading que também emite luz (cristais, tochas, magia).
+static func criar_material_brilhante(cor: Color, forca: float = 1.5) -> ShaderMaterial:
+	var chave := "%s|%.2f" % [cor.to_html(), forca]
+	if _materiais_brilhantes.has(chave):
+		return _materiais_brilhantes[chave] as ShaderMaterial
+	var material := criar_material(cor).duplicate() as ShaderMaterial
+	material.set_shader_parameter("brilho", cor)
+	material.set_shader_parameter("forca_brilho", forca)
+	_materiais_brilhantes[chave] = material
 	return material

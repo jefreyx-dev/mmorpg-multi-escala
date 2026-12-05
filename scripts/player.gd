@@ -1,7 +1,9 @@
-# Personagem jogador: cápsula que anda com WASD/setas ou clicando no chão.
+# Personagem jogador: humanóide low-poly que anda com WASD/setas ou
+# clicando no chão. A colisão continua sendo uma cápsula invisível.
 extends CharacterBody3D
 
 const Cfg = preload("res://data/game_config.gd")
+const Estilo = preload("res://scripts/visual_style.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 
 var _destino := Vector3.ZERO            # Ponto clicado no chão
@@ -21,7 +23,7 @@ var _tem_ponto_olhar := false
 # Prece: o personagem ajoelha de frente para o altar (visual apenas; a
 # colisão continua de pé para não afundar no chão).
 var ajoelhado := false
-var _corpo: MeshInstance3D
+var _corpo: Node3D
 var _nariz: MeshInstance3D
 # Estábulo e montaria (Marco 20): visual simples e multiplicador de velocidade.
 var multiplicador_montaria := 1.0
@@ -38,26 +40,31 @@ func _ready() -> void:
 	# descida e ele caía/flutuava — 0,5 m mantém ele grudado na ladeira.
 	floor_snap_length = 0.5
 
-	# Corpo (cápsula azul de 1,8 m, com os pés em y = 0).
-	var corpo := MeshInstance3D.new()
-	var capsula := CapsuleMesh.new()
-	capsula.radius = 0.4
-	capsula.height = 1.8
-	corpo.mesh = capsula
-	corpo.material_override = Cfg.criar_material(Color("3b6fd4"))
-	corpo.position.y = 0.9
-	add_child(corpo)
-	_corpo = corpo
+	# Corpo low-poly (Marco 18): pernas, torso, braços e cabeça em malhas
+	# simples com cel-shading. A colisão abaixo continua sendo a cápsula.
+	var visual := Node3D.new()
+	visual.name = "VisualJogador"
+	add_child(visual)
+	_corpo = visual
 
-	# "Nariz": caixinha na frente (-Z) para enxergarmos para onde ele olha.
-	var nariz := MeshInstance3D.new()
-	var caixa := BoxMesh.new()
-	caixa.size = Vector3(0.25, 0.2, 0.3)
-	nariz.mesh = caixa
-	nariz.material_override = Cfg.criar_material(Color("f2c14e"))
-	nariz.position = Vector3(0.0, 1.35, -0.4)
-	add_child(nariz)
-	_nariz = nariz
+	var azul := Estilo.cor("jogador")
+	var calca := Estilo.cor("jogador_calca")
+	var pele := Estilo.cor("jogador_pele")
+
+	# Pernas (pés em y = 0).
+	Estilo.caixa(visual, Vector3(0.22, 0.62, 0.26), calca, Vector3(-0.16, 0.31, 0.0))
+	Estilo.caixa(visual, Vector3(0.22, 0.62, 0.26), calca, Vector3(0.16, 0.31, 0.0))
+	# Torso e cinto.
+	Estilo.caixa(visual, Vector3(0.60, 0.60, 0.34), azul, Vector3(0.0, 0.94, 0.0))
+	Estilo.caixa(visual, Vector3(0.62, 0.10, 0.36), calca.darkened(0.2), Vector3(0.0, 0.62, 0.0))
+	# Braços.
+	Estilo.caixa(visual, Vector3(0.16, 0.54, 0.18), calca, Vector3(-0.38, 0.92, 0.0))
+	Estilo.caixa(visual, Vector3(0.16, 0.54, 0.18), calca, Vector3(0.38, 0.92, 0.0))
+	# Cabeça, cabelo e o "nariz" amarelo que indica a frente (-Z).
+	Estilo.esfera(visual, 0.26, pele, Vector3(0.0, 1.48, 0.0))
+	Estilo.caixa(visual, Vector3(0.46, 0.14, 0.40), Estilo.cor("cabelo"), Vector3(0.0, 1.70, 0.02))
+	_nariz = Estilo.caixa(visual, Vector3(0.16, 0.12, 0.16), Estilo.cor("destaque"),
+		Vector3(0.0, 1.46, -0.28))
 
 	_construir_montaria()
 
@@ -171,14 +178,10 @@ func limpar_olhar() -> void:
 func definir_ajoelhado(ativo: bool) -> void:
 	ajoelhado = ativo
 	if _corpo != null:
-		if ativo:
-			_corpo.position.y = 0.58
-			_corpo.scale = Vector3(1.0, 0.64, 1.0)
-		else:
-			_corpo.position.y = 0.9
-			_corpo.scale = Vector3.ONE
-	if _nariz != null:
-		_nariz.position.y = 0.92 if ativo else 1.35
+		# O visual inteiro encolhe a partir dos pés; a colisão não muda.
+		# O nariz é filho do corpo, então acompanha a escala sozinho.
+		_corpo.position.y = 0.0
+		_corpo.scale = Vector3(1.0, 0.64, 1.0) if ativo else Vector3.ONE
 
 
 # Clique esquerdo no chão = definir novo destino.

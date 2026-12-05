@@ -707,9 +707,6 @@ func _voltar_ao_mundo() -> void:
 	get_tree().change_scene_to_file(CENA_MUNDO)
 
 
-func _material(cor: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = cor
-	material.roughness = 1.0
-	material.metallic_specular = 0.0
-	return material
+func _material(cor: Color) -> ShaderMaterial:
+	# Marco 18: toda a cena usa o cel-shading com contorno.
+	return Cfg.criar_material(cor)

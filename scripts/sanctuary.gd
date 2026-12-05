@@ -112,10 +112,7 @@ func _construir_visual() -> void:
 	anel.rings = 24
 	anel.ring_segments = 8
 	_anel.mesh = anel
-	var material_anel := Cfg.criar_material(cor_luz)
-	material_anel.emission_enabled = true
-	material_anel.emission = cor_luz
-	material_anel.emission_energy_multiplier = 0.8
+	var material_anel := Cfg.criar_material_brilhante(cor_luz, 0.8)
 	_anel.material_override = material_anel
 	_anel.position.y = 0.08
 	add_child(_anel)
@@ -134,12 +131,7 @@ func _construir_visual() -> void:
 	esfera.radial_segments = 8
 	esfera.rings = 4
 	_cristal.mesh = esfera
-	var material_cristal := Cfg.criar_material(cor_luz)
-	material_cristal.emission_enabled = true
-	material_cristal.emission = cor_luz
-	material_cristal.emission_energy_multiplier = 1.8
-	material_cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material_cristal.albedo_color = Color(cor_luz.r, cor_luz.g, cor_luz.b, 0.85)
+	var material_cristal := Cfg.criar_material_brilhante(cor_luz, 1.8)
 	_cristal.material_override = material_cristal
 	_cristal.position.y = 2.05
 	_cristal.scale = Vector3(0.75, 1.35, 0.75)

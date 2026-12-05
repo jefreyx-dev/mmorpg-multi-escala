@@ -233,16 +233,23 @@ func _criar_portal_visual() -> void:
 
 
 func _criar_guardiao_visual() -> Node3D:
+	# Guardião low-poly (Marco 18): blocos de pedra no lugar da cápsula.
 	var guardiao := Node3D.new()
 	var corpo := MeshInstance3D.new()
-	var capsula := CapsuleMesh.new()
-	capsula.radius = 0.75
-	capsula.height = 2.8
-	capsula.radial_segments = 7
-	corpo.mesh = capsula
+	var caixa_corpo := BoxMesh.new()
+	caixa_corpo.size = Vector3(1.35, 2.05, 1.05)
+	corpo.mesh = caixa_corpo
 	corpo.material_override = _material(Color("654b55"))
-	corpo.position.y = 1.4
+	corpo.position.y = 1.35
 	guardiao.add_child(corpo)
+
+	var ombros := MeshInstance3D.new()
+	var caixa_ombros := BoxMesh.new()
+	caixa_ombros.size = Vector3(1.75, 0.45, 1.15)
+	ombros.mesh = caixa_ombros
+	ombros.material_override = _material(Color("5a4450"))
+	ombros.position.y = 2.20
+	guardiao.add_child(ombros)
 
 	var cabeca := MeshInstance3D.new()
 	var pedra := SphereMesh.new()
@@ -536,9 +543,6 @@ func _voltar_ao_mundo() -> void:
 	get_tree().change_scene_to_file(CENA_MUNDO)
 
 
-func _material(cor: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = cor
-	material.roughness = 1.0
-	material.metallic_specular = 0.0
-	return material
+func _material(cor: Color) -> ShaderMaterial:
+	# Marco 18: toda a cena usa o cel-shading com contorno.
+	return Cfg.criar_material(cor)

@@ -99,23 +99,23 @@ func _construir_visual() -> void:
 
 
 func _construir_fera(cor: Color) -> void:
-	var corpo := CapsuleMesh.new()
-	corpo.radius = 0.45
-	corpo.height = 1.5
-	corpo.radial_segments = 7
-	var instancia := _nova_malha(corpo, cor, Vector3(0.0, 0.7, 0.0), Vector3(0.0, 0.0, 90.0))
-	instancia.scale = Vector3(1.0, 1.0, 0.85)
-	_esfera(0.38, cor.lightened(0.08), Vector3(0.0, 0.82, -0.75))
-	_caixa(Vector3(0.32, 0.26, 0.34), cor.darkened(0.18), Vector3(0.0, 0.72, -1.08))
-	_cilindro(0.09, 0.26, cor.darkened(0.25), Vector3(-0.2, 1.06, -0.66), Vector3(0.0, 0.0, 0.0), 4)
-	_cilindro(0.09, 0.26, cor.darkened(0.25), Vector3(0.2, 1.06, -0.66), Vector3(0.0, 0.0, 0.0), 4)
+	# Corpo em caixa alongada com peito e cabeça arredondados (Marco 18).
+	# Nada de CapsuleMesh: tudo é caixa/esfera/cilindro low-poly.
+	_caixa(Vector3(0.80, 0.60, 1.45), cor, Vector3(0.0, 0.72, 0.0))
+	_caixa(Vector3(0.68, 0.52, 0.55), cor.lightened(0.05), Vector3(0.0, 0.80, -0.72))
+	_esfera(0.36, cor.lightened(0.08), Vector3(0.0, 0.92, -1.02))
+	_caixa(Vector3(0.30, 0.24, 0.34), cor.darkened(0.18), Vector3(0.0, 0.82, -1.30))
+	_cristal(0.11, cor.darkened(0.1), Vector3(-0.20, 1.16, -0.96))
+	_cristal(0.11, cor.darkened(0.1), Vector3(0.20, 1.16, -0.96))
+	_esfera(0.06, Color("ffd23f"), Vector3(-0.13, 1.00, -1.33))
+	_esfera(0.06, Color("ffd23f"), Vector3(0.13, 1.00, -1.33))
 	var patas := [
 		Vector3(-0.35, 0.25, -0.4), Vector3(0.35, 0.25, -0.4),
 		Vector3(-0.35, 0.25, 0.4), Vector3(0.35, 0.25, 0.4)
 	]
 	for pata in patas:
 		_caixa(Vector3(0.16, 0.5, 0.16), cor.darkened(0.25), pata)
-	_cilindro(0.08, 0.6, cor.darkened(0.1), Vector3(0.0, 0.85, 0.75), Vector3(55.0, 0.0, 0.0), 4)
+	_cilindro(0.08, 0.6, cor.darkened(0.1), Vector3(0.0, 0.85, 0.85), Vector3(55.0, 0.0, 0.0), 4)
 
 
 func _construir_inseto(cor: Color) -> void:
@@ -135,16 +135,13 @@ func _construir_inseto(cor: Color) -> void:
 
 
 func _construir_humanoide(cor: Color) -> void:
-	var corpo := CapsuleMesh.new()
-	corpo.radius = 0.42
-	corpo.height = 1.5
-	corpo.radial_segments = 7
-	_nova_malha(corpo, cor, Vector3(0.0, 0.95, 0.0))
-	_esfera(0.33, cor.lightened(0.1), Vector3(0.0, 1.95, 0.0))
-	_cilindro(0.12, 0.85, cor.darkened(0.1), Vector3(-0.55, 1.1, 0.0), Vector3(0.0, 0.0, 12.0), 5)
-	_cilindro(0.12, 0.85, cor.darkened(0.1), Vector3(0.55, 1.1, 0.0), Vector3(0.0, 0.0, -12.0), 5)
-	_caixa(Vector3(0.22, 0.55, 0.25), cor.darkened(0.2), Vector3(-0.22, 0.28, 0.0))
-	_caixa(Vector3(0.22, 0.55, 0.25), cor.darkened(0.2), Vector3(0.22, 0.28, 0.0))
+	# Torso em caixa, cabeça esférica, braços e pernas cilíndricos/caixas.
+	_caixa(Vector3(0.72, 0.90, 0.40), cor, Vector3(0.0, 1.10, 0.0))
+	_esfera(0.32, cor.lightened(0.1), Vector3(0.0, 1.90, 0.0))
+	_cilindro(0.12, 0.85, cor.darkened(0.1), Vector3(-0.50, 1.10, 0.0), Vector3(0.0, 0.0, 12.0), 5)
+	_cilindro(0.12, 0.85, cor.darkened(0.1), Vector3(0.50, 1.10, 0.0), Vector3(0.0, 0.0, -12.0), 5)
+	_caixa(Vector3(0.22, 0.60, 0.26), cor.darkened(0.2), Vector3(-0.20, 0.30, 0.0))
+	_caixa(Vector3(0.22, 0.60, 0.26), cor.darkened(0.2), Vector3(0.20, 0.30, 0.0))
 
 
 func _construir_golem(cor: Color) -> void:

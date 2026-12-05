@@ -145,9 +145,7 @@ static func _criar_mar(tamanho: float) -> MeshInstance3D:
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(tamanho * 1.6, tamanho * 1.6)
 	mar.mesh = plano
-	var material := Cfg.criar_material(Color.html("3d8fd1"))
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.24, 0.56, 0.82, 0.75)
+	var material := Cfg.criar_material_agua(Color(0.24, 0.56, 0.82, 0.75))
 	mar.material_override = material
 	mar.position.y = 0.0
 	return mar

@@ -5,6 +5,7 @@
 extends Node3D
 
 const Cfg = preload("res://data/game_config.gd")
+const Estilo = preload("res://scripts/visual_style.gd")
 
 var npc_id := ""
 var nome_npc := "NPC"
@@ -44,24 +45,24 @@ func definir_rotulo_visivel(visivel: bool) -> void:
 
 
 func _construir_visual() -> void:
-	# Corpo em cápsula e cabeça esférica, no mesmo estilo low-poly do resto.
-	var corpo := MeshInstance3D.new()
-	var capsula := CapsuleMesh.new()
-	capsula.radius = 0.34
-	capsula.height = 1.15
-	corpo.mesh = capsula
-	corpo.material_override = Cfg.criar_material(cor)
-	corpo.position = Vector3(0.0, 0.85, 0.0)
-	add_child(corpo)
+	# Humanóide low-poly (Marco 18): caixas e esfera com cel-shading.
+	# Nada de CapsuleMesh — a base continua sendo um disco fino no chão.
+	var visual := Node3D.new()
+	visual.name = "VisualNPC"
+	add_child(visual)
 
-	var cabeca := MeshInstance3D.new()
-	var esfera := SphereMesh.new()
-	esfera.radius = 0.27
-	esfera.height = 0.54
-	cabeca.mesh = esfera
-	cabeca.material_override = Cfg.criar_material(cor.lightened(0.18))
-	cabeca.position = Vector3(0.0, 1.62, 0.0)
-	add_child(cabeca)
+	var roupa := cor
+	var escuro := cor.darkened(0.18)
+	# Pernas e torso.
+	Estilo.caixa(visual, Vector3(0.20, 0.56, 0.24), escuro, Vector3(-0.14, 0.28, 0.0))
+	Estilo.caixa(visual, Vector3(0.20, 0.56, 0.24), escuro, Vector3(0.14, 0.28, 0.0))
+	Estilo.caixa(visual, Vector3(0.58, 0.62, 0.34), roupa, Vector3(0.0, 0.87, 0.0))
+	# Braços.
+	Estilo.caixa(visual, Vector3(0.15, 0.52, 0.18), escuro, Vector3(-0.36, 0.86, 0.0))
+	Estilo.caixa(visual, Vector3(0.15, 0.52, 0.18), escuro, Vector3(0.36, 0.86, 0.0))
+	# Cabeça e cabelo.
+	Estilo.esfera(visual, 0.25, cor.lightened(0.28), Vector3(0.0, 1.42, 0.0))
+	Estilo.caixa(visual, Vector3(0.44, 0.12, 0.38), escuro, Vector3(0.0, 1.63, 0.02))
 
 	# Base discreta no chão, para o NPC não parecer flutuando.
 	var base := MeshInstance3D.new()
@@ -72,7 +73,7 @@ func _construir_visual() -> void:
 	disco.radial_segments = 16
 	disco.rings = 1
 	base.mesh = disco
-	base.material_override = Cfg.criar_material(Color("6b5a45"))
+	base.material_override = Cfg.criar_material(Estilo.cor("npc_base"))
 	base.position.y = 0.025
 	add_child(base)
 

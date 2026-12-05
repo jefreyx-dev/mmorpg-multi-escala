@@ -1,6 +1,7 @@
 extends Node3D
 
 # Combate lateral de demonstração. O personagem e suas fórmulas vêm da ficha salva.
+const Cfg = preload("res://data/game_config.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
 const Progressao = preload("res://scripts/character_progression.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -176,16 +177,23 @@ func _configurar_camera(camera: Camera3D) -> void:
 
 
 func _criar_figura(cor_corpo: Color, cor_cabeca: Color) -> Node3D:
+	# Figura low-poly (Marco 18): torso e quadril em caixas, sem cápsula.
 	var figura := Node3D.new()
-	var corpo := MeshInstance3D.new()
-	var capsula := CapsuleMesh.new()
-	capsula.radius = 0.42
-	capsula.height = 1.65
-	capsula.radial_segments = 8
-	corpo.mesh = capsula
-	corpo.material_override = _material(cor_corpo)
-	corpo.position.y = 1.05
-	figura.add_child(corpo)
+	var torso := MeshInstance3D.new()
+	var caixa := BoxMesh.new()
+	caixa.size = Vector3(0.80, 1.05, 0.50)
+	torso.mesh = caixa
+	torso.material_override = _material(cor_corpo)
+	torso.position.y = 1.05
+	figura.add_child(torso)
+
+	var quadril := MeshInstance3D.new()
+	var caixa_quadril := BoxMesh.new()
+	caixa_quadril.size = Vector3(0.64, 0.48, 0.46)
+	quadril.mesh = caixa_quadril
+	quadril.material_override = _material(cor_corpo.darkened(0.15))
+	quadril.position.y = 0.46
+	figura.add_child(quadril)
 
 	var cabeca := MeshInstance3D.new()
 	var esfera := SphereMesh.new()
@@ -195,7 +203,7 @@ func _criar_figura(cor_corpo: Color, cor_cabeca: Color) -> Node3D:
 	esfera.rings = 4
 	cabeca.mesh = esfera
 	cabeca.material_override = _material(cor_cabeca)
-	cabeca.position.y = 2.08
+	cabeca.position.y = 1.90
 	figura.add_child(cabeca)
 	return figura
 
@@ -688,9 +696,6 @@ func _salvar_personagem() -> void:
 	SaveSystem.salvar(personagem)
 
 
-func _material(cor: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = cor
-	material.roughness = 1.0
-	material.metallic_specular = 0.0
-	return material
+func _material(cor: Color) -> ShaderMaterial:
+	# Marco 18: toda a cena usa o cel-shading com contorno.
+	return Cfg.criar_material(cor)

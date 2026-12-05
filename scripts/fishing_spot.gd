@@ -161,9 +161,7 @@ func _construir_visual() -> void:
 	disco.radial_segments = 32
 	disco.rings = 1
 	agua.mesh = disco
-	var material_agua := Cfg.criar_material(cor_agua)
-	material_agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material_agua.albedo_color = Color(cor_agua.r, cor_agua.g, cor_agua.b, 0.85)
+	var material_agua := Cfg.criar_material_agua(Color(cor_agua.r, cor_agua.g, cor_agua.b, 0.85))
 	agua.material_override = material_agua
 	agua.position.y = 0.06
 	_visual.add_child(agua)
