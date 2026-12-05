@@ -32,6 +32,9 @@ const BaseSystem = preload("res://scripts/base_system.gd")
 const BaseFazenda = preload("res://scripts/base.gd")
 const LogSystem = preload("res://scripts/log_system.gd")
 const SalaLog = preload("res://scripts/log_room.gd")
+const Ascensao = preload("res://scripts/ascension_system.gd")
+const AltarAscensao = preload("res://scripts/ascension_altar.gd")
+const EstatuaAscensao = preload("res://scripts/ascension_statue.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -191,6 +194,15 @@ var rotulo_log_aviso: Label
 var lista_log: VBoxContainer
 var _log_aberta := false
 var _filtro_log := "todos"
+# Ascensão (Marco 22): altar na praça, painel e estátua do jogador.
+var altar_ascensao: Node = null
+var estatua_ascensao: Node = null
+var painel_ascensao: PanelContainer
+var rotulo_ascensao_info: Label
+var rotulo_ascensao_aviso: Label
+var botao_ascensao: Button
+var _ascensao_aberta := false
+var dados_deuses: Dictionary = {}
 
 
 func _ready() -> void:
@@ -199,6 +211,7 @@ func _ready() -> void:
 		_normalizar_dados_progresso()
 	dados_profissoes = Profissoes.carregar_dados()
 	dados_montarias = Montaria.carregar_dados()
+	dados_deuses = Ascensao.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -223,6 +236,8 @@ func _ready() -> void:
 	_criar_santuarios()
 	_criar_mobs()
 	_criar_cidade()
+	_criar_altar_ascensao()
+	_criar_estatua_ascensao()
 	_criar_base()
 	_criar_sala_log()
 	_criar_npcs()
@@ -255,6 +270,8 @@ func _normalizar_dados_progresso() -> void:
 	Montaria.normalizar_personagem(personagem)
 	# Glória (Marco 20B): moeda premium, separada do ouro.
 	Gloria.normalizar_personagem(personagem)
+	# Ascensão (Marco 22): estado do deus e da estátua.
+	Ascensao.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
 	Missoes.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
@@ -790,6 +807,46 @@ func _criar_cidade() -> void:
 	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
 	add_child(no)
 	cidades_mundo.append(no)
+
+
+# Altar da Ascensão (Marco 22): fica na praça, ao norte da prefeitura.
+func _criar_altar_ascensao() -> void:
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var x := float(centro[0])
+	var z := float(centro[1]) + 7.5
+	var no := AltarAscensao.new()
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	altar_ascensao = no
+
+
+# Estátua da Ascensão (Marco 22): recriada do save na praça, ao sul.
+func _criar_estatua_ascensao() -> void:
+	if not Ascensao.concluida(personagem):
+		return
+	var cidade_dados: Dictionary = dados_planeta.get("cidade", {})
+	if cidade_dados.is_empty():
+		return
+	var centro: Array = cidade_dados.get("centro", [])
+	if centro.size() < 2:
+		return
+	var x := float(centro[0])
+	var z := float(centro[1]) - 7.5
+	var no := EstatuaAscensao.new()
+	no.call(
+		"configurar",
+		str(personagem.get("nome", "Herói")),
+		str(personagem.get("raca", "")),
+		Ascensao.deus_nome(personagem, dados_deuses)
+	)
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	estatua_ascensao = no
 
 
 # Base do jogador (Marco 19): fica no platô da cidade inicial, a leste,
@@ -2133,6 +2190,7 @@ func _criar_hud() -> void:
 	_criar_painel_estabulo(camada)
 	_criar_painel_base(camada)
 	_criar_painel_log(camada)
+	_criar_painel_ascensao(camada)
 	_atualizar_hud_montaria()
 	_atualizar_hud_gloria()
 
@@ -2630,6 +2688,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_fechar_base()
 		elif _log_aberta:
 			_fechar_log()
+		elif _ascensao_aberta:
+			_fechar_ascensao()
 		elif _mercado_aberto:
 			_fechar_mercado()
 		elif _npc_aberto:
@@ -2739,6 +2799,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_fechar_base()
 	if ativa and _log_aberta:
 		_fechar_log()
+	if ativa and _ascensao_aberta:
+		_fechar_ascensao()
 	if ativa and _npc_aberto:
 		_fechar_npc()
 	_aplicar_bloqueio_e_rotulos(ativa)
@@ -2769,6 +2831,10 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 		base_mundo.call("definir_rotulo_visivel", not ativa)
 	if is_instance_valid(sala_log_mundo):
 		sala_log_mundo.call("definir_rotulo_visivel", not ativa)
+	if is_instance_valid(altar_ascensao):
+		altar_ascensao.call("definir_rotulo_visivel", not ativa)
+	if is_instance_valid(estatua_ascensao):
+		estatua_ascensao.call("definir_rotulo_visivel", not ativa)
 	for npc in npcs_mundo:
 		if is_instance_valid(npc):
 			npc.call("definir_rotulo_visivel", not ativa)
@@ -2875,6 +2941,8 @@ func _algum_painel_aberto() -> bool:
 		return true
 	if painel_log != null and painel_log.visible:
 		return true
+	if painel_ascensao != null and painel_ascensao.visible:
+		return true
 	if painel_prece != null and painel_prece.visible:
 		return true
 	if painel_npc != null and painel_npc.visible:
@@ -2918,6 +2986,15 @@ func _atualizar_prompt_farm() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		rotulo_interacao.text = "E — entrar na Prefeitura de %s" % str(cidade.get("nome_cidade"))
+		return
+	var altar := _altar_proximo()
+	if altar != null:
+		if Ascensao.concluida(personagem):
+			rotulo_interacao.text = "E — Altar da Ascensão (concluída)"
+		elif int(personagem.get("nivel", 1)) < Ascensao.NIVEL_ASCENSAO:
+			rotulo_interacao.text = "E — Altar da Ascensão (requer nível %d)" % Ascensao.NIVEL_ASCENSAO
+		else:
+			rotulo_interacao.text = "E — Altar da Ascensão"
 		return
 	var base_no := _base_proxima()
 	if base_no != null:
@@ -2985,6 +3062,10 @@ func _ao_pressionar_coletar() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		_abrir_cidade(cidade)
+		return
+	var altar := _altar_proximo()
+	if altar != null:
+		_abrir_ascensao()
 		return
 	var base_no := _base_proxima()
 	if base_no != null:
@@ -4568,6 +4649,152 @@ func _ao_filtrar_log(categoria_id: String) -> void:
 	_atualizar_painel_log()
 
 
+# --- Ascensão (Marco 22) ---
+
+func _altar_proximo() -> Node:
+	if not is_instance_valid(jogador_atual) or not is_instance_valid(altar_ascensao):
+		return null
+	var distancia := jogador_atual.global_position.distance_to(altar_ascensao.global_position)
+	return altar_ascensao if distancia < 3.6 else null
+
+
+func _abrir_ascensao() -> void:
+	if _ascensao_aberta or not is_instance_valid(altar_ascensao):
+		return
+	_ascensao_aberta = true
+	if painel_ascensao != null:
+		painel_ascensao.visible = true
+	if rotulo_ascensao_aviso != null:
+		rotulo_ascensao_aviso.text = ""
+	_atualizar_painel_ascensao()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_olhar_para", altar_ascensao.call("posicao_foco"))
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+func _fechar_ascensao() -> void:
+	if not _ascensao_aberta:
+		return
+	_ascensao_aberta = false
+	if painel_ascensao != null:
+		painel_ascensao.visible = false
+	if jogador_atual != null:
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+func _atualizar_painel_ascensao() -> void:
+	if rotulo_ascensao_info == null or personagem.is_empty():
+		return
+	var deus := Ascensao.deus_da_raca(personagem, dados_deuses)
+	var nome := str(deus.get("nome", "o deus da sua raça"))
+	var nivel := int(personagem.get("nivel", 1))
+	var linhas: PackedStringArray = []
+	linhas.append("Deus da sua raça: %s" % nome)
+	var titulo := str(deus.get("titulo", ""))
+	if not titulo.is_empty():
+		linhas.append(titulo)
+	var descricao := str(deus.get("descricao", ""))
+	if not descricao.is_empty():
+		linhas.append(descricao)
+	if not deus.is_empty():
+		linhas.append("Vida do deus: %d  |  Dano: %d" % [
+			int(deus.get("vida", 0)), int(deus.get("dano", 0))
+		])
+	if Ascensao.concluida(personagem):
+		linhas.append("Ascensão concluída. Você é %s." % Ascensao.deus_nome(personagem, dados_deuses))
+		if botao_ascensao != null:
+			botao_ascensao.disabled = true
+			botao_ascensao.text = "Ascensão concluída"
+	elif nivel < Ascensao.NIVEL_ASCENSAO:
+		linhas.append("Alcance o nível %d para enfrentar o deus. Nível atual: %d." % [
+			Ascensao.NIVEL_ASCENSAO, nivel
+		])
+		if botao_ascensao != null:
+			botao_ascensao.disabled = true
+			botao_ascensao.text = "Requer nível %d" % Ascensao.NIVEL_ASCENSAO
+	else:
+		linhas.append("Nível %d. Enfrente o deus para virar Deus." % Ascensao.NIVEL_ASCENSAO)
+		if botao_ascensao != null:
+			botao_ascensao.disabled = false
+			botao_ascensao.text = "Iniciar Ascensão"
+	rotulo_ascensao_info.text = "\n".join(linhas)
+
+
+func _ao_iniciar_ascensao() -> void:
+	if personagem.is_empty() or Ascensao.concluida(personagem):
+		return
+	if int(personagem.get("nivel", 1)) < Ascensao.NIVEL_ASCENSAO:
+		if rotulo_ascensao_aviso != null:
+			rotulo_ascensao_aviso.text = "É preciso chegar ao nível %d." % Ascensao.NIVEL_ASCENSAO
+			rotulo_ascensao_aviso.add_theme_color_override("font_color", Color("ff9b9b"))
+		return
+	var config := Ascensao.config_encontro(personagem, dados_deuses)
+	if config.is_empty():
+		if rotulo_ascensao_aviso != null:
+			rotulo_ascensao_aviso.text = "Não foi possível encontrar o deus da sua raça."
+			rotulo_ascensao_aviso.add_theme_color_override("font_color", Color("ff9b9b"))
+		return
+	get_tree().set_meta("config_encontro", config)
+	_salvar_personagem()
+	get_tree().change_scene_to_file(CENA_COMBATE)
+
+
+func _criar_painel_ascensao(camada: CanvasLayer) -> void:
+	painel_ascensao = PanelContainer.new()
+	painel_ascensao.anchor_left = 0.5
+	painel_ascensao.anchor_right = 0.5
+	painel_ascensao.anchor_top = 0.5
+	painel_ascensao.anchor_bottom = 0.5
+	painel_ascensao.offset_left = -370.0
+	painel_ascensao.offset_right = 370.0
+	painel_ascensao.offset_top = -250.0
+	painel_ascensao.offset_bottom = 250.0
+	painel_ascensao.custom_minimum_size = Vector2(740.0, 500.0)
+	painel_ascensao.visible = false
+	camada.add_child(painel_ascensao)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_ascensao.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Altar da Ascensão"
+	titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(titulo)
+
+	rotulo_ascensao_info = Label.new()
+	rotulo_ascensao_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_ascensao_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rotulo_ascensao_info)
+
+	rotulo_ascensao_aviso = Label.new()
+	rotulo_ascensao_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_ascensao_aviso)
+
+	botao_ascensao = Button.new()
+	botao_ascensao.text = "Iniciar Ascensão"
+	botao_ascensao.custom_minimum_size.y = 42.0
+	botao_ascensao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_ascensao.pressed.connect(_ao_iniciar_ascensao)
+	coluna.add_child(botao_ascensao)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Fechar (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_ascensao)
+	coluna.add_child(botao_sair)
+
+
 func _atualizar_hud_progresso() -> void:
 	if rotulo_progresso == null:
 		return
@@ -4605,6 +4832,8 @@ func _atualizar_ficha() -> void:
 		float(derivados["dano_magico"]), float(derivados["defesa"]),
 		float(derivados["esquiva"]), float(derivados["cura"])
 	]
+	if Ascensao.concluida(personagem):
+		rotulo_ficha.text += "\nDeus: %s" % Ascensao.deus_nome(personagem, dados_deuses)
 	if rotulo_pendentes != null:
 		rotulo_pendentes.text = "Livres: %d  |  prévia: %d" % [pontos, pendentes]
 	if botao_confirmar_pontos != null:

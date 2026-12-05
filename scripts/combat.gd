@@ -11,6 +11,7 @@ const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Prece = preload("res://scripts/prayer_system.gd")
 const Missoes = preload("res://scripts/quest_system.gd")
 const LogSystem = preload("res://scripts/log_system.gd")
+const Ascensao = preload("res://scripts/ascension_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -514,29 +515,41 @@ func _finalizar_combate(vitoria: bool) -> void:
 				# Missões de abate (Marco 16): conta a vitória no mundo.
 				if not mob_id.is_empty():
 					Missoes.registrar_abate(personagem, mob_id)
+			elif tipo_encontro == "ascensao":
+				Ascensao.concluir(personagem, nome_inimigo)
 			else:
 				var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
 				progresso[id_encontro] = true
 				personagem["progresso_masmorra"] = progresso
-		LogSystem.registrar(personagem, "combate", "Venceu %s e recebeu %d XP." % [nome_inimigo, recompensa_xp])
+		if tipo_encontro == "ascensao":
+			LogSystem.registrar(personagem, "combate", "Venceu %s na Ascensão." % nome_inimigo)
+			LogSystem.registrar(personagem, "geral", "Concluiu a Ascensão e virou Deus ao vencer %s." % nome_inimigo)
+		else:
+			LogSystem.registrar(personagem, "combate", "Venceu %s e recebeu %d XP." % [nome_inimigo, recompensa_xp])
 		if niveis_ganhos > 0:
 			LogSystem.registrar(personagem, "geral", "Subiu para o nível %d." % int(personagem["nivel"]))
 		if not evolucoes.is_empty():
 			LogSystem.registrar(personagem, "geral", "Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
 		_salvar_personagem()
-		rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
-		if tipo_encontro == "mundo" and respawn_segundos > 0.0:
-			rotulo_estado.text += " O inimigo volta em %d s." % roundi(respawn_segundos)
-		if niveis_ganhos > 0:
-			rotulo_estado.text += " Subiu para o nível %d e ganhou %d pontos de atributo." % [
-				personagem["nivel"], niveis_ganhos * Progressao.PONTOS_POR_NIVEL
-			]
-		if not evolucoes.is_empty():
-			rotulo_estado.text += " Classe evoluída para %s!" % str(evolucoes[evolucoes.size() - 1])
-		elif SistemaHabilidades.evolucao_pendente(dados_habilidades, personagem):
-			rotulo_estado.text += " Escolha seu ramo no painel K."
+		if tipo_encontro == "ascensao":
+			rotulo_estado.text = "Vitória! A Ascensão foi concluída: você agora é um Deus."
+		else:
+			rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
+			if tipo_encontro == "mundo" and respawn_segundos > 0.0:
+				rotulo_estado.text += " O inimigo volta em %d s." % roundi(respawn_segundos)
+			if niveis_ganhos > 0:
+				rotulo_estado.text += " Subiu para o nível %d e ganhou %d pontos de atributo." % [
+					personagem["nivel"], niveis_ganhos * Progressao.PONTOS_POR_NIVEL
+				]
+			if not evolucoes.is_empty():
+				rotulo_estado.text += " Classe evoluída para %s!" % str(evolucoes[evolucoes.size() - 1])
+			elif SistemaHabilidades.evolucao_pendente(dados_habilidades, personagem):
+				rotulo_estado.text += " Escolha seu ramo no painel K."
 	else:
-		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
+		if tipo_encontro == "ascensao":
+			rotulo_estado.text = "Você foi derrotado. A Ascensão pode ser tentada de novo."
+		else:
+			rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
 		LogSystem.registrar(personagem, "combate", "Foi derrotado por %s." % nome_inimigo)
 		_salvar_personagem()
 

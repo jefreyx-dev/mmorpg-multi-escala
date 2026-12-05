@@ -1,0 +1,103 @@
+{
+  "deuses": [
+    {
+      "id": "deus_humanos",
+      "raca_id": "humanos",
+      "nome": "Aurion, o Adaptável",
+      "titulo": "Deus da Adaptação",
+      "descricao": "Aprendeu todas as artes antes de ascender e mudou de forma tantas vezes que já não tem uma só.",
+      "vida": 5800,
+      "dano": 130,
+      "escala": 2.0,
+      "cor": "d9b45a"
+    },
+    {
+      "id": "deus_orcs",
+      "raca_id": "orcs",
+      "nome": "Gruum, o Furioso",
+      "titulo": "Deus da Fúria",
+      "descricao": "Dizem que a primeira tempestade nasceu do seu grito de guerra.",
+      "vida": 6800,
+      "dano": 160,
+      "escala": 2.2,
+      "cor": "b5523f"
+    },
+    {
+      "id": "deus_elfos",
+      "raca_id": "elfos",
+      "nome": "Sylvana, a Flecheira",
+      "titulo": "Deusa da Precisão",
+      "descricao": "Cada flecha sua acerta uma estrela antes de cair.",
+      "vida": 5400,
+      "dano": 150,
+      "escala": 2.0,
+      "cor": "6fbf73"
+    },
+    {
+      "id": "deus_druidas",
+      "raca_id": "druidas",
+      "nome": "Thorn, o Ciclo",
+      "titulo": "Deus da Natureza",
+      "descricao": "Não é velho nem jovem: é a primavera e o inverno ao mesmo tempo.",
+      "vida": 6200,
+      "dano": 130,
+      "escala": 2.1,
+      "cor": "8a6a44"
+    },
+    {
+      "id": "deus_magos",
+      "raca_id": "magos",
+      "nome": "Arcanus, o Arquimago",
+      "titulo": "Deus da Magia",
+      "descricao": "Escreveu o primeiro feitiço e esqueceu o próprio nome para guardá-lo.",
+      "vida": 5000,
+      "dano": 180,
+      "escala": 1.9,
+      "cor": "8f6fd9"
+    },
+    {
+      "id": "deus_anoes",
+      "raca_id": "anoes",
+      "nome": "Durin, o Forjador",
+      "titulo": "Deus da Forja",
+      "descricao": "Forjou as montanhas com um martelo e o mar com um cinzel.",
+      "vida": 7000,
+      "dano": 140,
+      "escala": 2.2,
+      "cor": "c98a4a"
+    },
+    {
+      "id": "deus_sereias",
+      "raca_id": "sereias",
+      "nome": "Nerissa, a Voz do Mar",
+      "titulo": "Deusa das Marés",
+      "descricao": "Seu canto acalma tempestades e afunda navios, conforme a maré.",
+      "vida": 5600,
+      "dano": 150,
+      "escala": 2.0,
+      "cor": "5aa9c9"
+    },
+    {
+      "id": "deus_fadas",
+      "raca_id": "fadas",
+      "nome": "Lúmen, a Luz Ilusória",
+      "titulo": "Deus da Ilusão",
+      "descricao": "Ninguém sabe onde ele está: a luz que você vê é sempre a do passo anterior.",
+      "vida": 5000,
+      "dano": 160,
+      "escala": 1.8,
+      "cor": "e0c35a"
+    },
+    {
+      "id": "deus_povo_lagarto",
+      "raca_id": "povo_lagarto",
+      "nome": "Ssark, o Sangue Frio",
+      "titulo": "Deus da Sobrevivência",
+      "descricao": "Atravessou eras de gelo e de fogo sem mudar de escama.",
+      "vida": 6400,
+      "dano": 150,
+      "escala": 2.1,
+      "cor": "4f8a5a"
+    }
+  ]
+}
