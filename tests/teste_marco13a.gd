@@ -188,11 +188,19 @@ func _run() -> void:
 
 	var nos: Array = cena.get("nos_farm")
 	var coletaveis := Profissoes.profissoes_coletaveis(dados)
-	_verificar(nos.size() == coletaveis.size(), "mundo tem um nó por profissão coletável (%d)" % nos.size())
+	# A pesca saiu dos nós de farm e ganhou pontos próprios na água.
+	var esperado_nos := 0
+	for prof in coletaveis:
+		if str(prof.get("id", "")) != "pesca":
+			esperado_nos += 1
+	_verificar(nos.size() == esperado_nos,
+		"mundo tem um nó por profissão coletável, exceto pesca (%d)" % nos.size())
 	var profs_nos := {}
 	for no in nos:
 		profs_nos[str(no.get("profissao_id"))] = true
-	_verificar(profs_nos.size() == coletaveis.size(), "cada nó tem uma profissão diferente")
+	_verificar(profs_nos.size() == esperado_nos, "cada nó tem uma profissão diferente")
+	var pontos: Array = cena.get("pontos_pesca")
+	_verificar(not pontos.is_empty(), "a pesca tem pontos próprios na água (%d)" % pontos.size())
 
 	var no_mineracao: Node = null
 	for no in nos:
