@@ -42,6 +42,7 @@ const Climate = preload("res://scripts/climate_power_system.gd")
 const EfeitoClima = preload("res://scripts/climate_effect.gd")
 const GodTree = preload("res://scripts/god_tree_system.gd")
 const ServoDivino = preload("res://scripts/divine_servant.gd")
+const Supremo = preload("res://scripts/supremo_system.gd")
 const Nave = preload("res://scripts/ship_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
@@ -244,6 +245,9 @@ var servos_mundo: Array = []
 var mobs_globais_mundo: Array = []
 # Nave e voo (Marco 26): dados da Aurora Estelar e liberação pelo Deus.
 var dados_nave: Dictionary = {}
+# Árvore interna do Supremo NPC (Marco 28A): observatório read-only.
+var dados_supremo: Dictionary = {}
+var rotulo_supremo_info: Label
 
 
 func _ready() -> void:
@@ -258,6 +262,7 @@ func _ready() -> void:
 	dados_clima = Climate.carregar_dados()
 	dados_arvore = GodTree.carregar_dados()
 	dados_nave = Nave.carregar_dados()
+	dados_supremo = Supremo.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -330,6 +335,8 @@ func _normalizar_dados_progresso() -> void:
 	GodTree.normalizar_personagem(personagem)
 	# Nave e voo (Marco 26): viagens e distância percorrida no espaço.
 	Nave.normalizar_personagem(personagem)
+	# Árvore interna do Supremo NPC (Marco 28A): ranks, Glória e eventos.
+	Supremo.normalizar_personagem(personagem)
 	# Mana, Adoração e Medo (Marco 24): medidores por planeta e mana compartilhada.
 	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
@@ -3123,6 +3130,10 @@ func _process(delta: float) -> void:
 			Reino.produzir(
 				personagem, agora, dados_coletores, Divino.bonus_producao(personagem, "", dados_divino)
 			)
+			# O Supremo decide sozinho (Marco 28A); o jogador só observa.
+			var decisao_supremo := Supremo.tomar_decisao(personagem, agora, dados_supremo)
+			if bool(decisao_supremo.get("ok", false)):
+				_salvar_personagem()
 			_atualizar_hud_reino()
 			if _reino_aberto:
 				_atualizar_painel_reino()
@@ -4830,6 +4841,11 @@ func _atualizar_painel_reino() -> void:
 		botao_clima_bencao.tooltip_text = str(pronto_clima_bencao.get("texto", ""))
 	if rotulo_arvore_info != null:
 		rotulo_arvore_info.text = GodTree.texto_status(personagem, dados_arvore)
+	if rotulo_supremo_info != null:
+		rotulo_supremo_info.text = "%s\n%s" % [
+			Supremo.texto_status(personagem, dados_supremo),
+			Supremo.texto_perfil(dados_supremo),
+		]
 	for rid in botoes_arvore:
 		var botao_ramo := botoes_arvore[rid] as Button
 		if botao_ramo == null:
@@ -5068,6 +5084,9 @@ func _atualizar_hud_reino() -> void:
 	var linha_nave := Nave.texto_hud(personagem, dados_nave)
 	if not linha_nave.is_empty():
 		rotulo_reino_hud.text += "\n" + linha_nave
+	var linha_supremo := Supremo.texto_hud(personagem, dados_supremo)
+	if not linha_supremo.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_supremo
 
 
 func _criar_painel_reino(camada: CanvasLayer) -> void:
@@ -5209,6 +5228,18 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	botao_mob_global.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	botao_mob_global.pressed.connect(_ao_criar_mob_global)
 	lista_arvore.add_child(botao_mob_global)
+
+	var separador_supremo := HSeparator.new()
+	conteudo_rolagem.add_child(separador_supremo)
+
+	var titulo_supremo := Label.new()
+	titulo_supremo.text = "Supremo (NPC) — observatório read-only"
+	titulo_supremo.add_theme_font_size_override("font_size", 16)
+	conteudo_rolagem.add_child(titulo_supremo)
+
+	rotulo_supremo_info = Label.new()
+	rotulo_supremo_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_supremo_info)
 
 	var separador_lista := HSeparator.new()
 	conteudo_rolagem.add_child(separador_lista)

@@ -1,0 +1,263 @@
+{
+  "supremo": {
+    "id": "supremo_unico",
+    "nome": "O Supremo",
+    "titulo": "Administrador do universo",
+    "perfil_raca": "humanos",
+    "descricao": "Entidade NPC/mob única, invencível e não jogável. A árvore interna define ranks, custos, frequência e escala dos eventos; o jogador não controla esta árvore.",
+    "regras": {
+      "gloria_por_arma": 25.0,
+      "armas_por_dia": 10,
+      "gloria_por_tributo": 0.1,
+      "teto_gloria_tributo_dia": 200.0,
+      "gloria_inicial": 0.0,
+      "cosmos_inicial": 0.0,
+      "poeira_inicial": 0.0,
+      "intervalo_decisao": 300.0,
+      "escala_por_rank": 0.15,
+      "frequencia_por_rank": 0.1,
+      "recarga_minima": 300.0,
+      "historico_maximo": 20,
+      "limite_offline_segundos": 28800.0
+    },
+    "perfil_furia_bencao": {
+      "furia": ["mortes de habitantes", "destruição de cidades", "extração predatória"],
+      "bencao": ["construção de cidades", "comércio", "proteção dos habitantes"]
+    },
+    "ramos": [
+      {
+        "id": "forja_suprema",
+        "nome": "Forja Suprema",
+        "descricao": "Aumenta o número de armas supremas forjadas por dia.",
+        "ranks": [
+          {
+            "rank": 1,
+            "nome": "Forja Aquecida",
+            "custo_gloria": 100.0,
+            "custo_cosmos": 10.0,
+            "custo_poeira": 20.0,
+            "valor": 12,
+            "descricao": "12 armas supremas por dia."
+          },
+          {
+            "rank": 2,
+            "nome": "Forja Estelar",
+            "custo_gloria": 200.0,
+            "custo_cosmos": 25.0,
+            "custo_poeira": 40.0,
+            "valor": 16,
+            "descricao": "16 armas supremas por dia."
+          },
+          {
+            "rank": 3,
+            "nome": "Forja do Cosmos",
+            "custo_gloria": 350.0,
+            "custo_cosmos": 50.0,
+            "custo_poeira": 80.0,
+            "valor": 20,
+            "descricao": "20 armas supremas por dia."
+          }
+        ]
+      },
+      {
+        "id": "mobs_galacticos",
+        "nome": "Mobs Galácticos",
+        "descricao": "Aumenta o número e a escala dos mobs galácticos do Supremo.",
+        "ranks": [
+          {
+            "rank": 1,
+            "nome": "Vanguarda",
+            "custo_gloria": 120.0,
+            "custo_cosmos": 12.0,
+            "custo_poeira": 18.0,
+            "valor": 3,
+            "descricao": "3 mobs galácticos."
+          },
+          {
+            "rank": 2,
+            "nome": "Legião",
+            "custo_gloria": 220.0,
+            "custo_cosmos": 28.0,
+            "custo_poeira": 42.0,
+            "valor": 6,
+            "descricao": "6 mobs galácticos."
+          },
+          {
+            "rank": 3,
+            "nome": "Horda Estelar",
+            "custo_gloria": 380.0,
+            "custo_cosmos": 55.0,
+            "custo_poeira": 90.0,
+            "valor": 9,
+            "descricao": "9 mobs galácticos."
+          }
+        ]
+      },
+      {
+        "id": "decretos",
+        "nome": "Decretos Galácticos",
+        "descricao": "Aumenta a duração e a escala dos decretos temporários do Supremo.",
+        "ranks": [
+          {
+            "rank": 1,
+            "nome": "Decreto Menor",
+            "custo_gloria": 110.0,
+            "custo_cosmos": 10.0,
+            "custo_poeira": 22.0,
+            "valor": 600,
+            "descricao": "Decretos de 10 minutos."
+          },
+          {
+            "rank": 2,
+            "nome": "Decreto Maior",
+            "custo_gloria": 210.0,
+            "custo_cosmos": 24.0,
+            "custo_poeira": 48.0,
+            "valor": 1200,
+            "descricao": "Decretos de 20 minutos."
+          },
+          {
+            "rank": 3,
+            "nome": "Édito do Cosmos",
+            "custo_gloria": 360.0,
+            "custo_cosmos": 48.0,
+            "custo_poeira": 96.0,
+            "valor": 2400,
+            "descricao": "Decretos de 40 minutos."
+          }
+        ]
+      },
+      {
+        "id": "armadilhas",
+        "nome": "Armadilhas do Núcleo",
+        "descricao": "Aumenta a escala das armadilhas que barram o Deus na rota ao núcleo.",
+        "ranks": [
+          {
+            "rank": 1,
+            "nome": "Tempestade Solar",
+            "custo_gloria": 130.0,
+            "custo_cosmos": 15.0,
+            "custo_poeira": 20.0,
+            "valor": 1,
+            "descricao": "Chuva de explosões solares."
+          },
+          {
+            "rank": 2,
+            "nome": "Buraco de Minhoca",
+            "custo_gloria": 240.0,
+            "custo_cosmos": 30.0,
+            "custo_poeira": 50.0,
+            "valor": 2,
+            "descricao": "Desvia a nave para longe do núcleo."
+          },
+          {
+            "rank": 3,
+            "nome": "Muralha do Vazio",
+            "custo_gloria": 400.0,
+            "custo_cosmos": 60.0,
+            "custo_poeira": 100.0,
+            "valor": 3,
+            "descricao": "Barreira final antes do núcleo."
+          }
+        ]
+      },
+      {
+        "id": "destruicao",
+        "nome": "Cometa Destruidor",
+        "descricao": "Aumenta o poder do Cometa Destruidor e reduz a recarga do evento.",
+        "ranks": [
+          {
+            "rank": 1,
+            "nome": "Rota de Colisão",
+            "custo_gloria": 150.0,
+            "custo_cosmos": 20.0,
+            "custo_poeira": 30.0,
+            "valor": 1,
+            "descricao": "O cometa entra na rota do planeta."
+          },
+          {
+            "rank": 2,
+            "nome": "Cometa Maior",
+            "custo_gloria": 280.0,
+            "custo_cosmos": 40.0,
+            "custo_poeira": 70.0,
+            "valor": 2,
+            "descricao": "Cometa mais forte e mais frequente."
+          },
+          {
+            "rank": 3,
+            "nome": "Extinção",
+            "custo_gloria": 450.0,
+            "custo_cosmos": 75.0,
+            "custo_poeira": 130.0,
+            "valor": 3,
+            "descricao": "Poder máximo de destruição planetária."
+          }
+        ]
+      }
+    ],
+    "eventos": [
+      {
+        "id": "arma_suprema",
+        "nome": "Arma Suprema",
+        "ramo": "forja_suprema",
+        "rank_minimo": 0,
+        "recarga": 3600.0,
+        "descricao": "O Supremo forja uma arma suprema."
+      },
+      {
+        "id": "mob_galactico",
+        "nome": "Mob Galáctico",
+        "ramo": "mobs_galacticos",
+        "rank_minimo": 1,
+        "recarga": 1800.0,
+        "descricao": "Um mob galáctico é enviado ao planeta."
+      },
+      {
+        "id": "decreto",
+        "nome": "Decreto Galáctico",
+        "ramo": "decretos",
+        "rank_minimo": 1,
+        "recarga": 7200.0,
+        "descricao": "O Supremo emite um decreto temporário."
+      },
+      {
+        "id": "armadilha",
+        "nome": "Armadilha do Núcleo",
+        "ramo": "armadilhas",
+        "rank_minimo": 1,
+        "recarga": 3600.0,
+        "descricao": "Uma armadilha barra a rota ao núcleo."
+      },
+      {
+        "id": "cometa",
+        "nome": "Cometa Destruidor",
+        "ramo": "destruicao",
+        "rank_minimo": 2,
+        "recarga": 10800.0,
+        "descricao": "O Supremo lança o Cometa Destruidor."
+      }
+    ],
+    "textos": {
+      "status": "Supremo — Glória: %s  |  Cosmos: %s  |  Poeira estelar: %s  |  Ranks: %d  |  Armas hoje: %d/%d",
+      "hud": "Supremo: %d ranks  |  Glória %s  |  armas hoje %d/%d",
+      "perfil": "Perfil do Supremo (%s) — Fúria: %s; Bênção: %s.",
+      "arvore": "Árvore interna: %d ranks. O Supremo decide sozinho; o jogador não controla esta árvore.",
+      "arma": "O Supremo forjou uma arma suprema (+%s de Glória).",
+      "tributo": "Tributo convertido em %s de Glória para o Supremo.",
+      "coleta": "O Supremo recebeu %s de cosmos e %s de poeira estelar.",
+      "rank": "O Supremo evoluiu %s para o rank %d: %s.",
+      "evento": "O Supremo disparou %s (escala %.2f).",
+      "sem_recurso": "O Supremo não tem recursos para evoluir a árvore.",
+      "aguardando": "O Supremo observa o universo.",
+      "teto_armas": "Teto diário de armas supremas atingido.",
+      "teto_tributo": "Teto diário de Glória por tributo atingido.",
+      "evento_bloqueado": "%s ainda não está disponível.",
+      "recarga_evento": "%s em recarga (%.0f s).",
+      "rank_maximo": "%s já está completo.",
+      "gloria_insuficiente": "Glória insuficiente: %s de %s.",
+      "cosmos_insuficiente": "Cosmos insuficiente: %s de %s.",
+      "poeira_insuficiente": "Poeira estelar insuficiente: %s de %s."
+    }
+  }
+}
