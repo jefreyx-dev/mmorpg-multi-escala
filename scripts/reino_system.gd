@@ -114,6 +114,25 @@ static func normalizar_personagem(personagem: Dictionary, dados: Dictionary = {}
 		1, int(reino.get("populacao_maxima", int(regra(dados_reino, "populacao_base", 6.0))))
 	)
 	reino["total_criados"] = maxi(0, int(reino.get("total_criados", limpos.size())))
+	# Servos divinos (Marco 25A): NPCs criados pela árvore dos deuses.
+	var divinos_variant: Variant = reino.get("npcs_divinos", [])
+	var divinos: Array = divinos_variant if divinos_variant is Array else []
+	var divinos_limpos: Array = []
+	for entrada in divinos:
+		if not entrada is Dictionary:
+			continue
+		var s: Dictionary = entrada
+		var nome_servo := str(s.get("nome", ""))
+		if nome_servo.is_empty():
+			continue
+		divinos_limpos.append({
+			"id": str(s.get("id", "servo_%d" % (divinos_limpos.size() + 1))),
+			"nome": nome_servo,
+			"rank": maxi(1, int(s.get("rank", 1))),
+			"bonus_farm": maxf(0.0, float(s.get("bonus_farm", 0.0))),
+			"bonus_forja": maxf(0.0, float(s.get("bonus_forja", 0.0))),
+		})
+	reino["npcs_divinos"] = divinos_limpos
 	reino["ultima_producao"] = float(reino.get("ultima_producao", 0.0))
 	if float(reino["ultima_producao"]) <= 0.0:
 		reino["ultima_producao"] = float(Time.get_unix_time_from_system())
@@ -157,11 +176,31 @@ static func populacao_maxima(personagem: Dictionary) -> int:
 
 
 # Cada coletor aumenta o farm do jogador. O bônus entra no multiplicador de
-# coleta das profissões (profession_system.gd).
+# coleta das profissões (profession_system.gd). Os servos divinos (Marco 25A)
+# somam um bônus fixo por servo.
 static func bonus_farm(personagem: Dictionary, dados: Dictionary = {}) -> float:
 	var dados_reino := dados if not dados.is_empty() else carregar_dados()
-	return float(lista_coletores(personagem).size()) \
+	var total := float(lista_coletores(personagem).size()) \
 		* regra(dados_reino, "bonus_farm_por_coletor", 0.02)
+	var divinos_variant: Variant = reino(personagem).get("npcs_divinos", [])
+	if divinos_variant is Array:
+		for entrada in (divinos_variant as Array):
+			if entrada is Dictionary:
+				total += maxf(0.0, float((entrada as Dictionary).get("bonus_farm", 0.0)))
+	return total
+
+
+# Bônus de forja dos servos divinos: aumenta a fração da produção que vai
+# para o estoque da forja (Marco 25A).
+static func bonus_forja_divina(personagem: Dictionary) -> float:
+	var divinos_variant: Variant = reino(personagem).get("npcs_divinos", [])
+	if not divinos_variant is Array:
+		return 0.0
+	var total := 0.0
+	for entrada in (divinos_variant as Array):
+		if entrada is Dictionary:
+			total += maxf(0.0, float((entrada as Dictionary).get("bonus_forja", 0.0)))
+	return total
 
 
 # Produção somada de cada recurso por minuto, com o nível do coletor.
@@ -216,7 +255,9 @@ static func produzir(personagem: Dictionary, agora: float, dados: Dictionary = {
 		return {"ok": false, "texto": "Ainda não há tempo para produzir."}
 	decorrido = minf(decorrido, regra(dados_reino, "limite_offline_segundos", 28800.0))
 	var por_minuto := producao_por_minuto(personagem, dados_reino, bonus_medo)
-	var fracao := regra(dados_reino, "fracao_forja", 0.25)
+	var fracao := regra(dados_reino, "fracao_forja", 0.25) \
+		* (1.0 + bonus_forja_divina(personagem))
+	fracao = clampf(fracao, 0.0, 1.0)
 	var atuais := recursos_atuais(personagem)
 	var estoque := forja(personagem)
 	var ganhos: Dictionary = {}

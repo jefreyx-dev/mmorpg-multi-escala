@@ -40,6 +40,8 @@ const ColetorNPC = preload("res://scripts/collector_npc.gd")
 const Divino = preload("res://scripts/divine_system.gd")
 const Climate = preload("res://scripts/climate_power_system.gd")
 const EfeitoClima = preload("res://scripts/climate_effect.gd")
+const GodTree = preload("res://scripts/god_tree_system.gd")
+const ServoDivino = preload("res://scripts/divine_servant.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
@@ -230,6 +232,14 @@ var dados_clima: Dictionary = {}
 var rotulo_clima_info: Label
 var botao_clima_desastre: Button
 var botao_clima_bencao: Button
+# Árvore dos deuses (Marco 25A): servos, forja divina e mobs globais.
+var dados_arvore: Dictionary = {}
+var rotulo_arvore_info: Label
+var lista_arvore: VBoxContainer
+var botoes_arvore: Dictionary = {}
+var botao_mob_global: Button
+var servos_mundo: Array = []
+var mobs_globais_mundo: Array = []
 
 
 func _ready() -> void:
@@ -242,6 +252,7 @@ func _ready() -> void:
 	dados_coletores = Reino.carregar_dados()
 	dados_divino = Divino.carregar_dados()
 	dados_clima = Climate.carregar_dados()
+	dados_arvore = GodTree.carregar_dados()
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -268,11 +279,13 @@ func _ready() -> void:
 	_criar_pontos_pesca()
 	_criar_santuarios()
 	_criar_mobs()
+	_criar_mobs_globais()
 	_criar_cidade()
 	_criar_altar_ascensao()
 	_criar_estatua_ascensao()
 	_criar_base()
 	_criar_coletores_mundo()
+	_criar_servos_mundo()
 	_criar_sala_log()
 	_criar_npcs()
 	jogador_atual = _criar_jogador()
@@ -308,6 +321,8 @@ func _normalizar_dados_progresso() -> void:
 	Ascensao.normalizar_personagem(personagem)
 	# Reino do Deus (Marco 23): recursos, coletores e forja.
 	Reino.normalizar_personagem(personagem)
+	# Árvore dos deuses (Marco 25A): ranks, servos, armas e mobs globais.
+	GodTree.normalizar_personagem(personagem)
 	# Mana, Adoração e Medo (Marco 24): medidores por planeta e mana compartilhada.
 	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
@@ -609,6 +624,35 @@ func _criar_mobs() -> void:
 			mobs_no_mundo.append(no)
 			if _respawn_pendente(id_spawn):
 				no.call("definir_disponivel", false)
+
+
+# Mobs globais criados pela árvore dos deuses (Marco 25A). Ficam no save com
+# a posição e são recriados a cada entrada no mundo.
+func _criar_mobs_globais() -> void:
+	for no in mobs_globais_mundo:
+		if is_instance_valid(no):
+			no.queue_free()
+	mobs_globais_mundo.clear()
+	for entrada in GodTree.lista_mobs_globais(personagem):
+		if not entrada is Dictionary:
+			continue
+		var inst: Dictionary = entrada
+		var template := GodTree.template_por_id(dados_arvore, str(inst.get("template_id", "")))
+		if template.is_empty():
+			continue
+		var no := WorldMob.new() as StaticBody3D
+		var dados := template.duplicate(true)
+		dados["respawn"] = maxf(60.0, float(template.get("respawn", 120.0)))
+		var id_spawn := "global:%s" % str(inst.get("id", ""))
+		no.call("configurar", dados, id_spawn)
+		var x := float(inst.get("x", 0.0))
+		var z := float(inst.get("z", 0.0))
+		no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+		add_child(no)
+		mobs_no_mundo.append(no)
+		mobs_globais_mundo.append(no)
+		if _respawn_pendente(id_spawn):
+			no.call("definir_disponivel", false)
 
 
 # Um spawn derrotado só volta quando o instante salvo no personagem passa.
@@ -939,6 +983,39 @@ func _criar_coletores_mundo() -> void:
 
 func _sincronizar_coletores_mundo() -> void:
 	_criar_coletores_mundo()
+
+
+# Servos divinos (Marco 25A): NPCs criados pela árvore dos deuses. Ficam ao
+# redor da base e concedem bônus de farm e forja.
+func _criar_servos_mundo() -> void:
+	for no in servos_mundo:
+		if is_instance_valid(no):
+			no.queue_free()
+	servos_mundo.clear()
+	if not is_instance_valid(base_mundo):
+		return
+	var lista := GodTree.lista_servos(personagem)
+	if lista.is_empty():
+		return
+	var origem: Vector3 = base_mundo.global_position
+	for i in lista.size():
+		var entrada: Variant = lista[i]
+		if not entrada is Dictionary:
+			continue
+		var servo: Dictionary = entrada
+		var no := ServoDivino.new()
+		no.call("configurar", servo, i)
+		var angulo := TAU * float(i) / float(maxi(1, lista.size())) + PI
+		var raio := 3.4
+		var x := origem.x + cos(angulo) * raio
+		var z := origem.z + sin(angulo) * raio
+		no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+		add_child(no)
+		servos_mundo.append(no)
+
+
+func _sincronizar_servos_mundo() -> void:
+	_criar_servos_mundo()
 
 
 # Sala de Log (Marco 20): fica a oeste da cidade, espelhando a base a leste.
@@ -2938,6 +3015,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for coletor in coletores_mundo:
 		if is_instance_valid(coletor):
 			coletor.call("definir_rotulo_visivel", not ativa)
+	for servo in servos_mundo:
+		if is_instance_valid(servo):
+			servo.call("definir_rotulo_visivel", not ativa)
 	for npc in npcs_mundo:
 		if is_instance_valid(npc):
 			npc.call("definir_rotulo_visivel", not ativa)
@@ -4717,6 +4797,25 @@ func _atualizar_painel_reino() -> void:
 		botao_clima_bencao.text = Climate.texto_botao(personagem, "bencao", dados_clima)
 		botao_clima_bencao.disabled = not bool(pronto_clima_bencao.get("ok", false))
 		botao_clima_bencao.tooltip_text = str(pronto_clima_bencao.get("texto", ""))
+	if rotulo_arvore_info != null:
+		rotulo_arvore_info.text = GodTree.texto_status(personagem, dados_arvore)
+	for rid in botoes_arvore:
+		var botao_ramo := botoes_arvore[rid] as Button
+		if botao_ramo == null:
+			continue
+		var ramo_id := str(rid)
+		botao_ramo.text = GodTree.texto_botao(personagem, ramo_id, dados_arvore)
+		var checagem_ramo := GodTree.pode_comprar(personagem, ramo_id, dados_arvore)
+		botao_ramo.disabled = not bool(checagem_ramo.get("ok", false))
+		botao_ramo.tooltip_text = str(checagem_ramo.get("texto", ""))
+	if botao_mob_global != null:
+		var checagem_mob := GodTree.pode_criar_mob(personagem, dados_arvore)
+		botao_mob_global.text = "Criar mob global — %d/%d" % [
+			GodTree.mobs_criados(personagem),
+			GodTree.capacidade_mobs(personagem, dados_arvore),
+		]
+		botao_mob_global.disabled = not bool(checagem_mob.get("ok", false))
+		botao_mob_global.tooltip_text = str(checagem_mob.get("texto", ""))
 	for filho in lista_reino_coletores.get_children():
 		filho.queue_free()
 	var producao := Reino.producao_por_minuto(personagem, dados_coletores, bonus_medo)
@@ -4856,6 +4955,71 @@ func _avisar_reino(resultado: Dictionary) -> void:
 	)
 
 
+# --- Árvore dos deuses (Marco 25A) ---
+
+func _ao_comprar_rank(ramo_id: String) -> void:
+	if not _reino_aberto:
+		return
+	var resultado := GodTree.comprar_rank(
+		personagem, ramo_id, Time.get_unix_time_from_system(), dados_arvore, catalogo_itens
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
+		_sincronizar_servos_mundo()
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_criar_mob_global() -> void:
+	if not _reino_aberto:
+		return
+	var posicao := _posicao_mob_global()
+	var resultado := GodTree.criar_mob_global(
+		personagem, dados_arvore, [posicao.x, posicao.z]
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_registrar_log("reino", str(resultado.get("texto", "")))
+		_instanciar_mob_global(resultado)
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _posicao_mob_global() -> Vector3:
+	if is_instance_valid(base_mundo):
+		var origem: Vector3 = base_mundo.global_position
+		var indice := GodTree.mobs_criados(personagem)
+		var angulo := float(indice) * 1.7
+		var raio := 8.0 + float(indice % 4) * 2.0
+		var x := origem.x + cos(angulo) * raio
+		var z := origem.z + sin(angulo) * raio
+		return Vector3(x, GeradorPlaneta.altura(x, z), z)
+	return _posicao_inicial
+
+
+func _instanciar_mob_global(resultado: Dictionary) -> void:
+	var template_variant: Variant = resultado.get("template", {})
+	var template: Dictionary = template_variant if template_variant is Dictionary else {}
+	var inst_variant: Variant = resultado.get("instancia", {})
+	var inst: Dictionary = inst_variant if inst_variant is Dictionary else {}
+	if template.is_empty() or inst.is_empty():
+		return
+	var dados := template.duplicate(true)
+	dados["respawn"] = maxf(60.0, float(template.get("respawn", 120.0)))
+	var id_spawn := "global:%s" % str(inst.get("id", ""))
+	var no := WorldMob.new() as StaticBody3D
+	no.call("configurar", dados, id_spawn)
+	var x := float(inst.get("x", 0.0))
+	var z := float(inst.get("z", 0.0))
+	no.position = Vector3(x, GeradorPlaneta.altura(x, z), z)
+	add_child(no)
+	mobs_no_mundo.append(no)
+	mobs_globais_mundo.append(no)
+
+
 func _atualizar_hud_reino() -> void:
 	if rotulo_reino_hud == null:
 		return
@@ -4966,15 +5130,59 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	rotulo_reino_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_reino_aviso)
 
+	var separador_arvore := HSeparator.new()
+	coluna.add_child(separador_arvore)
+
+	rotulo_arvore_info = Label.new()
+	rotulo_arvore_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_arvore_info)
+
 	var rolagem := ScrollContainer.new()
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	coluna.add_child(rolagem)
 
+	var conteudo_rolagem := VBoxContainer.new()
+	conteudo_rolagem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	conteudo_rolagem.add_theme_constant_override("separation", 10)
+	rolagem.add_child(conteudo_rolagem)
+
+	lista_arvore = VBoxContainer.new()
+	lista_arvore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_arvore.add_theme_constant_override("separation", 4)
+	conteudo_rolagem.add_child(lista_arvore)
+
+	var titulo_arvore := Label.new()
+	titulo_arvore.text = "Árvore dos deuses"
+	titulo_arvore.add_theme_font_size_override("font_size", 16)
+	lista_arvore.add_child(titulo_arvore)
+
+	for entrada in GodTree.ramos(dados_arvore):
+		if not entrada is Dictionary:
+			continue
+		var ramo: Dictionary = entrada
+		var ramo_id := str(ramo.get("id", ""))
+		if ramo_id.is_empty():
+			continue
+		var botao_ramo := Button.new()
+		botao_ramo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao_ramo.pressed.connect(_ao_comprar_rank.bind(ramo_id))
+		lista_arvore.add_child(botao_ramo)
+		botoes_arvore[ramo_id] = botao_ramo
+
+	botao_mob_global = Button.new()
+	botao_mob_global.text = "Criar mob global"
+	botao_mob_global.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_mob_global.pressed.connect(_ao_criar_mob_global)
+	lista_arvore.add_child(botao_mob_global)
+
+	var separador_lista := HSeparator.new()
+	conteudo_rolagem.add_child(separador_lista)
+
 	lista_reino_coletores = VBoxContainer.new()
 	lista_reino_coletores.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_reino_coletores.add_theme_constant_override("separation", 10)
-	rolagem.add_child(lista_reino_coletores)
+	conteudo_rolagem.add_child(lista_reino_coletores)
 
 	var botao_sair := Button.new()
 	botao_sair.text = "Fechar (G)"

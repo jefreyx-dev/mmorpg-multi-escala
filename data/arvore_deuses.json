@@ -1,0 +1,219 @@
+{
+  "regras": {
+    "nivel_deus_base": 1,
+    "nivel_por_rank": 1,
+    "mobs_por_raca": 2,
+    "max_mobs_globais": 18
+  },
+  "ramos": [
+    {
+      "id": "servos",
+      "nome": "Servos Divinos",
+      "descricao": "Cria NPCs divinos que aumentam o farm e abastecem melhor a forja.",
+      "ranks": [
+        {
+          "rank": 1,
+          "nome": "Primeiro Servo",
+          "custo_adoracao": 20.0,
+          "custo_forja": {"ouro": 40.0, "madeira": 30.0},
+          "bonus_farm": 0.05,
+          "bonus_forja": 0.10
+        },
+        {
+          "rank": 2,
+          "nome": "Segundo Servo",
+          "custo_adoracao": 35.0,
+          "custo_forja": {"ouro": 80.0, "madeira": 60.0, "mana": 20.0},
+          "bonus_farm": 0.10,
+          "bonus_forja": 0.20
+        },
+        {
+          "rank": 3,
+          "nome": "Terceiro Servo",
+          "custo_adoracao": 50.0,
+          "custo_forja": {"ouro": 140.0, "madeira": 100.0, "mana": 50.0},
+          "bonus_farm": 0.15,
+          "bonus_forja": 0.30
+        }
+      ]
+    },
+    {
+      "id": "forja",
+      "nome": "Forja Divina",
+      "descricao": "Forja armas únicas e lendárias com os recursos da forja do reino.",
+      "ranks": [
+        {
+          "rank": 1,
+          "nome": "Arma Única",
+          "custo_adoracao": 25.0,
+          "custo_forja": {"ouro": 60.0, "madeira": 40.0},
+          "arma_id": "lamina_aurora",
+          "raridade": "Único"
+        },
+        {
+          "rank": 2,
+          "nome": "Arma Lendária",
+          "custo_adoracao": 40.0,
+          "custo_forja": {"ouro": 120.0, "madeira": 80.0, "mana": 40.0},
+          "arma_id": "machado_trovao",
+          "raridade": "Lendário"
+        },
+        {
+          "rank": 3,
+          "nome": "Arma Lendária Maior",
+          "custo_adoracao": 55.0,
+          "custo_forja": {"ouro": 200.0, "madeira": 140.0, "mana": 90.0},
+          "arma_id": "cetro_estelar",
+          "raridade": "Lendário"
+        }
+      ]
+    },
+    {
+      "id": "mobs",
+      "nome": "Mobs Globais",
+      "descricao": "Cria mobs globais no mundo, até 2 por raça ascendida e 18 no total.",
+      "ranks": [
+        {
+          "rank": 1,
+          "nome": "Ameaça Menor",
+          "custo_adoracao": 30.0,
+          "custo_forja": {"ouro": 50.0, "mana": 30.0},
+          "racas": 3
+        },
+        {
+          "rank": 2,
+          "nome": "Ameaça Média",
+          "custo_adoracao": 45.0,
+          "custo_forja": {"ouro": 100.0, "mana": 60.0},
+          "racas": 6
+        },
+        {
+          "rank": 3,
+          "nome": "Ameaça Global",
+          "custo_adoracao": 60.0,
+          "custo_forja": {"ouro": 160.0, "mana": 100.0},
+          "racas": 9
+        }
+      ]
+    }
+  ],
+  "mobs_globais": [
+    {
+      "id": "mob_global_humanos",
+      "raca_id": "humanos",
+      "nome": "Colosso de Aurion",
+      "nivel": 40,
+      "vida": 900,
+      "dano": 58,
+      "recompensa_xp": 560,
+      "escala": 1.9,
+      "cor": "d9b45a",
+      "visual": "humanoide",
+      "respawn": 120.0
+    },
+    {
+      "id": "mob_global_orcs",
+      "raca_id": "orcs",
+      "nome": "Fera de Gruum",
+      "nivel": 42,
+      "vida": 1000,
+      "dano": 64,
+      "recompensa_xp": 600,
+      "escala": 2.0,
+      "cor": "b5523f",
+      "visual": "fera",
+      "respawn": 120.0
+    },
+    {
+      "id": "mob_global_elfos",
+      "raca_id": "elfos",
+      "nome": "Sentinela de Sylvana",
+      "nivel": 40,
+      "vida": 880,
+      "dano": 60,
+      "recompensa_xp": 570,
+      "escala": 1.8,
+      "cor": "6fbf73",
+      "visual": "humanoide",
+      "respawn": 120.0
+    },
+    {
+      "id": "mob_global_druidas",
+      "raca_id": "druidas",
+      "nome": "Ent de Thorn",
+      "nivel": 44,
+      "vida": 1150,
+      "dano": 62,
+      "recompensa_xp": 640,
+      "escala": 2.1,
+      "cor": "8a6a44",
+      "visual": "golem",
+      "respawn": 150.0
+    },
+    {
+      "id": "mob_global_magos",
+      "raca_id": "magos",
+      "nome": "Aberração Arcana",
+      "nivel": 43,
+      "vida": 950,
+      "dano": 68,
+      "recompensa_xp": 620,
+      "escala": 1.9,
+      "cor": "8f6fd9",
+      "visual": "golem",
+      "respawn": 140.0
+    },
+    {
+      "id": "mob_global_anoes",
+      "raca_id": "anoes",
+      "nome": "Autômato da Forja",
+      "nivel": 45,
+      "vida": 1200,
+      "dano": 66,
+      "recompensa_xp": 660,
+      "escala": 2.0,
+      "cor": "c98a4a",
+      "visual": "golem",
+      "respawn": 150.0
+    },
+    {
+      "id": "mob_global_sereias",
+      "raca_id": "sereias",
+      "nome": "Leviatã de Nerissa",
+      "nivel": 46,
+      "vida": 1250,
+      "dano": 70,
+      "recompensa_xp": 690,
+      "escala": 2.2,
+      "cor": "5aa9c9",
+      "visual": "fera",
+      "respawn": 160.0
+    },
+    {
+      "id": "mob_global_fadas",
+      "raca_id": "fadas",
+      "nome": "Miragem de Lúmen",
+      "nivel": 41,
+      "vida": 860,
+      "dano": 56,
+      "recompensa_xp": 580,
+      "escala": 1.7,
+      "cor": "e0c35a",
+      "visual": "inseto",
+      "respawn": 130.0
+    },
+    {
+      "id": "mob_global_povo_lagarto",
+      "raca_id": "povo_lagarto",
+      "nome": "Behemoth de Ssark",
+      "nivel": 47,
+      "vida": 1300,
+      "dano": 72,
+      "recompensa_xp": 700,
+      "escala": 2.2,
+      "cor": "4f8a5a",
+      "visual": "fera",
+      "respawn": 160.0
+    }
+  ]
+}
