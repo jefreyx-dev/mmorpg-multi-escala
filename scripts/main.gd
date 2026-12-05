@@ -15,6 +15,9 @@ const FarmMinigameBar = preload("res://scripts/farm_minigame_bar.gd")
 const Pesca = preload("res://scripts/fishing_system.gd")
 const PontoPesca = preload("res://scripts/fishing_spot.gd")
 const BarraPescaDupla = preload("res://scripts/fishing_minigame_duplo.gd")
+const Prece = preload("res://scripts/prayer_system.gd")
+const Santuario = preload("res://scripts/sanctuary.gd")
+const BarraPrece = preload("res://scripts/prayer_channel_bar.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 const GeradorTerreno = preload("res://scripts/terrain_generator.gd")
 const Cidade = preload("res://scripts/city.gd")
@@ -88,6 +91,19 @@ var _peixe_atual: Dictionary = {}
 var _tempo_espera_pesca := 0.0
 var _tempo_mordida_pesca := 0.0
 var _dados_pesca: Dictionary = {}
+# Prece aos Deuses (Opção B): santuário na Floresta, oferenda e canalização.
+var santuarios: Array = []
+var painel_prece: PanelContainer
+var barra_prece: Control
+var rotulo_prece_titulo: Label
+var rotulo_prece_status: Label
+var rotulo_prece_instrucao: Label
+var rotulo_prece_resultado: Label
+var lista_ofertas_prece: VBoxContainer
+var rotulo_bencao: Label
+var _prece_estado := "livre"   # livre, oferenda, pronta, canalizando, resultado
+var _santuario_atual: Node = null
+var _oferta_atual: Dictionary = {}
 # Mapa procedural (Opção B): planeta 1024 m gerado por seed.
 var dados_cidades: Dictionary = {}
 var dados_planetas: Dictionary = {}
@@ -131,6 +147,7 @@ func _ready() -> void:
 	_criar_decoracao()
 	_criar_nos_farm()
 	_criar_pontos_pesca()
+	_criar_santuarios()
 	_criar_mobs()
 	_criar_cidade()
 	jogador_atual = _criar_jogador()
@@ -147,6 +164,8 @@ func _ready() -> void:
 
 # Inicializa campos novos para personagens criados antes deste marco.
 func _normalizar_dados_progresso() -> void:
+	# Prece (Opção B): devoção, bênção, maldição e contadores de prece.
+	Prece.normalizar_personagem(personagem)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -497,6 +516,18 @@ func _criar_decoracao() -> void:
 	rng.seed = _seed_planeta()
 	var limite := Cfg.TAMANHO_TERRENO * 0.45
 	var spawn := Vector2(_posicao_inicial.x, _posicao_inicial.z)
+	# Abre uma clareira no santuário para nenhuma árvore ou pedra bloquear
+	# a chegada do jogador. A posição é a mesma que _criar_santuarios usa.
+	var area_floresta: Dictionary = {}
+	for entrada in areas_mundo:
+		if entrada is Dictionary and str(entrada.get("id", "")) == Prece.AREA_ID:
+			area_floresta = entrada
+			break
+	var pos_santuario := Vector2.ZERO
+	var tem_santuario := not area_floresta.is_empty()
+	if tem_santuario:
+		var p := _posicao_santuario(area_floresta)
+		pos_santuario = Vector2(p.x, p.z)
 
 	# Manchas de grama (caixas finíssimas, sem colisão).
 	var cores_grama := [Color("5b9744"), Color("78b85c"), Color("8bc46a")]
@@ -510,6 +541,8 @@ func _criar_decoracao() -> void:
 		if b != "campo" and b != "floresta":
 			continue
 		if Vector2(x, z).distance_to(spawn) < 12.0:
+			continue
+		if tem_santuario and Vector2(x, z).distance_to(pos_santuario) < 6.0:
 			continue
 		var mancha := MeshInstance3D.new()
 		var caixa := BoxMesh.new()
@@ -538,6 +571,8 @@ func _criar_decoracao() -> void:
 			continue
 		if Vector2(x, z).distance_to(spawn) < 12.0:
 			continue
+		if tem_santuario and Vector2(x, z).distance_to(pos_santuario) < 6.0:
+			continue
 		_criar_arvore(Vector3(x, GeradorPlaneta.altura(x, z), z), rng.randf_range(0.8, 1.4))
 		colocadas += 1
 
@@ -551,6 +586,8 @@ func _criar_decoracao() -> void:
 		if GeradorPlaneta.altura(x, z) < 0.0:
 			continue
 		if Vector2(x, z).distance_to(spawn) < 10.0:
+			continue
+		if tem_santuario and Vector2(x, z).distance_to(pos_santuario) < 5.0:
 			continue
 		_criar_pedra(Vector3(x, GeradorPlaneta.altura(x, z), z), rng.randf_range(0.8, 2.2), rng.randf_range(0.0, TAU))
 		colocadas += 1
@@ -605,6 +642,45 @@ func _criar_pontos_pesca() -> void:
 		no.position = Vector3(px, GeradorPlaneta.altura(px, pz), pz)
 		add_child(no)
 		pontos_pesca.append(no)
+
+
+# Santuário da prece (Opção B): um altar na Floresta Sombria, no centro
+# gerado da área. A posição é determinística pela seed do planeta.
+func _criar_santuarios() -> void:
+	var area_floresta: Dictionary = {}
+	for entrada in areas_mundo:
+		if entrada is Dictionary and str(entrada.get("id", "")) == Prece.AREA_ID:
+			area_floresta = entrada
+			break
+	for dados in Prece.santuarios():
+		var no := Santuario.new() as StaticBody3D
+		no.call("configurar", dados)
+		no.position = _posicao_santuario(area_floresta)
+		add_child(no)
+		santuarios.append(no)
+
+
+func _posicao_santuario(area: Dictionary) -> Vector3:
+	var centro := Vector2.ZERO
+	var raio := 45.0
+	if not area.is_empty():
+		var c: Array = area.get("centro", [])
+		if c.size() >= 2:
+			centro = Vector2(float(c[0]), float(c[1]))
+		raio = float(area.get("raio", 45.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(_seed_planeta()) + absi(hash(str(Prece.SANTUARIO_ID)))
+	for _tentativa in 60:
+		var angulo := rng.randf_range(0.0, TAU)
+		var distancia := rng.randf_range(8.0, raio * 0.55)
+		var x := centro.x + cos(angulo) * distancia
+		var z := centro.y + sin(angulo) * distancia
+		var h := GeradorPlaneta.altura(x, z)
+		if h >= 0.5:
+			return Vector3(x, h, z)
+	var x_final := centro.x
+	var z_final := centro.y
+	return Vector3(x_final, GeradorPlaneta.altura(x_final, z_final), z_final)
 
 
 # --- Cidade inicial (mapa procedural, Opção B) ---
@@ -814,7 +890,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/prece  |  C/K/I/P: painéis  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -853,6 +929,20 @@ func _criar_hud() -> void:
 	rotulo_area.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_area)
 
+	# Estado da prece: bênção/maldição ativa, no canto superior direito.
+	rotulo_bencao = Label.new()
+	rotulo_bencao.text = ""
+	rotulo_bencao.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_bencao.anchor_left = 1.0
+	rotulo_bencao.anchor_right = 1.0
+	rotulo_bencao.offset_left = -620.0
+	rotulo_bencao.offset_right = -16.0
+	rotulo_bencao.offset_top = 42.0
+	rotulo_bencao.offset_bottom = 72.0
+	rotulo_bencao.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_bencao.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_bencao)
+
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
 	_criar_ficha(camada)
@@ -861,6 +951,7 @@ func _criar_hud() -> void:
 	_criar_painel_profissoes(camada)
 	_criar_painel_minigame(camada)
 	_criar_painel_pesca(camada)
+	_criar_painel_prece(camada)
 	_criar_painel_cidade(camada)
 
 
@@ -1187,9 +1278,137 @@ func _criar_painel_pesca(camada: CanvasLayer) -> void:
 	coluna.add_child(barra_pesca)
 
 
+# Painel da prece: lista de oferendas do inventário e barra de canalização.
+func _criar_painel_prece(camada: CanvasLayer) -> void:
+	painel_prece = PanelContainer.new()
+	painel_prece.anchor_left = 0.5
+	painel_prece.anchor_right = 0.5
+	painel_prece.anchor_top = 1.0
+	painel_prece.anchor_bottom = 1.0
+	painel_prece.offset_left = -410.0
+	painel_prece.offset_right = 410.0
+	painel_prece.offset_top = -450.0
+	painel_prece.offset_bottom = -24.0
+	painel_prece.custom_minimum_size = Vector2(800.0, 410.0)
+	painel_prece.visible = false
+	camada.add_child(painel_prece)
+
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 18)
+	margem.add_theme_constant_override("margin_right", 18)
+	margem.add_theme_constant_override("margin_top", 12)
+	margem.add_theme_constant_override("margin_bottom", 12)
+	painel_prece.add_child(margem)
+
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 7)
+	margem.add_child(coluna)
+
+	rotulo_prece_titulo = Label.new()
+	rotulo_prece_titulo.text = "Prece — Deusa da Natureza"
+	rotulo_prece_titulo.add_theme_font_size_override("font_size", 22)
+	coluna.add_child(rotulo_prece_titulo)
+
+	rotulo_prece_status = Label.new()
+	rotulo_prece_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_prece_status)
+
+	rotulo_prece_instrucao = Label.new()
+	rotulo_prece_instrucao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_prece_instrucao.text = "Escolha uma oferenda. Só itens de mana agradam a Deusa; os outros trazem maldição."
+	coluna.add_child(rotulo_prece_instrucao)
+
+	var rolagem := ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolagem.custom_minimum_size = Vector2(0.0, 120.0)
+	coluna.add_child(rolagem)
+
+	lista_ofertas_prece = VBoxContainer.new()
+	lista_ofertas_prece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_ofertas_prece.add_theme_constant_override("separation", 5)
+	rolagem.add_child(lista_ofertas_prece)
+
+	barra_prece = BarraPrece.new()
+	barra_prece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra_prece.visible = false
+	coluna.add_child(barra_prece)
+
+	rotulo_prece_resultado = Label.new()
+	rotulo_prece_resultado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_prece_resultado)
+
+	var botao_sair := Button.new()
+	botao_sair.text = "Sair do santuário (E)"
+	botao_sair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_sair.pressed.connect(_fechar_prece)
+	coluna.add_child(botao_sair)
+
+
+# Lista os itens do inventário e marca o que é oferenda, o que é raro e o
+# que é impróprio. O botão chama _ao_oferecer com o id do item.
+func _atualizar_ofertas_prece() -> void:
+	if lista_ofertas_prece == null:
+		return
+	for filho in lista_ofertas_prece.get_children():
+		filho.queue_free()
+	var itens := SistemaInventario.listar_itens(personagem, catalogo_itens)
+	if itens.is_empty():
+		var vazio := Label.new()
+		vazio.text = "Inventário vazio. Colete mana na profissão Extração de Mana."
+		lista_ofertas_prece.add_child(vazio)
+		return
+	var dev := Prece.devocao(personagem)
+	for entrada in itens:
+		var item_id := str(entrada.get("id", ""))
+		var nome := str(entrada.get("nome", item_id))
+		var quantidade := int(entrada.get("quantidade", 0))
+		var oferta := Prece.oferta_por_item(item_id)
+		var texto := ""
+		var cor := Color("e8eef5")
+		if oferta.is_empty():
+			texto = "Oferecer 1× %s (×%d) — imprópria: maldição" % [nome, quantidade]
+			cor = Color("ff9b9b")
+		elif bool(oferta.get("rara", false)) and dev < Prece.DEVOCAO_MAXIMA:
+			texto = "Oferecer 1× %s (×%d) — rara: precisa de devoção 5" % [nome, quantidade]
+			cor = Color("ffd27a")
+		else:
+			texto = "Oferecer 1× %s (×%d) — %s" % [nome, quantidade, str(oferta.get("tier", "fraca"))]
+			if bool(oferta.get("rara", false)):
+				cor = Color("ffd23f")
+			else:
+				cor = Color("9fe6b0")
+		var botao := Button.new()
+		botao.text = texto
+		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		botao.add_theme_color_override("font_color", cor)
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao.pressed.connect(_ao_oferecer.bind(item_id))
+		lista_ofertas_prece.add_child(botao)
+
+
+func _atualizar_estado_prece() -> void:
+	if not personagem.is_empty():
+		Prece.limpar_expirados(personagem)
+	if rotulo_prece_status != null:
+		rotulo_prece_status.text = Prece.texto_status(personagem)
+	if rotulo_bencao != null:
+		rotulo_bencao.text = Prece.texto_estado_curto(personagem)
+
+
 # C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey:
+		return
+	# A canalização é segurar/soltar: o release precisa ser lido mesmo sem
+	# o evento de press. Só E, Espaço e Enter valem para o ritual.
+	if _prece_estado == "canalizando":
+		if event.keycode == KEY_E or event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
+			if not event.pressed and not event.echo:
+				_soltar_canalizacao()
+			get_viewport().set_input_as_handled()
+		return
+	if not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_C:
 		_alternar_ficha()
@@ -1204,7 +1423,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_alternar_profissoes()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_E:
-		if _cidade_aberta:
+		if _prece_estado == "pronta":
+			_iniciar_canalizacao()
+		elif _prece_estado != "livre":
+			_fechar_prece()
+		elif _cidade_aberta:
 			_fechar_cidade()
 		elif _pesca_estado == "mordida":
 			_fisgar()
@@ -1217,7 +1440,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_ao_pressionar_coletar()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
-		if _pesca_estado == "mordida":
+		if _prece_estado == "pronta":
+			_iniciar_canalizacao()
+		elif _pesca_estado == "mordida":
 			_fisgar()
 		elif _pesca_estado == "luta":
 			if barra_pesca != null:
@@ -1287,6 +1512,8 @@ func _definir_interacao_aba(ativa: bool) -> void:
 		_encerrar_minigame()
 	if ativa and _pesca_estado != "livre":
 		_encerrar_pesca()
+	if ativa and _prece_estado != "livre":
+		_fechar_prece()
 	if ativa and _cidade_aberta:
 		_fechar_cidade()
 	_aplicar_bloqueio_e_rotulos(ativa)
@@ -1307,6 +1534,9 @@ func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	for ponto in pontos_pesca:
 		if is_instance_valid(ponto):
 			ponto.call("definir_rotulo_visivel", not ativa)
+	for santuario in santuarios:
+		if is_instance_valid(santuario):
+			santuario.call("definir_rotulo_visivel", not ativa)
 	for cidade in cidades_mundo:
 		if is_instance_valid(cidade):
 			cidade.call("definir_rotulo_visivel", not ativa)
@@ -1381,6 +1611,7 @@ func _process(delta: float) -> void:
 	_atualizar_respawn_mobs()
 	_atualizar_prompt_farm()
 	_atualizar_pesca(delta)
+	_atualizar_estado_prece()
 
 
 func _algum_painel_aberto() -> bool:
@@ -1393,6 +1624,8 @@ func _algum_painel_aberto() -> bool:
 	if painel_profissoes != null and painel_profissoes.visible:
 		return true
 	if painel_cidade != null and painel_cidade.visible:
+		return true
+	if painel_prece != null and painel_prece.visible:
 		return true
 	return false
 
@@ -1433,6 +1666,10 @@ func _atualizar_prompt_farm() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		rotulo_interacao.text = "E — entrar na Prefeitura de %s" % str(cidade.get("nome_cidade"))
+		return
+	var santuario := _santuario_proximo()
+	if santuario != null:
+		rotulo_interacao.text = Prece.texto_prompt(personagem)
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -1482,6 +1719,10 @@ func _ao_pressionar_coletar() -> void:
 	var cidade := _cidade_proxima()
 	if cidade != null:
 		_abrir_cidade(cidade)
+		return
+	var santuario := _santuario_proximo()
+	if santuario != null:
+		_abrir_prece(santuario)
 		return
 	var no := _no_farm_proximo()
 	if no == null:
@@ -1655,6 +1896,161 @@ func _coletar_no(no: Node) -> void:
 	_salvar_personagem()
 	_atualizar_inventario()
 	_atualizar_painel_profissoes()
+
+
+# --- Prece aos Deuses (Opção B) ---
+
+# Santuário mais próximo dentro do alcance do ritual.
+func _santuario_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := Prece.ALCANCE_SANTUARIO
+	for santuario in santuarios:
+		if not is_instance_valid(santuario):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(santuario.global_position)
+		if distancia < melhor_distancia:
+			melhor = santuario
+			melhor_distancia = distancia
+	return melhor
+
+
+# Abre o altar: ajoelha de frente para a pedra, câmera do lado da deusa
+# olhando para o personagem, e lista as oferendas do inventário.
+func _abrir_prece(santuario: Node) -> void:
+	if _prece_estado != "livre" or not is_instance_valid(santuario):
+		return
+	_santuario_atual = santuario
+	_oferta_atual = {}
+	_prece_estado = "oferenda"
+	if painel_prece != null:
+		painel_prece.visible = true
+	if rotulo_prece_titulo != null:
+		rotulo_prece_titulo.text = "Prece — %s" % str(santuario.get("deus_nome"))
+	if rotulo_prece_instrucao != null:
+		rotulo_prece_instrucao.text = "Escolha uma oferenda. Só itens de mana agradam a Deusa; os outros trazem maldição."
+	if rotulo_prece_resultado != null:
+		rotulo_prece_resultado.text = ""
+		rotulo_prece_resultado.add_theme_color_override("font_color", Color.WHITE)
+	if lista_ofertas_prece != null:
+		lista_ofertas_prece.visible = true
+	if barra_prece != null:
+		barra_prece.visible = false
+		barra_prece.call("parar")
+	_atualizar_ofertas_prece()
+	_atualizar_estado_prece()
+	_aplicar_bloqueio_e_rotulos(true)
+	if jogador_atual != null:
+		jogador_atual.call("definir_ajoelhado", true)
+		jogador_atual.call("definir_olhar_para", santuario.call("ponto_altar"))
+	if camera_rig != null:
+		camera_rig.call("entrar_zoom_prece", santuario)
+	if rotulo_interacao != null:
+		rotulo_interacao.text = ""
+
+
+# Fecha o altar, levanta o personagem e devolve a câmera. Se estava
+# canalizando, a prece é cancelada sem devolver a oferenda.
+func _fechar_prece() -> void:
+	if _prece_estado == "livre":
+		return
+	_prece_estado = "livre"
+	_santuario_atual = null
+	_oferta_atual = {}
+	if barra_prece != null:
+		barra_prece.call("parar")
+		barra_prece.visible = false
+	if painel_prece != null:
+		painel_prece.visible = false
+	if camera_rig != null:
+		camera_rig.call("sair_zoom_prece")
+	if is_instance_valid(jogador_atual):
+		jogador_atual.call("definir_ajoelhado", false)
+		jogador_atual.call("limpar_olhar")
+	_aplicar_bloqueio_e_rotulos(_algum_painel_aberto())
+
+
+# O botão da oferenda chama isto. Oferenda imprópria consome o item e aplica
+# a maldição; oferenda rara antes da devoção 5 é recusada sem consumir.
+func _ao_oferecer(item_id: String) -> void:
+	if _prece_estado != "oferenda":
+		return
+	var avaliacao := Prece.avaliar_oferta(personagem, item_id)
+	if not bool(avaliacao.get("ok", false)):
+		if bool(avaliacao.get("maldicao", false)):
+			if not SistemaInventario.remover_item(personagem, item_id, 1):
+				return
+			var maldicao := Prece.aplicar_maldicao(personagem)
+			_prece_estado = "resultado"
+			if lista_ofertas_prece != null:
+				lista_ofertas_prece.visible = false
+			if rotulo_prece_instrucao != null:
+				rotulo_prece_instrucao.text = "A Deusa rejeitou a oferenda."
+			if rotulo_prece_resultado != null:
+				rotulo_prece_resultado.text = str(maldicao.get("texto", avaliacao.get("texto", "")))
+			_mostrar_mensagem_farm(str(maldicao.get("texto", "Maldição aplicada.")), Color("ff8a8a"))
+			_atualizar_estado_prece()
+			_salvar_personagem()
+			_atualizar_inventario()
+		elif rotulo_prece_resultado != null:
+			rotulo_prece_resultado.text = str(avaliacao.get("texto", "Oferenda recusada."))
+		return
+	_oferta_atual = avaliacao.get("oferta", {})
+	if not SistemaInventario.remover_item(personagem, item_id, 1):
+		_oferta_atual = {}
+		return
+	if lista_ofertas_prece != null:
+		lista_ofertas_prece.visible = false
+	if barra_prece != null:
+		barra_prece.visible = true
+		barra_prece.call("configurar", Prece.parametros_canalizacao(_oferta_atual))
+	_prece_estado = "pronta"
+	if rotulo_prece_instrucao != null:
+		rotulo_prece_instrucao.text = "Oferenda aceita: %s. Segure E (ou Espaço) e solte no verde." % str(_oferta_atual.get("nome", "oferenda"))
+	if rotulo_prece_resultado != null:
+		rotulo_prece_resultado.text = ""
+	_atualizar_estado_prece()
+	_atualizar_inventario()
+
+
+# Segurou o botão: a bolinha começa a subir e descer.
+func _iniciar_canalizacao() -> void:
+	if _prece_estado != "pronta" or barra_prece == null:
+		return
+	_prece_estado = "canalizando"
+	barra_prece.visible = true
+	barra_prece.call("configurar", Prece.parametros_canalizacao(_oferta_atual))
+	barra_prece.call("iniciar")
+	if rotulo_prece_instrucao != null:
+		rotulo_prece_instrucao.text = "Solte E (ou Espaço) quando a bolinha estiver no verde."
+	if rotulo_prece_resultado != null:
+		rotulo_prece_resultado.text = ""
+
+
+# Soltou o botão: verde conclui; fora do verde consome a oferenda e falha.
+func _soltar_canalizacao() -> void:
+	if _prece_estado != "canalizando" or barra_prece == null:
+		return
+	var resultado := str(barra_prece.call("soltar"))
+	var sucesso := resultado == "verde"
+	var conclusao := Prece.concluir_prece(personagem, _oferta_atual, sucesso)
+	_prece_estado = "resultado"
+	_oferta_atual = {}
+	if rotulo_prece_instrucao != null:
+		rotulo_prece_instrucao.text = "E — sair do santuário." if sucesso else "E — sair. A oferenda foi consumida."
+	if rotulo_prece_resultado != null:
+		rotulo_prece_resultado.text = str(conclusao.get("texto", ""))
+		rotulo_prece_resultado.add_theme_color_override(
+			"font_color", Color("9fe6b0") if sucesso else Color("ff9b9b")
+		)
+	var cor := Color("9fe6b0") if sucesso else Color("ff9b9b")
+	_mostrar_mensagem_farm(str(conclusao.get("texto", "Prece encerrada.")), cor)
+	_atualizar_estado_prece()
+	_salvar_personagem()
+	_atualizar_inventario()
+	_atualizar_painel_profissoes()
+	_atualizar_ficha()
 
 
 # --- Pesca aprofundada ---

@@ -7,6 +7,7 @@ const SaveSystem = preload("res://scripts/save_system.gd")
 const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaHabilidades = preload("res://scripts/skill_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
+const Prece = preload("res://scripts/prayer_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -76,8 +77,10 @@ func _ready() -> void:
 	atributos_derivados = Progressao.calcular_derivados(personagem)
 	vida_maxima_jogador = maxi(1, roundi(float(atributos_derivados["vida_maxima"])))
 	vida_jogador = vida_maxima_jogador
+	Prece.normalizar_personagem(personagem)
 	mana_maxima_jogador = maxf(1.0, float(atributos_derivados["mana_maxima"]) \
-		* SistemaRacas.multiplicador_mana_maxima(_raca_id()))
+		* SistemaRacas.multiplicador_mana_maxima(_raca_id()) \
+		* Prece.multiplicador_mana_maxima(personagem))
 	mana_jogador = mana_maxima_jogador
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	habilidades_combate = SistemaHabilidades.habilidades_de_combate(personagem, dados_habilidades)
@@ -423,9 +426,25 @@ func _turno_inimigo():
 	rotulo_estado.text = "%s ataca e causa %d de dano." % [nome_inimigo, dano]
 	_atualizar_barras()
 	if vida_jogador <= 0:
+		if _tentar_reviver_bencao():
+			await get_tree().create_timer(0.5).timeout
+			_iniciar_turno_jogador()
+			return
 		_finalizar_combate(false)
 		return
 	_iniciar_turno_jogador()
+
+
+# Bênção rara da Deusa da Natureza: revive uma vez por dia com metade da mana.
+func _tentar_reviver_bencao() -> bool:
+	if not Prece.consumir_reviver(personagem):
+		return false
+	vida_jogador = maxi(1, roundi(float(vida_maxima_jogador) * 0.5))
+	mana_jogador = minf(mana_maxima_jogador, maxf(mana_jogador, mana_maxima_jogador * 0.5))
+	rotulo_estado.text = "A Deusa da Natureza revive você com metade da mana!"
+	_salvar_personagem()
+	_atualizar_barras()
+	return true
 
 
 # Começo do turno do jogador: mana volta um pouco e recargas diminuem.
@@ -462,6 +481,8 @@ func _finalizar_combate(vitoria: bool) -> void:
 	combate_encerrado = true
 	turno_ocupado = false
 	_botao_ativar_acoes(false)
+	# A bênção dura até o fim deste combate (ou 5 minutos, o que vier antes).
+	Prece.concluir_combate(personagem)
 	if vitoria:
 		var niveis_ganhos: int = Progressao.conceder_xp(personagem, recompensa_xp)
 		var evolucoes := SistemaHabilidades.evoluir_se_possivel(personagem, dados_habilidades)
@@ -489,6 +510,7 @@ func _finalizar_combate(vitoria: bool) -> void:
 			rotulo_estado.text += " Escolha seu ramo no painel K."
 	else:
 		rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
+		_salvar_personagem()
 
 
 func _botao_ativar_acoes(ativar: bool) -> void:

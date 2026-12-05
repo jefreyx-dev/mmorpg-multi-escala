@@ -18,6 +18,11 @@ var posicao_inicial := Vector3(0.0, 2.05, 0.0)
 # Marco 13A revisado: durante a coleta o personagem encara o objeto.
 var _ponto_olhar := Vector3.ZERO
 var _tem_ponto_olhar := false
+# Prece: o personagem ajoelha de frente para o altar (visual apenas; a
+# colisão continua de pé para não afundar no chão).
+var ajoelhado := false
+var _corpo: MeshInstance3D
+var _nariz: MeshInstance3D
 
 
 func _ready() -> void:
@@ -38,6 +43,7 @@ func _ready() -> void:
 	corpo.material_override = Cfg.criar_material(Color("3b6fd4"))
 	corpo.position.y = 0.9
 	add_child(corpo)
+	_corpo = corpo
 
 	# "Nariz": caixinha na frente (-Z) para enxergarmos para onde ele olha.
 	var nariz := MeshInstance3D.new()
@@ -47,6 +53,7 @@ func _ready() -> void:
 	nariz.material_override = Cfg.criar_material(Color("f2c14e"))
 	nariz.position = Vector3(0.0, 1.35, -0.4)
 	add_child(nariz)
+	_nariz = nariz
 
 	# Forma de colisão da cápsula.
 	var colisao := CollisionShape3D.new()
@@ -101,6 +108,21 @@ func definir_olhar_para(ponto: Vector3) -> void:
 
 func limpar_olhar() -> void:
 	_tem_ponto_olhar = false
+
+
+# Ajoelha no santuário: o corpo desce e encolhe um pouco, sem mexer na
+# colisão. Ao levantar, volta exatamente ao visual de pé.
+func definir_ajoelhado(ativo: bool) -> void:
+	ajoelhado = ativo
+	if _corpo != null:
+		if ativo:
+			_corpo.position.y = 0.58
+			_corpo.scale = Vector3(1.0, 0.64, 1.0)
+		else:
+			_corpo.position.y = 0.9
+			_corpo.scale = Vector3.ONE
+	if _nariz != null:
+		_nariz.position.y = 0.92 if ativo else 1.35
 
 
 # Clique esquerdo no chão = definir novo destino.
