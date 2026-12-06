@@ -1,0 +1,80 @@
+{
+  "marco29": {
+    "id": "marco29_multiplayer",
+    "nome": "Multiplayer, NPC offline, súplicas e mercado entre jogadores",
+    "descricao": "Camada local do Marco 29: NPC automático offline (IDLE), súplicas ao Supremo com preço fixo e limite diário, e mercado entre jogadores simulado. O multiplayer online real depende de servidor e fica documentado como pendência.",
+    "regras": {
+      "offline_minimo_segundos": 600.0,
+      "offline_limite_horas": 8.0,
+      "offline_ouro_por_hora": 20.0,
+      "offline_xp_por_hora": 30.0,
+      "offline_madeira_por_hora": 4.0,
+      "offline_comida_por_hora": 4.0,
+      "offline_mana_por_hora": 2.0,
+      "suplica_custo_ouro": 150,
+      "suplica_limite_dia": 3,
+      "suplica_clemencia_furia": 5.0,
+      "suplica_prosperidade_madeira": 20.0,
+      "suplica_prosperidade_comida": 20.0,
+      "suplica_prosperidade_mana": 10.0,
+      "suplica_protecao_adoracao": 5.0,
+      "mercado_ofertas": 4,
+      "mercado_recarga": 1800.0,
+      "mercado_markup": 1.15,
+      "mercado_taxa_venda": 0.9,
+      "mercado_limite_dia": 5,
+      "historico_maximo": 20
+    },
+    "vendedores": [
+      "Aurora", "Bram", "Céu", "Dorian", "Elara", "Fausto", "Gaia", "Hélio"
+    ],
+    "suplicas": [
+      {
+        "id": "clemencia",
+        "nome": "Súplica de Clemência",
+        "efeito": "clemencia",
+        "descricao": "Pede ao Supremo que reduza a Fúria dos Deuses.",
+        "custo_ouro": 150
+      },
+      {
+        "id": "prosperidade",
+        "nome": "Súplica de Prosperidade",
+        "efeito": "prosperidade",
+        "descricao": "Pede recursos para o reino: madeira, comida e mana.",
+        "custo_ouro": 150
+      },
+      {
+        "id": "protecao",
+        "nome": "Súplica de Proteção",
+        "efeito": "protecao",
+        "descricao": "Pede proteção divina: aumenta a Adoração do planeta.",
+        "custo_ouro": 150
+      }
+    ],
+    "textos": {
+      "status": "Marco 29 (local): NPC offline %s  |  Súplicas hoje %d/%d  |  Vendas simuladas hoje %d/%d",
+      "hud": "NPC offline: %s  |  Súplicas %d/%d",
+      "offline_pronto": "Seu NPC automático trabalhou por %s e reuniu: %s.",
+      "offline_nada": "Seu NPC automático não tem recompensas pendentes.",
+      "offline_coletado": "Recompensas do NPC offline coletadas: %s.",
+      "offline_curto": "O NPC offline precisa de pelo menos %d minutos de ausência.",
+      "suplica": "Súplica de %s atendida: %s.",
+      "suplica_sem_ouro": "Ouro insuficiente para a súplica.",
+      "suplica_teto": "Limite diário de súplicas atingido.",
+      "suplica_desconhecida": "Súplica desconhecida.",
+      "mercado": "Mercado entre jogadores (simulado):\n%s",
+      "mercado_linha": "%d. %s — %d de ouro (%s)",
+      "mercado_vazio": "Nenhuma oferta no mercado simulado agora.",
+      "mercado_compra": "Comprou %s de %s por %d de ouro.",
+      "mercado_sem_ouro": "Ouro insuficiente para comprar a oferta.",
+      "mercado_oferta_invalida": "Oferta inválida ou já vendida.",
+      "venda": "Vendeu %s para %s por %d de ouro (mercado entre jogadores simulado).",
+      "venda_sem_item": "Você não tem esse item para vender.",
+      "venda_teto": "Limite diário de vendas simuladas atingido.",
+      "venda_sem_oferta": "Escolha uma oferta do mercado para comprar.",
+      "multiplayer": "O multiplayer online real depende de servidor (Godot multiplayer ou Nakama) e não é simulado nesta build.",
+      "multiplayer_curto": "Multiplayer online: pendente de servidor",
+      "sem_reino": "O reino ainda não foi desbloqueado."
+    }
+  }
+}

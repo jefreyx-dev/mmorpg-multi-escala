@@ -271,6 +271,27 @@ static func registrar_tributo(personagem: Dictionary, valor: float, agora: float
 	return {"ok": true, "texto": mensagem, "ganho": ganho, "gloria": float(estado_dados["gloria"])}
 
 
+# Gasta cosmos e poeira estelar do estoque do Supremo. Usado pelas
+# relíquias dos templos (Marco 28B).
+static func gastar_recursos(personagem: Dictionary, cosmos_quantidade: float,
+		poeira_quantidade: float, dados: Dictionary = {}) -> bool:
+	if personagem.is_empty():
+		return false
+	var dados_sup := dados if not dados.is_empty() else carregar_dados()
+	normalizar_personagem(personagem, dados_sup)
+	var estado_dados := estado(personagem).duplicate(true)
+	var cosmos_qtd := maxf(0.0, cosmos_quantidade)
+	var poeira_qtd := maxf(0.0, poeira_quantidade)
+	if float(estado_dados.get("cosmos", 0.0)) < cosmos_qtd:
+		return false
+	if float(estado_dados.get("poeira", 0.0)) < poeira_qtd:
+		return false
+	estado_dados["cosmos"] = float(estado_dados.get("cosmos", 0.0)) - cosmos_qtd
+	estado_dados["poeira"] = float(estado_dados.get("poeira", 0.0)) - poeira_qtd
+	personagem["supremo"] = estado_dados
+	return true
+
+
 static func registrar_coleta(personagem: Dictionary, cosmos_quantidade: float,
 		poeira_quantidade: float, dados: Dictionary = {}) -> Dictionary:
 	if personagem.is_empty():

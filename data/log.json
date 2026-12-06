@@ -12,6 +12,9 @@
     {"id": "gloria", "nome": "Glória", "cor": "ffe08a"},
     {"id": "reino", "nome": "Reino", "cor": "c9a44a"},
     {"id": "supremo", "nome": "Supremo", "cor": "ff8a5c"},
+    {"id": "furia", "nome": "Fúria", "cor": "ff6b6b"},
+    {"id": "desafios", "nome": "Desafios", "cor": "8fd3ff"},
+    {"id": "marco29", "nome": "Marco 29", "cor": "c9a6ff"},
     {"id": "masmorra", "nome": "Masmorra", "cor": "b0a0ff"}
   ]
 }

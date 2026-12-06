@@ -43,6 +43,9 @@ const EfeitoClima = preload("res://scripts/climate_effect.gd")
 const GodTree = preload("res://scripts/god_tree_system.gd")
 const ServoDivino = preload("res://scripts/divine_servant.gd")
 const Supremo = preload("res://scripts/supremo_system.gd")
+const Furia = preload("res://scripts/furia_system.gd")
+const Desafios = preload("res://scripts/desafio_system.gd")
+const Marco29 = preload("res://scripts/marco29_system.gd")
 const Nave = preload("res://scripts/ship_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
@@ -250,6 +253,31 @@ var dados_nave: Dictionary = {}
 # Árvore interna do Supremo NPC (Marco 28A): observatório read-only.
 var dados_supremo: Dictionary = {}
 var rotulo_supremo_info: Label
+# Fúria dos Deuses, Adoração e tributo de clemência (Marco 28).
+var dados_furia: Dictionary = {}
+var rotulo_furia_info: Label
+var rotulo_cometa_info: Label
+var botao_tributo: Button
+var botao_gloria_supremo: Button
+var botao_gloria_deus: Button
+var botao_atacar_cometa: Button
+# Desafios dos Deuses (Marco 28B): provas, ranking, templos e núcleo.
+var dados_desafios: Dictionary = {}
+var rotulo_desafios_info: Label
+var rotulo_ranking_info: Label
+var lista_templos: VBoxContainer
+var botao_coletar_cosmos: Button
+var botao_nucleo: Button
+var botao_recompensa_temporada: Button
+# Marco 29 local: NPC offline, súplicas ao Supremo e mercado entre jogadores.
+var dados_marco29: Dictionary = {}
+var rotulo_marco29_info: Label
+var rotulo_mercado_jogadores: Label
+var lista_ofertas_jogadores: VBoxContainer
+var botao_coletar_offline: Button
+var botao_suplica_clemencia: Button
+var botao_suplica_prosperidade: Button
+var botao_suplica_protecao: Button
 
 
 func _ready() -> void:
@@ -265,6 +293,16 @@ func _ready() -> void:
 	dados_arvore = GodTree.carregar_dados()
 	dados_nave = Nave.carregar_dados()
 	dados_supremo = Supremo.carregar_dados()
+	dados_furia = Furia.carregar_dados()
+	dados_desafios = Desafios.carregar_dados()
+	dados_marco29 = Marco29.carregar_dados()
+	if not personagem.is_empty():
+		# Calcula o tempo ausente e prepara a recompensa do NPC offline.
+		var entrada_offline := Marco29.registrar_entrada(
+			personagem, Time.get_unix_time_from_system(), dados_marco29
+		)
+		if bool(entrada_offline.get("pendente", false)):
+			print(str(entrada_offline.get("texto", "")))
 	dados_npcs = NPCSystem.carregar_dados()
 	dados_missoes = Missoes.carregar_dados()
 	dados_areas = MobSystem.carregar_areas()
@@ -278,7 +316,14 @@ func _ready() -> void:
 	dados_planeta = GeradorPlaneta.gerar_planeta(_seed_planeta(), Cfg.TAMANHO_TERRENO, dados_areas, dados_cidades)
 	areas_mundo = dados_planeta.get("areas", [])
 	_posicao_inicial = dados_planeta.get("spawn", Cfg.POSICAO_INICIAL)
+	# Preserva a migração da Fase 3 (Marco 28): o gerador sempre devolve o
+	# planeta inicial, mas o save pode ter sido migrado para o Refúgio.
+	var planeta_salvo: Dictionary = personagem.get("planeta", {}).duplicate(true)
 	personagem["planeta"] = dados_planeta.get("planeta", {})
+	if not planeta_salvo.is_empty() and bool(planeta_salvo.get("destruido", false)):
+		for chave in ["id", "nome", "migrado_de", "migrado_de_nome", "migrado_em", "destruido", "migracao"]:
+			if planeta_salvo.has(chave):
+				personagem["planeta"][chave] = planeta_salvo[chave]
 	# O id do planeta pode ter sido definido agora; garante o estado divino nele.
 	if not personagem.is_empty():
 		Divino.normalizar_personagem(personagem, dados_divino)
@@ -340,6 +385,12 @@ func _normalizar_dados_progresso() -> void:
 	Nave.normalizar_personagem(personagem)
 	# Árvore interna do Supremo NPC (Marco 28A): ranks, Glória e eventos.
 	Supremo.normalizar_personagem(personagem)
+	# Fúria dos Deuses e tributo de clemência (Marco 28).
+	Furia.normalizar_personagem(personagem)
+	# Desafios dos Deuses (Marco 28B): provas, ranking, templos e núcleo.
+	Desafios.normalizar_personagem(personagem)
+	# Marco 29 local: NPC offline, súplicas e mercado entre jogadores.
+	Marco29.normalizar_personagem(personagem)
 	# Mana, Adoração e Medo (Marco 24): medidores por planeta e mana compartilhada.
 	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
@@ -2381,7 +2432,7 @@ func _criar_hud() -> void:
 	rotulo_reino_hud.offset_left = -620.0
 	rotulo_reino_hud.offset_right = -16.0
 	rotulo_reino_hud.offset_top = 138.0
-	rotulo_reino_hud.offset_bottom = 198.0
+	rotulo_reino_hud.offset_bottom = 286.0
 	rotulo_reino_hud.add_theme_color_override("font_outline_color", Color.BLACK)
 	rotulo_reino_hud.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_reino_hud)
@@ -3177,6 +3228,31 @@ func _process(delta: float) -> void:
 			# O Supremo decide sozinho (Marco 28A); o jogador só observa.
 			var decisao_supremo := Supremo.tomar_decisao(personagem, agora, dados_supremo)
 			if bool(decisao_supremo.get("ok", false)):
+				_salvar_personagem()
+			# Fúria dos Deuses e Cometa Destruidor (Marco 28): o Supremo
+			# também age sozinho quando a Fúria supera a Adoração.
+			var resultado_furia := Furia.atualizar(personagem, agora, dados_furia)
+			var resultado_desafios := Desafios.atualizar(personagem, agora, dados_desafios)
+			if bool(resultado_furia.get("novo_cometa", false)):
+				_mostrar_mensagem_farm(str(resultado_furia.get("texto", "")), Color("ff8a5c"))
+				_salvar_personagem()
+			elif bool(resultado_furia.get("cometa_resolvido", false)):
+				var resultado_cometa := str(resultado_furia.get("resultado", ""))
+				if resultado_cometa == "salvo":
+					Desafios.registrar_progresso(
+						personagem, "cometa", 1.0, agora, dados_desafios, "salvo"
+					)
+				_mostrar_mensagem_farm(
+					str(resultado_furia.get("texto", "")),
+					Color("9fe6b0") if resultado_cometa == "salvo" else Color("ff6b6b")
+				)
+				_salvar_personagem()
+				if resultado_cometa != "salvo":
+					# O planeta foi destruído/parcialmente destruído: recarrega
+					# o mundo para gerar o Refúgio com a nova seed.
+					_recarregar_mundo_apos_destruicao()
+			if bool(resultado_desafios.get("nova_semana", false)):
+				_mostrar_mensagem_farm("Nova temporada de provas divinas iniciada.", Color("8fd3ff"))
 				_salvar_personagem()
 			_atualizar_hud_reino()
 			if _reino_aberto:
@@ -4925,6 +5001,78 @@ func _atualizar_painel_reino() -> void:
 			Supremo.texto_status(personagem, dados_supremo),
 			Supremo.texto_perfil(dados_supremo),
 		]
+	# Fúria dos Deuses e tributo de clemência (Marco 28).
+	if rotulo_furia_info != null:
+		rotulo_furia_info.text = "%s\n%s" % [
+			Furia.texto_status(personagem, dados_furia),
+			Furia.texto_perfil(personagem, dados_furia),
+		]
+	var pode_tributo := Furia.pode_doar_tributo(personagem, agora, dados_furia)
+	if botao_tributo != null:
+		botao_tributo.disabled = not bool(pode_tributo.get("ok", false))
+		botao_tributo.tooltip_text = str(pode_tributo.get("texto", ""))
+	if botao_gloria_supremo != null:
+		botao_gloria_supremo.disabled = Gloria.gloria(personagem) < 10
+		botao_gloria_supremo.tooltip_text = "Envia 10 de Glória ao Supremo e reduz a Fúria."
+	if botao_gloria_deus != null:
+		botao_gloria_deus.disabled = Gloria.gloria(personagem) < 10
+		botao_gloria_deus.tooltip_text = "Envia 10 de Glória ao seu Deus e aumenta a Fúria."
+	var status_cometa := Furia.status_cometa(personagem, agora, dados_furia)
+	if rotulo_cometa_info != null:
+		rotulo_cometa_info.text = str(status_cometa.get("texto", ""))
+	if botao_atacar_cometa != null:
+		var custo_mana := Furia.regra(dados_furia, "cometa_custo_mana_ataque", 20.0)
+		botao_atacar_cometa.disabled = not bool(status_cometa.get("ativo", false)) \
+			or Divino.mana(personagem) < custo_mana
+		botao_atacar_cometa.tooltip_text = "Gasta %s de mana divina e enfraquece o cometa." % Furia.formatar(custo_mana)
+	# Desafios dos Deuses (Marco 28B).
+	if rotulo_desafios_info != null:
+		rotulo_desafios_info.text = "%s\n%s" % [
+			Desafios.texto_status(personagem, dados_desafios),
+			Desafios.texto_provas(personagem, dados_desafios),
+		]
+	if rotulo_ranking_info != null:
+		rotulo_ranking_info.text = Desafios.texto_ranking(personagem, dados_desafios, agora)
+	var pode_coleta := Desafios.pode_coletar_cosmos(personagem, agora, dados_desafios)
+	if botao_coletar_cosmos != null:
+		botao_coletar_cosmos.disabled = not bool(pode_coleta.get("ok", false))
+		botao_coletar_cosmos.tooltip_text = str(pode_coleta.get("texto", ""))
+	var preparo_nucleo := Desafios.config_encontro_nucleo(personagem, agora, dados_desafios)
+	if botao_nucleo != null:
+		botao_nucleo.disabled = not bool(preparo_nucleo.get("ok", false))
+		botao_nucleo.tooltip_text = str(preparo_nucleo.get("texto", ""))
+	if botao_recompensa_temporada != null:
+		var estado_desafios := Desafios.estado(personagem)
+		botao_recompensa_temporada.disabled = int(estado_desafios.get("recompensa_semana", -1)) \
+			>= Desafios.semana_atual(agora, dados_desafios)
+	_atualizar_lista_templos()
+	# Marco 29 local: NPC offline, súplicas e mercado entre jogadores.
+	if rotulo_marco29_info != null:
+		rotulo_marco29_info.text = "%s\n%s\n%s" % [
+			Marco29.texto_status(personagem, agora, dados_marco29),
+			Marco29.texto_offline(personagem, dados_marco29),
+			Marco29.texto_multiplayer(dados_marco29),
+		]
+	if botao_coletar_offline != null:
+		var pode_offline := Marco29.pode_coletar_offline(personagem)
+		botao_coletar_offline.disabled = not bool(pode_offline.get("ok", false))
+		botao_coletar_offline.tooltip_text = str(pode_offline.get("texto", ""))
+	for par in [["clemencia", botao_suplica_clemencia],
+			["prosperidade", botao_suplica_prosperidade],
+			["protecao", botao_suplica_protecao]]:
+		var botao_suplica := par[1] as Button
+		if botao_suplica == null:
+			continue
+		var checagem_suplica := Marco29.pode_suplicar(
+			personagem, str(par[0]), agora, dados_marco29
+		)
+		botao_suplica.disabled = not bool(checagem_suplica.get("ok", false))
+		botao_suplica.tooltip_text = str(checagem_suplica.get("texto", ""))
+	if rotulo_mercado_jogadores != null:
+		rotulo_mercado_jogadores.text = Marco29.texto_mercado(
+			personagem, agora, dados_marco29, catalogo_itens
+		)
+	_atualizar_lista_ofertas()
 	for rid in botoes_arvore:
 		var botao_ramo := botoes_arvore[rid] as Button
 		if botao_ramo == null:
@@ -4979,6 +5127,270 @@ func _atualizar_painel_reino() -> void:
 		botao.pressed.connect(_ao_criar_coletor.bind(tipo_id))
 		bloco.add_child(botao)
 		lista_reino_coletores.add_child(bloco)
+
+
+# --- Fúria dos Deuses e tributo de clemência (Marco 28) ---
+
+func _ao_doar_tributo() -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var custo := int(Furia.regra(dados_furia, "tributo_ouro", 100.0))
+	var resultado := Furia.registrar_tributo_clemencia(
+		personagem, custo, agora, dados_furia, catalogo_itens
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		Desafios.registrar_progresso(personagem, "tributo", float(custo), agora, dados_desafios)
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_enviar_gloria_supremo() -> void:
+	_enviar_gloria("supremo")
+
+
+func _ao_enviar_gloria_deus() -> void:
+	_enviar_gloria("deus")
+
+
+func _enviar_gloria(destino: String) -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var quantidade := int(Furia.regra(dados_furia, "gloria_por_envio", 10.0))
+	var resultado := Furia.enviar_gloria(personagem, quantidade, destino, agora, dados_furia)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_atacar_cometa() -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Furia.atacar_cometa(personagem, agora, dados_furia)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+# --- Desafios dos Deuses (Marco 28B) ---
+
+func _atualizar_lista_templos() -> void:
+	if lista_templos == null:
+		return
+	for filho in lista_templos.get_children():
+		filho.queue_free()
+	var agora := Time.get_unix_time_from_system()
+	for entrada in Desafios.templos(dados_desafios):
+		if not entrada is Dictionary:
+			continue
+		var templo: Dictionary = entrada
+		var tid := str(templo.get("id", ""))
+		var estado_t := Desafios.estado_templo(personagem, tid, dados_desafios)
+		var botao := Button.new()
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao.pressed.connect(_ao_avancar_templo.bind(tid))
+		if not bool(estado_t.get("construido", false)):
+			botao.text = "Construir %s — %d ouro, %d Glória" % [
+				str(templo.get("nome", tid)),
+				int(Desafios.regra(dados_desafios, "templo_custo_ouro", 500.0)),
+				int(Desafios.regra(dados_desafios, "templo_custo_gloria", 10.0)),
+			]
+		elif str(estado_t.get("controle", "")) != "jogador":
+			botao.text = "Retomar %s — %d ouro" % [
+				str(templo.get("nome", tid)),
+				int(Desafios.regra(dados_desafios, "templo_custo_ouro", 500.0)),
+			]
+		elif not bool(estado_t.get("reliquia", false)):
+			botao.text = "Coletar %s — %s cosmos, %s poeira" % [
+				str(templo.get("reliquia", tid)),
+				Desafios.formatar(Desafios.regra(dados_desafios, "reliquia_custo_cosmos", 5.0)),
+				Desafios.formatar(Desafios.regra(dados_desafios, "reliquia_custo_poeira", 5.0)),
+			]
+		elif float(estado_t.get("disputa_ate", 0.0)) > 0.0:
+			botao.text = "Defender %s — %d ouro (%.0f s)" % [
+				str(templo.get("nome", tid)),
+				int(Desafios.regra(dados_desafios, "defesa_custo_ouro", 200.0)),
+				maxf(0.0, float(estado_t.get("disputa_ate", 0.0)) - agora),
+			]
+		else:
+			botao.text = "%s — relíquia coletada" % str(templo.get("nome", tid))
+			botao.disabled = true
+		botao.tooltip_text = str(templo.get("descricao", ""))
+		lista_templos.add_child(botao)
+
+
+func _ao_avancar_templo(templo_id: String) -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var estado_t := Desafios.estado_templo(personagem, templo_id, dados_desafios)
+	var resultado: Dictionary = {}
+	if not bool(estado_t.get("construido", false)):
+		resultado = Desafios.construir_templo(personagem, templo_id, agora, dados_desafios)
+	elif str(estado_t.get("controle", "")) != "jogador":
+		resultado = Desafios.tomar_templo(personagem, templo_id, agora, dados_desafios)
+	elif not bool(estado_t.get("reliquia", false)):
+		resultado = Desafios.coletar_reliquia(personagem, templo_id, agora, dados_desafios)
+	elif float(estado_t.get("disputa_ate", 0.0)) > 0.0:
+		resultado = Desafios.defender_templo(personagem, templo_id, agora, dados_desafios)
+	else:
+		return
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_coletar_cosmos() -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Desafios.coletar_cosmos(personagem, agora, dados_desafios)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_recompensa_temporada() -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Desafios.reclamar_recompensa_temporada(personagem, agora, dados_desafios)
+	_avisar_reino(resultado)
+	_atualizar_painel_reino()
+	_atualizar_hud_reino()
+	_salvar_personagem()
+
+
+func _ao_enfrentar_supremo() -> void:
+	if personagem.is_empty():
+		return
+	var agora := Time.get_unix_time_from_system()
+	var preparo := Desafios.config_encontro_nucleo(personagem, agora, dados_desafios)
+	if not bool(preparo.get("ok", false)):
+		_avisar_reino(preparo)
+		return
+	var config_variant: Variant = preparo.get("config", {})
+	if not config_variant is Dictionary:
+		return
+	get_tree().set_meta("config_encontro", config_variant)
+	_salvar_personagem()
+	get_tree().change_scene_to_file(CENA_COMBATE)
+
+
+# --- Marco 29 local: NPC offline, súplicas e mercado entre jogadores ---
+
+func _ao_coletar_offline() -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Marco29.coletar_offline(personagem, agora, dados_marco29)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_suplicar(suplica_id: String) -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Marco29.suplicar(personagem, suplica_id, agora, dados_marco29)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_comprar_oferta(indice: int) -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Marco29.comprar_oferta(
+		personagem, indice, agora, dados_marco29, catalogo_itens
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _ao_vender_item(item_id: String) -> void:
+	if not _reino_aberto:
+		return
+	var agora := Time.get_unix_time_from_system()
+	var resultado := Marco29.vender_item(
+		personagem, item_id, agora, dados_marco29, catalogo_itens
+	)
+	_avisar_reino(resultado)
+	if bool(resultado.get("ok", false)):
+		_atualizar_painel_reino()
+		_atualizar_hud_reino()
+		_salvar_personagem()
+
+
+func _atualizar_lista_ofertas() -> void:
+	if lista_ofertas_jogadores == null:
+		return
+	for filho in lista_ofertas_jogadores.get_children():
+		filho.queue_free()
+	var agora := Time.get_unix_time_from_system()
+	var mercado := Marco29.atualizar_mercado(
+		personagem, agora, dados_marco29, catalogo_itens
+	)
+	var ofertas: Array = mercado.get("ofertas", [])
+	for i in ofertas.size():
+		var oferta: Dictionary = ofertas[i]
+		var botao := Button.new()
+		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao.text = "Comprar %s (x%d) — %d ouro de %s" % [
+			str(oferta.get("nome", "")), int(oferta.get("quantidade", 1)),
+			int(oferta.get("preco", 0)), str(oferta.get("vendedor", "Jogador")),
+		]
+		botao.disabled = Mercado.ouro(personagem) < int(oferta.get("preco", 0))
+		botao.pressed.connect(_ao_comprar_oferta.bind(i))
+		lista_ofertas_jogadores.add_child(botao)
+	var titulo_venda := Label.new()
+	titulo_venda.text = "Vender do seu inventário para jogadores simulados:"
+	lista_ofertas_jogadores.add_child(titulo_venda)
+	var vendidos := 0
+	for item_id in personagem.get("inventario", {}):
+		if vendidos >= 6:
+			break
+		var item := SistemaInventario.buscar_item(catalogo_itens, str(item_id))
+		if item.is_empty() or int(personagem.get("inventario", {}).get(item_id, 0)) <= 0:
+			continue
+		var botao_venda := Button.new()
+		botao_venda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botao_venda.text = "Vender %s (x%d) — %d ouro" % [
+			str(item.get("nome", item_id)),
+			int(personagem.get("inventario", {}).get(item_id, 0)),
+			Marco29.preco_venda_simulado(item, dados_marco29),
+		]
+		botao_venda.pressed.connect(_ao_vender_item.bind(str(item_id)))
+		lista_ofertas_jogadores.add_child(botao_venda)
+		vendidos += 1
+
+
+# Depois do Cometa Destruidor, o mundo é recarregado com a nova seed do
+# Refúgio de Aether. O atraso deixa a mensagem de destruição aparecer.
+func _recarregar_mundo_apos_destruicao() -> void:
+	await get_tree().create_timer(3.0).timeout
+	get_tree().change_scene_to_file("res://scenes/Main.tscn")
 
 
 func _ao_criar_coletor(tipo_id: String) -> void:
@@ -5166,6 +5578,20 @@ func _atualizar_hud_reino() -> void:
 	var linha_supremo := Supremo.texto_hud(personagem, dados_supremo)
 	if not linha_supremo.is_empty():
 		rotulo_reino_hud.text += "\n" + linha_supremo
+	var linha_furia := Furia.texto_hud(personagem, dados_furia)
+	if not linha_furia.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_furia
+	var linha_cometa := Furia.texto_cometa_hud(
+		personagem, Time.get_unix_time_from_system(), dados_furia
+	)
+	if not linha_cometa.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_cometa
+	var linha_desafios := Desafios.texto_hud(personagem, dados_desafios)
+	if not linha_desafios.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_desafios
+	var linha_marco29 := Marco29.texto_hud(personagem, dados_marco29)
+	if not linha_marco29.is_empty():
+		rotulo_reino_hud.text += "\n" + linha_marco29
 
 
 func _criar_painel_reino(camada: CanvasLayer) -> void:
@@ -5319,6 +5745,149 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	rotulo_supremo_info = Label.new()
 	rotulo_supremo_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	conteudo_rolagem.add_child(rotulo_supremo_info)
+
+	# Fúria dos Deuses e tributo de clemência (Marco 28).
+	var separador_furia := HSeparator.new()
+	conteudo_rolagem.add_child(separador_furia)
+
+	var titulo_furia := Label.new()
+	titulo_furia.text = "Fúria dos Deuses e tributo de clemência"
+	titulo_furia.add_theme_font_size_override("font_size", 16)
+	conteudo_rolagem.add_child(titulo_furia)
+
+	rotulo_furia_info = Label.new()
+	rotulo_furia_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_furia_info)
+
+	var linha_furia := HBoxContainer.new()
+	linha_furia.add_theme_constant_override("separation", 8)
+	conteudo_rolagem.add_child(linha_furia)
+
+	botao_tributo = Button.new()
+	botao_tributo.text = "Doar tributo"
+	botao_tributo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_tributo.pressed.connect(_ao_doar_tributo)
+	linha_furia.add_child(botao_tributo)
+
+	botao_gloria_supremo = Button.new()
+	botao_gloria_supremo.text = "Glória ao Supremo"
+	botao_gloria_supremo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_gloria_supremo.pressed.connect(_ao_enviar_gloria_supremo)
+	linha_furia.add_child(botao_gloria_supremo)
+
+	botao_gloria_deus = Button.new()
+	botao_gloria_deus.text = "Glória ao Deus"
+	botao_gloria_deus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_gloria_deus.pressed.connect(_ao_enviar_gloria_deus)
+	linha_furia.add_child(botao_gloria_deus)
+
+	rotulo_cometa_info = Label.new()
+	rotulo_cometa_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_cometa_info)
+
+	botao_atacar_cometa = Button.new()
+	botao_atacar_cometa.text = "Atacar o cometa"
+	botao_atacar_cometa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_atacar_cometa.pressed.connect(_ao_atacar_cometa)
+	conteudo_rolagem.add_child(botao_atacar_cometa)
+
+	# Desafios dos Deuses (Marco 28B).
+	var separador_desafios := HSeparator.new()
+	conteudo_rolagem.add_child(separador_desafios)
+
+	var titulo_desafios := Label.new()
+	titulo_desafios.text = "Desafios dos Deuses — provas, ranking, templos e núcleo"
+	titulo_desafios.add_theme_font_size_override("font_size", 16)
+	conteudo_rolagem.add_child(titulo_desafios)
+
+	rotulo_desafios_info = Label.new()
+	rotulo_desafios_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_desafios_info)
+
+	rotulo_ranking_info = Label.new()
+	rotulo_ranking_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_ranking_info)
+
+	var linha_desafios := HBoxContainer.new()
+	linha_desafios.add_theme_constant_override("separation", 8)
+	conteudo_rolagem.add_child(linha_desafios)
+
+	botao_coletar_cosmos = Button.new()
+	botao_coletar_cosmos.text = "Coletar cosmos e poeira"
+	botao_coletar_cosmos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_coletar_cosmos.pressed.connect(_ao_coletar_cosmos)
+	linha_desafios.add_child(botao_coletar_cosmos)
+
+	botao_nucleo = Button.new()
+	botao_nucleo.text = "Enfrentar o Supremo no núcleo"
+	botao_nucleo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_nucleo.pressed.connect(_ao_enfrentar_supremo)
+	linha_desafios.add_child(botao_nucleo)
+
+	botao_recompensa_temporada = Button.new()
+	botao_recompensa_temporada.text = "Recompensa da temporada"
+	botao_recompensa_temporada.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_recompensa_temporada.pressed.connect(_ao_recompensa_temporada)
+	linha_desafios.add_child(botao_recompensa_temporada)
+
+	lista_templos = VBoxContainer.new()
+	lista_templos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_templos.add_theme_constant_override("separation", 4)
+	conteudo_rolagem.add_child(lista_templos)
+
+	# Marco 29 local: NPC offline, súplicas e mercado entre jogadores.
+	var separador_marco29 := HSeparator.new()
+	conteudo_rolagem.add_child(separador_marco29)
+
+	var titulo_marco29 := Label.new()
+	titulo_marco29.text = "Marco 29 — NPC offline, súplicas e mercado entre jogadores"
+	titulo_marco29.add_theme_font_size_override("font_size", 16)
+	conteudo_rolagem.add_child(titulo_marco29)
+
+	rotulo_marco29_info = Label.new()
+	rotulo_marco29_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_marco29_info)
+
+	var linha_offline := HBoxContainer.new()
+	linha_offline.add_theme_constant_override("separation", 8)
+	conteudo_rolagem.add_child(linha_offline)
+
+	botao_coletar_offline = Button.new()
+	botao_coletar_offline.text = "Coletar recompensa do NPC offline"
+	botao_coletar_offline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_coletar_offline.pressed.connect(_ao_coletar_offline)
+	linha_offline.add_child(botao_coletar_offline)
+
+	var linha_suplicas := HBoxContainer.new()
+	linha_suplicas.add_theme_constant_override("separation", 8)
+	conteudo_rolagem.add_child(linha_suplicas)
+
+	botao_suplica_clemencia = Button.new()
+	botao_suplica_clemencia.text = "Súplica de Clemência"
+	botao_suplica_clemencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_suplica_clemencia.pressed.connect(_ao_suplicar.bind("clemencia"))
+	linha_suplicas.add_child(botao_suplica_clemencia)
+
+	botao_suplica_prosperidade = Button.new()
+	botao_suplica_prosperidade.text = "Súplica de Prosperidade"
+	botao_suplica_prosperidade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_suplica_prosperidade.pressed.connect(_ao_suplicar.bind("prosperidade"))
+	linha_suplicas.add_child(botao_suplica_prosperidade)
+
+	botao_suplica_protecao = Button.new()
+	botao_suplica_protecao.text = "Súplica de Proteção"
+	botao_suplica_protecao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	botao_suplica_protecao.pressed.connect(_ao_suplicar.bind("protecao"))
+	linha_suplicas.add_child(botao_suplica_protecao)
+
+	rotulo_mercado_jogadores = Label.new()
+	rotulo_mercado_jogadores.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	conteudo_rolagem.add_child(rotulo_mercado_jogadores)
+
+	lista_ofertas_jogadores = VBoxContainer.new()
+	lista_ofertas_jogadores.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_ofertas_jogadores.add_theme_constant_override("separation", 4)
+	conteudo_rolagem.add_child(lista_ofertas_jogadores)
 
 	var separador_lista := HSeparator.new()
 	conteudo_rolagem.add_child(separador_lista)
@@ -5738,6 +6307,9 @@ func _seed_planeta() -> int:
 
 func _salvar_personagem() -> void:
 	_guardar_posicao_jogador()
+	if not personagem.is_empty():
+		# Marco 29: guarda o instante online para o NPC automático offline.
+		Marco29.marcar_online(personagem, Time.get_unix_time_from_system())
 	SaveSystem.salvar(personagem)
 
 

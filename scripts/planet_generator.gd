@@ -34,14 +34,16 @@ const BIOMA_POR_PROFISSAO := {
 	"caca": "campo", "criacao_animais": "campo",
 }
 
-# --- Destruição (Fase 3, regra do Jeferson) ---
-# Um supremo destrói o planeta e ele renasce com outra seed. Quem estava
-# lá perde pouca coisa: os itens Comum e Normal da mochila, 30% do Gold
-# e 30% dos materiais coletados. Itens Raro ou melhores, equipamento,
-# nível, XP e o resto ficam.
-const RARIDADES_PERDIDAS := ["Comum", "Normal"]
+# --- Destruição (Fase 3, GDD v4.4) ---
+# Um Supremo destrói o planeta e ele renasce com outra seed. Quem estava
+# lá perde 30% do ouro e uma quantidade total aleatória de itens Comum,
+# Normal e Raro, com limite máximo. Itens Único, Superior, Lendário e
+# Supremo, equipamento, nível e XP ficam. Na destruição parcial (cometa
+# enfraquecido), as perdas caem pela metade.
+const RARIDADES_PERDIDAS := ["Comum", "Normal", "Raro"]
 const PERDA_OURO := 0.3
-const PERDA_MATERIAIS := 0.3
+const PERDA_ITENS_MAXIMO := 5
+const PERDA_ITENS_PARCIAL_MAXIMO := 2
 
 static var _cache_cidades: Dictionary = {}
 static var _cache_planetas: Dictionary = {}
@@ -600,52 +602,68 @@ static func spawns_para_mob(mob: Dictionary, areas: Array, seed: int) -> Array:
 # Jeferson para não precisar mudar o save depois.
 
 # Aplica a perda da destruição no personagem e devolve o resumo.
-# Remove da mochila: todos os itens Comum e Normal, e 30% da quantidade
-# dos materiais Raro ou melhores. O que está equipado não é tocado:
-# equipar tira o item da mochila, então ele nem está no inventário.
-# Gold: -30% do campo "ouro" se ele existir (o jogo ainda não tem moeda,
-# então hoje a perda de ouro é 0 — ver o guia de integração).
-static func aplicar_perda_destruicao(personagem: Dictionary, catalogo: Dictionary) -> Dictionary:
-	var removidos := 0
-	var materiais_reduzidos := 0
-	var inventario: Dictionary = personagem.get("inventario", {}).duplicate(true)
-	var novo: Dictionary = {}
+# A quantidade total de itens perdidos é aleatória, limitada pelo máximo
+# configurado; só entram itens Comum, Normal e Raro da mochila. O que está
+# equipado não é tocado: equipar tira o item do inventário.
+# Gold: -30% do campo "ouro" (ou -15% na destruição parcial).
+static func aplicar_perda_destruicao(personagem: Dictionary, catalogo: Dictionary,
+		parcial: bool = false, semente: int = 0) -> Dictionary:
+	var candidatos: Array = []
+	var total_disponivel := 0
+	var inventario: Dictionary = personagem.get("inventario", {})
 	for item_id in inventario:
 		var quantidade := int(inventario[item_id])
 		if quantidade <= 0:
 			continue
 		var item := Inventario.buscar_item(catalogo, str(item_id))
-		if item.is_empty():
-			novo[item_id] = quantidade
+		if item.is_empty() or not RARIDADES_PERDIDAS.has(str(item.get("raridade", ""))):
 			continue
-		if RARIDADES_PERDIDAS.has(str(item.get("raridade", ""))):
-			removidos += quantidade
-			continue
-		if str(item.get("categoria", "")) == "Material":
-			var perda := floori(float(quantidade) * PERDA_MATERIAIS)
-			var resto := quantidade - perda
-			if resto > 0:
-				novo[item_id] = resto
-			materiais_reduzidos += perda
+		candidatos.append({"id": str(item_id), "quantidade": quantidade})
+		total_disponivel += quantidade
+	var rng := RandomNumberGenerator.new()
+	if semente != 0:
+		rng.seed = semente
+	else:
+		rng.randomize()
+	var maximo := PERDA_ITENS_PARCIAL_MAXIMO if parcial else PERDA_ITENS_MAXIMO
+	var perder := rng.randi_range(0, mini(maximo, total_disponivel))
+	var removidos := 0
+	while perder > 0 and not candidatos.is_empty():
+		var indice := rng.randi_range(0, candidatos.size() - 1)
+		var entrada: Dictionary = candidatos[indice]
+		var quantidade_atual := int(entrada.get("quantidade", 0))
+		if quantidade_atual <= 1:
+			candidatos.remove_at(indice)
 		else:
-			novo[item_id] = quantidade
-	personagem["inventario"] = novo
+			entrada["quantidade"] = quantidade_atual - 1
+		var item_id := str(entrada.get("id", ""))
+		var atual := int(inventario.get(item_id, 0))
+		if atual <= 1:
+			inventario.erase(item_id)
+		else:
+			inventario[item_id] = atual - 1
+		removidos += 1
+		perder -= 1
+	personagem["inventario"] = inventario
+	var fracao_ouro := PERDA_OURO * (0.5 if parcial else 1.0)
 	var ouro_antes := int(personagem.get("ouro", 0))
-	var ouro_perdido := floori(float(ouro_antes) * PERDA_OURO)
+	var ouro_perdido := floori(float(ouro_antes) * fracao_ouro)
 	personagem["ouro"] = ouro_antes - ouro_perdido
 	return {
-		"itens_comum_normal_removidos": removidos,
-		"materiais_reduzidos_30": materiais_reduzidos,
+		"itens_removidos": removidos,
 		"ouro_perdido": ouro_perdido,
 		"ouro_restante": int(personagem.get("ouro", 0)),
+		"parcial": parcial,
 	}
 
 
 # Destrói o planeta do personagem: aplica a perda, limpa o respawn dos
-# mobs e a posição salva, e troca a seed pela nova. O mundo novo só é
-# gerado quando o jogo chamar reconstruir_planeta() com a seed nova.
-static func destruir_planeta(personagem: Dictionary, catalogo: Dictionary, nova_seed: int = -1) -> Dictionary:
-	var perda := aplicar_perda_destruicao(personagem, catalogo)
+# mobs e a posição salva, troca a seed e migra para o Refúgio de Aether.
+# O mundo novo só é gerado quando o jogo chamar reconstruir_planeta() com
+# a seed nova.
+static func destruir_planeta(personagem: Dictionary, catalogo: Dictionary,
+		nova_seed: int = -1, parcial: bool = false, semente: int = 0) -> Dictionary:
+	var perda := aplicar_perda_destruicao(personagem, catalogo, parcial, semente)
 	var seed_nova := nova_seed
 	if seed_nova < 0:
 		var rng := RandomNumberGenerator.new()
@@ -654,10 +672,19 @@ static func destruir_planeta(personagem: Dictionary, catalogo: Dictionary, nova_
 	personagem["mobs_respawn"] = {}
 	personagem.erase("posicao_mundo")
 	var planeta: Dictionary = personagem.get("planeta", {}).duplicate(true)
+	var antigo_id := str(planeta.get("id", "planeta_vale"))
+	var antigo_nome := str(planeta.get("nome", "Vale de Aether"))
+	planeta["id"] = "planeta_refugio"
+	planeta["nome"] = "Refúgio de Aether"
 	planeta["seed"] = seed_nova
 	planeta["cidades"] = []
+	planeta["migrado_de"] = antigo_id
+	planeta["migrado_de_nome"] = antigo_nome
+	planeta["migrado_em"] = int(Time.get_unix_time_from_system())
+	planeta["destruido"] = true
+	planeta["migracao"] = {"destino": "Refúgio de Aether", "em": planeta["migrado_em"]}
 	personagem["planeta"] = planeta
-	return {"nova_seed": seed_nova, "perda": perda}
+	return {"nova_seed": seed_nova, "perda": perda, "planeta": planeta}
 
 
 # Gera os dados do planeta reconstruído com a seed nova. Fase 3.

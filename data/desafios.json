@@ -1,0 +1,158 @@
+{
+  "desafios": {
+    "id": "desafios_divinos",
+    "nome": "Desafios dos Deuses",
+    "descricao": "Provas divinas semanais, ranking por Adoração/Bênção/população, templos e relíquias disputáveis, coleta de cosmos e poeira estelar e o encontro de resistência no núcleo.",
+    "regras": {
+      "temporada_dias": 7,
+      "provas_por_semana": 3,
+      "peso_adoracao": 1.0,
+      "peso_bencao": 1.0,
+      "peso_populacao": 2.0,
+      "recompensa_temporada_1_gloria": 50,
+      "recompensa_temporada_1_cosmos": 20.0,
+      "recompensa_temporada_1_poeira": 20.0,
+      "recompensa_temporada_2_gloria": 25,
+      "recompensa_temporada_2_cosmos": 10.0,
+      "recompensa_temporada_2_poeira": 10.0,
+      "recompensa_temporada_3_gloria": 10,
+      "recompensa_temporada_3_cosmos": 5.0,
+      "recompensa_temporada_3_poeira": 5.0,
+      "coleta_cosmos": 5.0,
+      "coleta_poeira": 5.0,
+      "coleta_recarga": 1800.0,
+      "templo_custo_ouro": 500,
+      "templo_custo_gloria": 10,
+      "reliquia_custo_cosmos": 5.0,
+      "reliquia_custo_poeira": 5.0,
+      "disputa_horas": 24.0,
+      "defesa_custo_ouro": 200,
+      "nucleo_turnos": 5,
+      "nucleo_recarga": 86400.0,
+      "nucleo_afastamento_horas": 24.0,
+      "nucleo_recompensa_gloria": 25,
+      "nucleo_recompensa_cosmos": 10.0,
+      "nucleo_recompensa_poeira": 10.0,
+      "nucleo_recompensa_adoracao": 5.0,
+      "nucleo_recompensa_bencao": 3.0,
+      "nucleo_dano_base": 30.0,
+      "nucleo_dano_por_nivel": 1.5,
+      "historico_maximo": 20
+    },
+    "provas": [
+      {
+        "id": "prova_abate",
+        "nome": "Prova do Abate",
+        "tipo": "morte",
+        "alvo": "mob",
+        "meta": 5,
+        "descricao": "Derrote 5 mobs no mundo ou em masmorras.",
+        "recompensa": {"gloria": 5, "adoracao": 3.0, "cosmos": 2.0, "poeira": 1.0}
+      },
+      {
+        "id": "prova_tributo",
+        "nome": "Prova do Tributo",
+        "tipo": "tributo",
+        "alvo": "",
+        "meta": 300,
+        "descricao": "Doe 300 de ouro em tributo de clemência ao Supremo.",
+        "recompensa": {"gloria": 8, "adoracao": 5.0, "cosmos": 2.0, "poeira": 2.0}
+      },
+      {
+        "id": "prova_coleta",
+        "nome": "Prova do Cosmos",
+        "tipo": "coleta",
+        "alvo": "",
+        "meta": 10,
+        "descricao": "Colete 10 de cosmos e poeira estelar para o Supremo.",
+        "recompensa": {"gloria": 6, "adoracao": 2.0, "cosmos": 3.0, "poeira": 3.0}
+      },
+      {
+        "id": "prova_adoracao",
+        "nome": "Prova da Adoração",
+        "tipo": "adoracao",
+        "alvo": "",
+        "meta": 10,
+        "descricao": "Ganhe 10 de Adoração com bênçãos, tributos e relíquias.",
+        "recompensa": {"gloria": 6, "adoracao": 3.0, "cosmos": 1.0, "poeira": 1.0}
+      },
+      {
+        "id": "prova_cometa",
+        "nome": "Prova da Clemência",
+        "tipo": "cometa",
+        "alvo": "salvo",
+        "meta": 1,
+        "descricao": "Salve o planeta de um Cometa Destruidor.",
+        "recompensa": {"gloria": 15, "adoracao": 8.0, "cosmos": 5.0, "poeira": 5.0}
+      },
+      {
+        "id": "prova_nucleo",
+        "nome": "Prova do Núcleo",
+        "tipo": "nucleo",
+        "alvo": "",
+        "meta": 1,
+        "descricao": "Resista ao Supremo no encontro do núcleo galáctico.",
+        "recompensa": {"gloria": 20, "adoracao": 5.0, "cosmos": 5.0, "poeira": 5.0}
+      }
+    ],
+    "templos": [
+      {
+        "id": "templo_aurora",
+        "nome": "Templo da Aurora",
+        "raca_id": "humanos",
+        "reliquia": "Relíquia da Adaptação",
+        "descricao": "Um templo de luz mutável, dedicado à adaptação e ao comércio.",
+        "bonus_adoracao": 2.0,
+        "bonus_bencao": 1.0
+      },
+      {
+        "id": "templo_raiz",
+        "nome": "Templo da Raiz",
+        "raca_id": "druidas",
+        "reliquia": "Semente Primordial",
+        "descricao": "Um círculo de pedra e raízes que preserva o ciclo da natureza.",
+        "bonus_adoracao": 1.0,
+        "bonus_bencao": 2.0
+      },
+      {
+        "id": "templo_forja",
+        "nome": "Templo da Forja",
+        "raca_id": "anoes",
+        "reliquia": "Martelo Ancestral",
+        "descricao": "Uma forja eterna onde o metal guarda a memória dos Deuses.",
+        "bonus_adoracao": 1.0,
+        "bonus_bencao": 1.0
+      }
+    ],
+    "textos": {
+      "status": "Desafios: %d prova(s) concluída(s) nesta semana  |  Cosmos %s  |  Poeira %s",
+      "hud": "Desafios: %d/%d provas  |  ranking #%d",
+      "provas": "Provas da semana:\n%s",
+      "prova_linha": "%s — %d/%d%s",
+      "ranking": "Ranking divino da temporada:\n%s",
+      "ranking_linha": "%d. %s — %s%s",
+      "templos": "Templos e relíquias:\n%s",
+      "templo_linha": "%s — %s%s",
+      "coleta": "Coletou %s de cosmos e %s de poeira estelar para o Supremo.",
+      "coleta_recarga": "A coleta estelar estará pronta em %.0f s.",
+      "tributo": "Prova do Tributo: %d/%d.",
+      "prova_concluida": "Prova concluída: %s. Recompensa: %s.",
+      "nova_semana": "Nova temporada de provas divinas iniciada.",
+      "templo_construido": "Templo construído: %s.",
+      "templo_sem_recurso": "Recursos insuficientes para o templo.",
+      "reliquia_coletada": "Relíquia coletada: %s.",
+      "reliquia_sem_recurso": "Cosmos ou poeira estelar insuficientes para a relíquia.",
+      "templo_defendido": "Templo defendido: %s.",
+      "templo_perdido": "Os rivais tomaram o templo %s.",
+      "templo_disputa": "O templo %s está em disputa.",
+      "nucleo_bloqueado": "Conclua a Ascensão e alcance o núcleo no mapa galáctico.",
+      "nucleo_afastado": "O Supremo se afastou até o instante %d.",
+      "nucleo_pronto": "O Supremo espera no núcleo. A prova é resistir, não vencer.",
+      "nucleo_vitoria": "Você resistiu ao Supremo! Ele se afasta por %d h. Recompensas supremas recebidas.",
+      "nucleo_derrota": "O Supremo é invencível. A derrota não tira o título de Deus.",
+      "temporada_recompensa": "Recompensa da temporada: posição %d, %d de Glória.",
+      "temporada_sem_recompensa": "Nenhuma recompensa de temporada disponível.",
+      "sem_nave": "A nave e o núcleo ainda não foram alcançados."
+    }
+  }
+}

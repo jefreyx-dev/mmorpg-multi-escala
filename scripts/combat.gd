@@ -12,6 +12,8 @@ const Prece = preload("res://scripts/prayer_system.gd")
 const Missoes = preload("res://scripts/quest_system.gd")
 const LogSystem = preload("res://scripts/log_system.gd")
 const Ascensao = preload("res://scripts/ascension_system.gd")
+const Furia = preload("res://scripts/furia_system.gd")
+const Desafios = preload("res://scripts/desafio_system.gd")
 const Animado = preload("res://scripts/animated_character.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
@@ -68,6 +70,11 @@ var defende_inimigo := false
 var defendeu_uma_vez := false
 var turno_ocupado := false
 var combate_encerrado := false
+# Prova de resistência do núcleo (Marco 28B): o Supremo é invencível e o
+# jogador vence sobrevivendo ao número de turnos configurado.
+var invencivel := false
+var turnos_resistencia := 0
+var turnos_resistidos := 0
 
 var modelo_jogador: Node3D
 var modelo_inimigo: Node3D
@@ -142,6 +149,9 @@ func _aplicar_configuracao_encontro() -> void:
 	# Opcional: encontros podem pedir que o mob defenda uma vez antes de
 	# atacar. Sem a chave, o comportamento antigo (sempre atacar) continua.
 	defende_inimigo = bool(encontro.get("defende", false))
+	invencivel = bool(encontro.get("invencivel", false))
+	turnos_resistencia = maxi(0, int(encontro.get("turnos_resistencia", 0)))
+	turnos_resistidos = 0
 
 
 # Arena lateral simples feita com formas 3D e materiais de cor chapada.
@@ -533,6 +543,16 @@ func _colorir_barra(barra: ProgressBar, cor: Color) -> void:
 	barra.add_theme_stylebox_override("fill", preenchimento)
 
 
+# Aplica o dano no inimigo. No encontro do núcleo (Marco 28B) o Supremo é
+# invencível: o golpe é absorvido e nenhum ponto de vida é perdido.
+func _aplicar_dano_inimigo(dano: int) -> int:
+	if invencivel:
+		return 0
+	var aplicado := maxi(0, dano)
+	vida_inimigo = maxi(0, vida_inimigo - aplicado)
+	return aplicado
+
+
 func _ao_atacar():
 	if turno_ocupado or combate_encerrado:
 		return
@@ -544,8 +564,12 @@ func _ao_atacar():
 	if bonus_proximo_ataque > 0.0:
 		dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
 		bonus_proximo_ataque = 0.0
-	vida_inimigo = maxi(0, vida_inimigo - dano)
-	rotulo_estado.text = "%s ataca e causa %d de dano." % [personagem.get("nome", "Você"), dano]
+	var aplicado := _aplicar_dano_inimigo(dano)
+	rotulo_estado.text = "%s ataca e causa %d de dano." % [personagem.get("nome", "Você"), aplicado]
+	if invencivel:
+		rotulo_estado.text = "%s ataca, mas o Supremo absorve o golpe. Resista por mais %d turno(s)." % [
+			personagem.get("nome", "Você"), maxi(0, turnos_resistencia - turnos_resistidos)
+		]
 	_atualizar_barras()
 	await _animar_golpe(modelo_jogador, -2.25, false, modelo_inimigo)
 	if vida_inimigo <= 0:
@@ -658,6 +682,13 @@ func _tentar_reviver_bencao() -> bool:
 func _iniciar_turno_jogador() -> void:
 	if combate_encerrado:
 		return
+	# Prova de resistência do núcleo (Marco 28B): cada turno sobrevivido conta.
+	# Ao completar o número configurado, o Supremo recua e o jogador vence.
+	if invencivel and turnos_resistencia > 0:
+		turnos_resistidos += 1
+		if turnos_resistidos >= turnos_resistencia:
+			_finalizar_combate(true, false)
+			return
 	var regeneracao := maxf(REGEN_MANA_MINIMO, mana_maxima_jogador * REGEN_MANA_FRACAO) \
 		* SistemaRacas.multiplicador_regen_mana(_raca_id())
 	mana_jogador = minf(mana_maxima_jogador, mana_jogador + regeneracao)
@@ -700,6 +731,10 @@ func _finalizar_combate(vitoria: bool, animar_morte: bool = true) -> void:
 					Missoes.registrar_abate(personagem, mob_id)
 			elif tipo_encontro == "ascensao":
 				Ascensao.concluir(personagem, nome_inimigo)
+			elif tipo_encontro == "nucleo":
+				# A prova do núcleo não grava progresso de masmorra; ela é
+				# registrada no sistema de desafios (Marco 28B).
+				pass
 			else:
 				var progresso: Dictionary = personagem.get("progresso_masmorra", {}).duplicate(true)
 				progresso[id_encontro] = true
@@ -707,7 +742,14 @@ func _finalizar_combate(vitoria: bool, animar_morte: bool = true) -> void:
 		if tipo_encontro == "ascensao":
 			LogSystem.registrar(personagem, "combate", "Venceu %s na Ascensão." % nome_inimigo)
 			LogSystem.registrar(personagem, "geral", "Concluiu a Ascensão e virou Deus ao vencer %s." % nome_inimigo)
+		elif tipo_encontro == "nucleo":
+			Desafios.registrar_vitoria_nucleo(personagem, Time.get_unix_time_from_system(), Desafios.carregar_dados())
+			LogSystem.registrar(personagem, "combate", "Resistiu ao Supremo no núcleo galáctico.")
 		else:
+			# Mortes de mobs alimentam a Fúria dos Deuses (Marco 28).
+			Furia.registrar_morte(
+				personagem, "mob", Time.get_unix_time_from_system(), mob_id if not mob_id.is_empty() else nome_inimigo
+			)
 			LogSystem.registrar(personagem, "combate", "Venceu %s e recebeu %d XP." % [nome_inimigo, recompensa_xp])
 		if niveis_ganhos > 0:
 			LogSystem.registrar(personagem, "geral", "Subiu para o nível %d." % int(personagem["nivel"]))
@@ -716,6 +758,8 @@ func _finalizar_combate(vitoria: bool, animar_morte: bool = true) -> void:
 		_salvar_personagem()
 		if tipo_encontro == "ascensao":
 			rotulo_estado.text = "Vitória! A Ascensão foi concluída: você agora é um Deus."
+		elif tipo_encontro == "nucleo":
+			rotulo_estado.text = "Você resistiu ao Supremo! Ele recua e deixa o núcleo por um tempo."
 		else:
 			rotulo_estado.text = "Vitória! Você recebeu %d XP." % recompensa_xp
 			if tipo_encontro == "mundo" and respawn_segundos > 0.0:
@@ -731,8 +775,15 @@ func _finalizar_combate(vitoria: bool, animar_morte: bool = true) -> void:
 	else:
 		if tipo_encontro == "ascensao":
 			rotulo_estado.text = "Você foi derrotado. A Ascensão pode ser tentada de novo."
+		elif tipo_encontro == "nucleo":
+			# A derrota no núcleo não tira o título de Deus (GDD v4.4).
+			Desafios.registrar_derrota_nucleo(personagem, Time.get_unix_time_from_system(), Desafios.carregar_dados())
+			rotulo_estado.text = "O Supremo é invencível. A derrota não tira o seu título de Deus."
 		else:
 			rotulo_estado.text = "Você foi derrotado. O treino não aplica penalidade."
+		if tipo_encontro != "nucleo":
+			# Mortes de jogadores também alimentam a Fúria dos Deuses.
+			Furia.registrar_morte(personagem, "jogador", Time.get_unix_time_from_system(), nome_inimigo)
 		LogSystem.registrar(personagem, "combate", "Foi derrotado por %s." % nome_inimigo)
 		_salvar_personagem()
 
@@ -828,8 +879,10 @@ func _ao_usar_habilidade(indice: int) -> void:
 			if bonus_proximo_ataque > 0.0:
 				dano = maxi(1, roundi(float(dano) * (1.0 + bonus_proximo_ataque)))
 				bonus_proximo_ataque = 0.0
-			vida_inimigo = maxi(0, vida_inimigo - dano)
-			rotulo_estado.text = "%s usa %s e causa %d de dano." % [personagem.get("nome", "Você"), nome, dano]
+			var aplicado := _aplicar_dano_inimigo(dano)
+			rotulo_estado.text = "%s usa %s e causa %d de dano." % [personagem.get("nome", "Você"), nome, aplicado]
+			if invencivel:
+				rotulo_estado.text += " O Supremo absorve o golpe."
 			if escala_magica:
 				_tocar_magia(modelo_jogador)
 				await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
