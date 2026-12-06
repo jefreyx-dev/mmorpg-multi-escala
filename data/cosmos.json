@@ -31,6 +31,43 @@
     {"id": "peregrinos", "nome": "Peregrinos", "texto": "Peregrinos chegam em caravanas e fortalecem a fé do planeta.", "bonus_populacao": 30, "bonus_fe": 3},
     {"id": "pragas", "nome": "Praga", "texto": "Uma praga atinge os celeiros; a vida recua.", "bonus_vida": -6, "bonus_populacao": -20}
   ],
+  "especies": [
+    {"id": "trigo", "nome": "Trigo Dourado", "tipo": "flora", "custo_fe": 4, "populacao": 10, "descricao": "Grãos que alimentam povos e rebanhos."},
+    {"id": "cervo", "nome": "Cervo de Aether", "tipo": "fauna", "custo_fe": 6, "populacao": 14, "descricao": "Presa mansa das florestas jovens."},
+    {"id": "lobo", "nome": "Lobo Cinzento", "tipo": "predador", "custo_fe": 8, "populacao": 6, "descricao": "Predador que controla as presas, mas pode extinguir a cadeia."},
+    {"id": "povo", "nome": "Povo do Vale", "tipo": "civilizacao", "custo_fe": 10, "populacao": 24, "descricao": "Mãos que erguem templos e cultivam a fé."}
+  ],
+  "catastrofes": [
+    {"id": "cometa", "nome": "Cometa", "dano_vida": 24.0, "dano_populacao": 0.20, "aviso": "Uma estrela de fogo risca o céu.", "contra": "prece"},
+    {"id": "praga", "nome": "Praga", "dano_vida": 14.0, "dano_populacao": 0.30, "aviso": "A doença se espalha pelos vales.", "contra": "remedio"},
+    {"id": "diluvio", "nome": "Dilúvio", "dano_vida": 18.0, "dano_populacao": 0.18, "aviso": "As águas sobem além das margens.", "contra": "dique"},
+    {"id": "inverno", "nome": "Inverno Longo", "dano_vida": 20.0, "dano_populacao": 0.22, "aviso": "O sol fraqueja e a neve não derrete.", "contra": "celeiro"},
+    {"id": "terremoto", "nome": "Terremoto", "dano_vida": 22.0, "dano_populacao": 0.15, "aviso": "A terra racha sob os templos.", "contra": "fundamento"}
+  ],
+  "rotas": {
+    "custo_fe": 10.0,
+    "ganho": {"ouro": 18.0, "comida": 12.0},
+    "risco": 0.25,
+    "perda_fracao": 0.5,
+    "tipos": ["caravana", "peregrinacao", "tributo"]
+  },
+  "templos": {
+    "custo_ouro": 120.0,
+    "custo_fe": 15.0,
+    "adoracao": 0.15,
+    "fe_por_hora": 0.012,
+    "relics": [
+      {"id": "vela_eterna", "nome": "Vela Eterna", "bonus_fe": 4.0, "aura": "fé"},
+      {"id": "coroa_de_espinhos", "nome": "Coroa de Espinhos", "bonus_vida": 6.0, "aura": "sacrifício"},
+      {"id": "calice_da_aurora", "nome": "Cálice da Aurora", "bonus_populacao": 40.0, "aura": "renascimento"}
+    ]
+  },
+  "finais": [
+    {"id": "equilibrio", "nome": "Equilíbrio de Aether", "texto": "Ordem e vida dançam juntas; o cosmos respira.", "condicao": "equilibrio"},
+    {"id": "tirania", "nome": "Tirania Divina", "texto": "Todos os planetas obedecem a uma só vontade.", "condicao": "tirania"},
+    {"id": "extincao", "nome": "Silêncio das Esferas", "texto": "Nenhuma vida resta para rezar.", "condicao": "extincao"},
+    {"id": "ascensao", "nome": "Ascensão Compartilhada", "texto": "Os povos ascendem ao lado do seu Deus.", "condicao": "ascensao"}
+  ],
   "textos": {
     "titulo": "Observatório de Aether",
     "subtitulo": "Governar o cosmos por constelações, fé e terra — sem naves.",
