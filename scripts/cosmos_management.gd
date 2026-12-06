@@ -6,6 +6,7 @@ extends Control
 
 const Cosmos = preload("res://scripts/cosmos_system.gd")
 const Profundo = preload("res://scripts/cosmos_depth_system.gd")
+const Codex = preload("res://scripts/codex_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 
 const CENA_MAPA := "res://scenes/GalaxyMap.tscn"
@@ -152,6 +153,7 @@ func _construir_interface() -> void:
 	seletor_planeta = OptionButton.new()
 	seletor_planeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha_seletor.add_child(seletor_planeta)
+	_adicionar_botao(linha_seletor, "Visitar e ler o legado", _ao_visitar_planeta)
 	conteudo.add_child(linha_seletor)
 
 	var botoes_especies := HFlowContainer.new()
@@ -421,6 +423,22 @@ func _ao_cisma() -> void:
 
 func _ao_disputar_templo() -> void:
 	_finalizar_acao(Profundo.disputar_templo(personagem, _planeta_selecionado(), 20.0, dados_cosmos))
+
+
+# Marco 69 + 37: visitar o planeta mostra o legado da Fase 1/2 e registra a
+# entrada no codex. O planeta gerado pode não ter entrada fixa; nesse caso o
+# registro é ignorado sem quebrar a visita.
+func _ao_visitar_planeta() -> void:
+	var planeta_id := _planeta_selecionado()
+	if planeta_id.is_empty():
+		_finalizar_acao({"ok": false, "texto": "Escolha um planeta primeiro."})
+		return
+	var resultado := Profundo.visitar_planeta(personagem, planeta_id)
+	var dados_codex := Codex.carregar_dados()
+	Codex.normalizar_personagem(personagem, dados_codex)
+	Codex.registrar_planeta(personagem, planeta_id, dados_codex)
+	Codex.registrar_planeta(personagem, "planeta_inicial", dados_codex)
+	_finalizar_acao(resultado)
 
 
 func _ao_catastrofe() -> void:

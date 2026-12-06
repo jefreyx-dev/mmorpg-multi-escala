@@ -19,8 +19,18 @@
 		{"id": "deus_druidas", "categoria": "deus", "nome": "Thorn, o Ciclo", "regiao": "Bosque", "era": "Era dos Deuses", "texto": "Nada morre de verdade enquanto houver raiz para lembrar."},
 		{"id": "deus_magos", "categoria": "deus", "nome": "Arcanus, o Arquimago", "regiao": "Torre", "era": "Era dos Deuses", "texto": "Toda magia é uma pergunta; o custo é a resposta que você aceita."},
 		{"id": "planeta_inicial", "categoria": "planeta", "nome": "Mundo Inicial", "regiao": "Sistema Natal", "era": "Era das Constelações", "texto": "O primeiro mundo observado. Ainda guarda o cheiro de terra molhada."},
+		{"id": "planeta_vale", "categoria": "planeta", "nome": "Vale de Aether", "regiao": "Sistema Natal", "era": "Era das Constelações", "texto": "O vale onde a primeira fé fincou raízes. Cada pedra parece lembrar de um nome."},
 		{"id": "planeta_aurora", "categoria": "planeta", "nome": "Aurora", "regiao": "Constelação da Coroa", "era": "Era das Constelações", "texto": "Um mundo jovem onde a fé ainda não decidiu se vira templo ou guerra."},
+		{"id": "deus_orcs", "categoria": "deus", "nome": "Gruum, o Furioso", "regiao": "Estepes", "era": "Era dos Deuses", "texto": "A guerra não é o fim para Gruum; é a única oração que ele reconhece."},
+		{"id": "deus_sereias", "categoria": "deus", "nome": "Nerissa, a Voz do Mar", "regiao": "Recifes", "era": "Era dos Deuses", "texto": "Quem ouve o canto e volta não é o mesmo que partiu."},
+		{"id": "deus_fadas", "categoria": "deus", "nome": "Lúmen, a Luz Ilusória", "regiao": "Bosque Encantado", "era": "Era dos Deuses", "texto": "Suas luzes guiam viajantes e escondem caminhos com a mesma gentileza."},
+		{"id": "deus_povo_lagarto", "categoria": "deus", "nome": "Ssark, o Sangue Frio", "regiao": "Pântanos", "era": "Era dos Deuses", "texto": "A paciência de Ssark é medida em estações, não em dias."},
+		{"id": "serpente_lodo", "categoria": "mob", "nome": "Serpente do Lodo", "regiao": "Pântanos", "era": "Primeira Era", "texto": "O lodo esconde o corpo até o bote. Só os olhos ficam acima."},
+		{"id": "sapo_venenoso", "categoria": "mob", "nome": "Sapo Venenoso", "regiao": "Pântanos", "era": "Primeira Era", "texto": "Pequeno, lento e responsável por mais mortes do que parece."},
+		{"id": "escorpiao_areia", "categoria": "mob", "nome": "Escorpião de Areia", "regiao": "Deserto", "era": "Primeira Era", "texto": "A cauda espera o momento em que a sombra do viajante cobre a pedra."},
+		{"id": "yeti", "categoria": "mob", "nome": "Yeti", "regiao": "Picos", "era": "Segunda Era", "texto": "A neve abafa o passo, mas não o cheiro de sangue."},
 		{"id": "espada_ferro_receita", "categoria": "receita", "nome": "Receita: Espada de Ferro", "regiao": "Forja", "era": "Primeira Era", "texto": "Ferro, carvão e paciência. O primeiro ofício de todo herói."},
+		{"id": "cota_malha_receita", "categoria": "receita", "nome": "Receita: Cota de Malha", "regiao": "Forja", "era": "Segunda Era", "texto": "Mil anéis fechados um a um; o erro de um abre o corpo inteiro."},
 		{"id": "pocao_menor_receita", "categoria": "receita", "nome": "Receita: Poção de Vida Menor", "regiao": "Alquimia", "era": "Primeira Era", "texto": "Erva-cura, água limpa e uma pitada de mel para o gosto."}
 	]
 }

@@ -11,6 +11,7 @@ const Armazenamento = preload("res://scripts/storage_system.gd")
 const Codex = preload("res://scripts/codex_system.gd")
 const Localizacao = preload("res://scripts/localization_system.gd")
 const Animado = preload("res://scripts/animated_character.gd")
+const Progressao = preload("res://scripts/character_progression.gd")
 
 var falhas := 0
 
@@ -70,7 +71,7 @@ func _run() -> void:
 	_testar_conjuntos()
 	_testar_armazenamento()
 	_testar_acessibilidade()
-	_testar_codex()
+	await _testar_codex()
 	await _testar_paineis()
 	await _testar_combate_equipamento()
 	_limpar_save()
@@ -91,6 +92,27 @@ func _testar_equipamento_visual() -> void:
 	_verificar(bool(resumo.get("acessorio", false)), "acessório equipado vira anel na mão")
 	var pecas_espada := EquipVisual.contar_pecas(visual)
 	_verificar(pecas_espada >= 3, "o modelo recebe as peças presas ao esqueleto (%d)" % pecas_espada)
+	# As peças devem usar o mesmo cel-shading do corpo (ShaderMaterial com
+	# contorno em next_pass), não StandardMaterial3D. As malhas ficam dentro
+	# dos suportes "EquipVisual_*", então procuramos os descendentes deles.
+	var todas_cel := true
+	var total_malhas := 0
+	for malha_no in visual.find_children("*", "MeshInstance3D", true, false):
+		var dentro := false
+		var atual := malha_no.get_parent()
+		while atual != null:
+			if str(atual.name).begins_with(EquipVisual.PREFIXO):
+				dentro = true
+				break
+			atual = atual.get_parent()
+		if not dentro:
+			continue
+		total_malhas += 1
+		var material := (malha_no as MeshInstance3D).material_override
+		if not (material is ShaderMaterial) or (material as ShaderMaterial).next_pass == null:
+			todas_cel = false
+	_verificar(total_malhas > 0 and todas_cel,
+		"as peças de equipamento usam material cel com contorno")
 	heroi["equipamento"]["arma"] = "machado_runico"
 	var resumo_machado := EquipVisual.aplicar(visual, heroi, catalogo)
 	_verificar(str(resumo_machado.get("arma", "")) == "machado", "trocar para machado muda o tipo visual")
@@ -123,6 +145,27 @@ func _testar_conjuntos() -> void:
 	var texto := Conjuntos.texto_painel(heroi, catalogo, dados)
 	_verificar(texto.contains("Sentinela de Ferro"), "o painel lista o conjunto ativo")
 	_verificar(texto.contains("Total dos conjuntos"), "o painel soma os bônus ativos")
+	# Integração real: os bônus de conjunto entram nos atributos derivados.
+	var sem_equipamento := _personagem()
+	sem_equipamento["equipamento"] = {"arma": "", "armadura": "", "acessorio": ""}
+	var base := Progressao.calcular_derivados(sem_equipamento)
+	var com_conjunto := Progressao.calcular_derivados(heroi)
+	# O esperado é a soma das peças + os bônus de conjunto, provando que o
+	# calcular_derivados não ignora o Marco 33.
+	var pecas := Equipamento.bonus_total(heroi, catalogo)
+	var conjunto := Conjuntos.bonus_total(heroi, catalogo, dados)
+	var vitalidade_pecas := float((pecas["atributos"] as Dictionary).get("vitalidade", 0.0))
+	var defesa_esperada := float(pecas["defesa"]) + vitalidade_pecas * 1.5 + float(conjunto.get("defesa", 0.0))
+	var dano_esperado := float(pecas["dano_corpo"]) + float(conjunto.get("dano_corpo", 0.0))
+	var vida_esperada := vitalidade_pecas * 10.0 + float(conjunto.get("vida_max", 0.0))
+	_verificar(is_equal_approx(float(com_conjunto["defesa"]) - float(base["defesa"]), defesa_esperada),
+		"o conjunto soma defesa além das peças")
+	_verificar(is_equal_approx(float(conjunto.get("defesa", 0.0)), 2.0),
+		"o conjunto ativo realmente vale +2 de defesa")
+	_verificar(is_equal_approx(float(com_conjunto["dano_corpo_a_corpo"]) - float(base["dano_corpo_a_corpo"]), dano_esperado),
+		"o conjunto soma dano além da espada")
+	_verificar(is_equal_approx(float(com_conjunto["vida_maxima"]) - float(base["vida_maxima"]), vida_esperada),
+		"o conjunto soma vida além do anel")
 
 
 func _testar_armazenamento() -> void:
@@ -228,6 +271,22 @@ func _testar_codex() -> void:
 	SaveSystem.salvar(heroi)
 	var salvo := SaveSystem.carregar()
 	_verificar(Codex.desbloqueado(salvo, "mob", "lobo_cinzento"), "o codex persiste no save")
+	# Marcos 22/37/58-69: abrir o painel registra a Ascensão e o planeta atual.
+	var deus := _personagem()
+	deus["ascensao"] = {"concluida": true, "raca_id": "elfos", "deus": "Sylvana, a Flecheira"}
+	deus["deus"] = true
+	SaveSystem.salvar(deus)
+	var painel: Node = load("res://scenes/CodexPainel.tscn").instantiate()
+	root.add_child(painel)
+	await process_frame
+	await process_frame
+	var carregado := painel.get("personagem") as Dictionary
+	_verificar(Codex.desbloqueado(carregado, "deus", "deus_elfos"),
+		"o painel registra o deus da Ascensão")
+	_verificar(Codex.desbloqueado(carregado, "planeta", "planeta_vale"),
+		"o painel registra o planeta atual")
+	painel.queue_free()
+	await process_frame
 
 
 func _testar_paineis() -> void:

@@ -133,7 +133,8 @@ func _run() -> void:
 	_verificar(is_equal_approx(float(com_bonus["dano_corpo_a_corpo"]),
 		float(sem_bonus["dano_corpo_a_corpo"]) + 10.0), "arma soma +10 de dano corpo a corpo")
 	_verificar(is_equal_approx(float(com_bonus["defesa"]),
-		float(sem_bonus["defesa"]) + 1.5 + 4.0), "armadura soma defesa e anel soma vitalidade")
+		float(sem_bonus["defesa"]) + 1.5 + 4.0 + 2.0),
+		"armadura e anel somam defesa, vitalidade e o conjunto de 2 peças")
 	_verificar(is_equal_approx(float(com_bonus["vida_maxima"]),
 		float(sem_bonus["vida_maxima"]) + 10.0), "anel de vitalidade aumenta a vida máxima")
 

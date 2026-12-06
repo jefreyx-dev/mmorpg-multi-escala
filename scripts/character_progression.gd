@@ -11,6 +11,7 @@ const CUSTO_REDISTRIBUICAO_BASE := 50
 const CUSTO_REDISTRIBUICAO_POR_NIVEL := 15
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const Equipamento = preload("res://scripts/equipment_system.gd")
+const Conjuntos = preload("res://scripts/set_bonus_system.gd")
 
 
 # XP exigido para avançar do nível informado para o próximo.
@@ -125,7 +126,11 @@ static func redistribuir_pontos(personagem: Dictionary) -> int:
 # Valores derivados definidos na seção 8 do GDD, incluindo equipamento.
 static func calcular_derivados(personagem: Dictionary) -> Dictionary:
 	var atributos: Dictionary = personagem.get("atributos", {})
-	var bonus: Dictionary = Equipamento.bonus_total(personagem, Equipamento.carregar_catalogo())
+	var catalogo := Equipamento.carregar_catalogo()
+	var bonus: Dictionary = Equipamento.bonus_total(personagem, catalogo)
+	# Marco 33: os conjuntos equipados entram nas mesmas fórmulas de combate,
+	# não ficam só como texto no inventário.
+	var bonus_conjunto := Conjuntos.bonus_total(personagem, catalogo)
 	var extras: Dictionary = bonus["atributos"]
 	var nivel := int(personagem.get("nivel", 1))
 	var forca := float(atributos.get("forca", 0.0)) + float(extras.get("forca", 0.0))
@@ -134,12 +139,12 @@ static func calcular_derivados(personagem: Dictionary) -> Dictionary:
 	var vitalidade := float(atributos.get("vitalidade", 0.0)) + float(extras.get("vitalidade", 0.0))
 	var sabedoria := float(atributos.get("sabedoria", 0.0)) + float(extras.get("sabedoria", 0.0))
 	return {
-		"vida_maxima": 50.0 + vitalidade * 10.0 + float(nivel) * 5.0,
+		"vida_maxima": 50.0 + vitalidade * 10.0 + float(nivel) * 5.0 + float(bonus_conjunto.get("vida_max", 0.0)),
 		"mana_maxima": 20.0 + inteligencia * 6.0 + sabedoria * 4.0 + float(nivel) * 2.0,
-		"dano_corpo_a_corpo": forca * 2.0 + float(bonus["dano_corpo"]),
+		"dano_corpo_a_corpo": forca * 2.0 + float(bonus["dano_corpo"]) + float(bonus_conjunto.get("dano_corpo", 0.0)),
 		"dano_distancia": destreza * 2.0 + float(bonus["dano_distancia"]),
-		"dano_magico": inteligencia * 2.0 + float(bonus["dano_magico"]),
-		"defesa": vitalidade * 1.5 + float(bonus["defesa"]),
+		"dano_magico": inteligencia * 2.0 + float(bonus["dano_magico"]) + float(bonus_conjunto.get("dano_magico", 0.0)),
+		"defesa": vitalidade * 1.5 + float(bonus["defesa"]) + float(bonus_conjunto.get("defesa", 0.0)),
 		"esquiva": minf(destreza * 0.2, 40.0),
 		"cura": sabedoria * 2.0
 	}

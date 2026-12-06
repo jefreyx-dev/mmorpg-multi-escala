@@ -8,6 +8,7 @@ const Cosmos = preload("res://scripts/cosmos_system.gd")
 const Profundo = preload("res://scripts/cosmos_depth_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const Mercado = preload("res://scripts/market_system.gd")
+const Codex = preload("res://scripts/codex_system.gd")
 
 var falhas := 0
 
@@ -263,6 +264,7 @@ func _testar_cena() -> void:
 	Cosmos.criar_planeta(heroi, "Rota Visual", 5200.0, dados)
 	var destino_id := str(Cosmos.planetas(heroi)[1].get("id", ""))
 	Profundo.criar_rota(heroi, "planeta_vale", destino_id, "caravana", dados)
+	Profundo.garantir_legado(heroi, dados)
 	SaveSystem.salvar(heroi)
 	var cena: Node = load("res://scenes/CosmosManagement.tscn").instantiate()
 	root.add_child(cena)
@@ -280,6 +282,13 @@ func _testar_cena() -> void:
 		"a interface mostra o painel do universo")
 	_verificar(rotas != null and rotas.get_child_count() >= 2,
 		"a interface mostra as rotas e seus comandos")
+	cena.call("_ao_visitar_planeta")
+	var mensagem: Label = cena.get("rotulo_mensagem") as Label
+	_verificar(mensagem != null and (mensagem.text.contains("legado") or mensagem.text.contains("estátua")),
+		"visitar pela interface mostra o legado do planeta")
+	var salvo := SaveSystem.carregar()
+	_verificar(Codex.desbloqueado(salvo, "planeta", "planeta_inicial"),
+		"visitar o planeta registra o codex")
 	cena.queue_free()
 	await process_frame
 	_limpar_save()

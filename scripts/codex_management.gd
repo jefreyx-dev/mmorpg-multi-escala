@@ -8,6 +8,7 @@ const SaveSystem = preload("res://scripts/save_system.gd")
 const Codex = preload("res://scripts/codex_system.gd")
 const Inventario = preload("res://scripts/inventory_system.gd")
 const Localizacao = preload("res://scripts/localization_system.gd")
+const Ascensao = preload("res://scripts/ascension_system.gd")
 
 const CENA_REINO := "res://scenes/Main.tscn"
 const COR_FUNDO := Color(0.045, 0.05, 0.055)
@@ -41,6 +42,14 @@ func _ready() -> void:
 		return
 	Codex.normalizar_personagem(personagem, dados)
 	Codex.sincronizar_inventario(personagem, catalogo, dados)
+	# Marcos 22/58-69: a Ascensão e o planeta atual também viram entradas.
+	if Ascensao.concluida(personagem):
+		Codex.registrar_deus(personagem, "deus_" + str(personagem.get("raca_id", "")), dados)
+	var planeta: Dictionary = personagem.get("planeta", {}) if personagem.get("planeta") is Dictionary else {}
+	var planeta_id := str(planeta.get("id", ""))
+	if not planeta_id.is_empty():
+		Codex.registrar_planeta(personagem, planeta_id, dados)
+		Codex.registrar_planeta(personagem, "planeta_inicial", dados)
 	Localizacao.aplicar_global(personagem)
 	_atualizar()
 
