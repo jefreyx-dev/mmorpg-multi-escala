@@ -87,10 +87,15 @@ func _testar_componente() -> void:
 		var indice := esqueleto.find_bone("pelvis")
 		if indice >= 0:
 			var antes := esqueleto.get_bone_pose_position(indice)
+			var rotacao_antes := esqueleto.get_bone_pose_rotation(indice)
 			a.tocar_movimento(false)
 			await create_timer(0.35).timeout
 			var depois := esqueleto.get_bone_pose_position(indice)
-			_verificar(antes.distance_to(depois) > 0.0001,
+			var rotacao_depois := esqueleto.get_bone_pose_rotation(indice)
+			# O importador pode remover trilhas de posição para preservar a
+			# proporção das raças; nesse caso a prova é a rotação do osso.
+			_verificar(antes.distance_to(depois) > 0.0001
+				or rotacao_antes.angle_to(rotacao_depois) > 0.0001,
 				"a animação move os ossos do esqueleto")
 
 	# Tingir o inimigo preserva a malha e muda a cor do material.

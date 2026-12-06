@@ -1,0 +1,18 @@
+{
+	"baus": [
+		{"id": "base", "nome": "Baú da Base", "capacidade": 240, "compartimentos": ["material", "ferramenta", "arma", "armadura", "acessorio", "consumivel", "achado"]},
+		{"id": "refugio", "nome": "Baú do Refúgio", "capacidade": 120, "compartimentos": ["material", "consumivel", "achado"]},
+		{"id": "caravana", "nome": "Baú de Caravana", "capacidade": 60, "compartimentos": ["material", "consumivel"]}
+	],
+	"limite_peso": 0,
+	"peso_por_categoria": {
+		"material": 0.2,
+		"ferramenta": 0.6,
+		"arma": 1.2,
+		"armadura": 1.5,
+		"acessorio": 0.1,
+		"consumivel": 0.15,
+		"achado": 0.3
+	},
+	"peso_padrao": 0.1
+}

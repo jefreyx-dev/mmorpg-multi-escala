@@ -62,6 +62,10 @@ const IconeItem = preload("res://scripts/icone_item.gd")
 const IconeSistema = preload("res://scripts/icone_item_sistema.gd")
 const IconeHabilidade = preload("res://scripts/icone_habilidade.gd")
 const BarraEstados = preload("res://scripts/barra_estados.gd")
+const EquipVisual = preload("res://scripts/equipment_visual.gd")
+const Conjuntos = preload("res://scripts/set_bonus_system.gd")
+const Armazenamento = preload("res://scripts/storage_system.gd")
+const Codex = preload("res://scripts/codex_system.gd")
 const CombateModo = preload("res://scripts/combat_mode_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
@@ -115,6 +119,13 @@ var _filtro_inventario := "todos"
 var _ordenacao_inventario := "nome"
 var _item_selecionado_inventario := ""
 var _botoes_filtro_inventario: Dictionary = {}
+# Marcos 32-37: equipamento visível, conjuntos, baús e codex.
+var dados_conjuntos: Dictionary = {}
+var dados_armazenamento: Dictionary = {}
+var dados_codex: Dictionary = {}
+var rotulo_conjuntos: Label
+var rotulo_armazenamento: Label
+var botao_codex: Button
 # Marco 13A: profissões, nós de coleta do mundo e avisos do farm.
 var dados_profissoes: Dictionary = {}
 var painel_profissoes: PanelContainer
@@ -464,6 +475,13 @@ func _normalizar_dados_progresso() -> void:
 	GuildasFundacao.normalizar_personagem(personagem, dados_guildas)
 	Desempenho.normalizar_personagem(personagem, dados_performance)
 	Localizacao.normalizar_personagem(personagem, dados_localizacao)
+	# Marcos 32-37: conjuntos derivados, baús e codex persistente.
+	dados_conjuntos = Conjuntos.carregar_dados()
+	dados_armazenamento = Armazenamento.carregar_dados()
+	dados_codex = Codex.carregar_dados()
+	Conjuntos.normalizar_personagem(personagem, dados_conjuntos)
+	Armazenamento.normalizar_personagem(personagem, dados_armazenamento)
+	Codex.normalizar_personagem(personagem, dados_codex)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -2562,6 +2580,10 @@ func _criar_hud() -> void:
 
 	dados_habilidades = SistemaHabilidades.carregar_dados()
 	catalogo_itens = SistemaInventario.carregar_catalogo()
+	# Marcos 32-37: o que o jogador já carrega entra no codex e o modelo
+	# recebe as peças equipadas assim que o jogador existe na cena.
+	Codex.sincronizar_inventario(personagem, catalogo_itens, dados_codex)
+	_atualizar_visual_equipamento()
 	_criar_ficha(camada)
 	_criar_painel_habilidades(camada)
 	_criar_painel_inventario(camada)
@@ -2873,6 +2895,44 @@ func _criar_painel_inventario(camada: CanvasLayer) -> void:
 	botao_equipar_detalhe.visible = false
 	botao_equipar_detalhe.pressed.connect(_ao_equipar_selecionado)
 	coluna_detalhe.add_child(botao_equipar_detalhe)
+
+	# Marco 33: conjuntos ativos no rodapé do inventário.
+	var divisor_conjuntos := HSeparator.new()
+	coluna.add_child(divisor_conjuntos)
+	var titulo_conjuntos := Label.new()
+	titulo_conjuntos.text = "Conjuntos e sinergias"
+	titulo_conjuntos.add_theme_font_size_override("font_size", 17)
+	coluna.add_child(titulo_conjuntos)
+	rotulo_conjuntos = Label.new()
+	rotulo_conjuntos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_conjuntos)
+
+	# Marco 34: baús, envio e retirada sem sair do inventário.
+	var divisor_baus := HSeparator.new()
+	coluna.add_child(divisor_baus)
+	var titulo_baus := Label.new()
+	titulo_baus.text = "Baús e logística"
+	titulo_baus.add_theme_font_size_override("font_size", 17)
+	coluna.add_child(titulo_baus)
+	rotulo_armazenamento = Label.new()
+	rotulo_armazenamento.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coluna.add_child(rotulo_armazenamento)
+	var linha_baus := HFlowContainer.new()
+	linha_baus.add_theme_constant_override("h_separation", 6)
+	linha_baus.add_theme_constant_override("v_separation", 6)
+	var botao_guardar := Button.new()
+	botao_guardar.text = "Guardar selecionado (1) no baú da base"
+	botao_guardar.pressed.connect(_ao_guardar_bau)
+	linha_baus.add_child(botao_guardar)
+	var botao_retirar := Button.new()
+	botao_retirar.text = "Retirar último item do baú"
+	botao_retirar.pressed.connect(_ao_retirar_bau)
+	linha_baus.add_child(botao_retirar)
+	var botao_transferir := Button.new()
+	botao_transferir.text = "Transferir base → refúgio"
+	botao_transferir.pressed.connect(_ao_transferir_bau)
+	linha_baus.add_child(botao_transferir)
+	coluna.add_child(linha_baus)
 
 
 func _criar_painel_profissoes(camada: CanvasLayer) -> void:
@@ -3975,6 +4035,7 @@ func _vitoria_combate_acao() -> void:
 		respawns[spawn_id] = Time.get_unix_time_from_system() + respawn
 		personagem["mobs_respawn"] = respawns
 	Missoes.registrar_abate(personagem, str(dados.get("id", "")))
+	Codex.registrar_mob(personagem, str(dados.get("id", "")), dados_codex)
 	Furia.registrar_morte(
 		personagem, "mob", Time.get_unix_time_from_system(),
 		str(dados.get("id", "")) if not str(dados.get("id", "")).is_empty() else nome
@@ -4073,6 +4134,7 @@ func _coletar_no(no: Node) -> void:
 	_atualizar_painel_profissoes()
 	_atualizar_treinador()
 	_atualizar_hud_missao()
+	_codex_apos_item()
 
 
 # --- Prece aos Deuses (Opção B) ---
@@ -5103,6 +5165,8 @@ func _atualizar_inventario() -> void:
 	if _item_selecionado_inventario.is_empty() and not filtrados.is_empty():
 		_item_selecionado_inventario = str(filtrados[0].get("id", ""))
 	_atualizar_detalhe_item(itens)
+	_atualizar_resumo_conjuntos()
+	_atualizar_resumo_armazenamento()
 
 
 func _indice_ordenacao(modo: String) -> int:
@@ -5114,6 +5178,92 @@ func _indice_ordenacao(modo: String) -> int:
 		"categoria":
 			return 3
 	return 0
+
+
+# Marcos 32: reaplica as peças visuais quando o equipamento muda. O jogador
+# pode ser nulo em cenas de teste que só montam a UI.
+func _atualizar_visual_equipamento() -> void:
+	if not is_instance_valid(jogador_atual) or personagem.is_empty():
+		return
+	if jogador_atual.has_method("atualizar_equipamento_visual"):
+		jogador_atual.call("atualizar_equipamento_visual", personagem, catalogo_itens)
+
+
+func _atualizar_resumo_conjuntos() -> void:
+	if rotulo_conjuntos == null:
+		return
+	rotulo_conjuntos.text = Conjuntos.texto_painel(personagem, catalogo_itens, dados_conjuntos)
+
+
+func _atualizar_resumo_armazenamento() -> void:
+	if rotulo_armazenamento == null:
+		return
+	rotulo_armazenamento.text = Armazenamento.texto_painel(personagem, catalogo_itens, dados_armazenamento)
+
+
+func _ao_guardar_bau() -> void:
+	if rotulo_aviso_inventario == null:
+		return
+	if _item_selecionado_inventario.is_empty():
+		rotulo_aviso_inventario.text = "Selecione um item da mochila primeiro."
+		return
+	var resultado := Armazenamento.guardar(
+		personagem, "base", _item_selecionado_inventario, 1, catalogo_itens, dados_armazenamento
+	)
+	rotulo_aviso_inventario.text = str(resultado.get("texto", ""))
+	if bool(resultado.get("ok", false)):
+		_codex_apos_item()
+		_salvar_personagem()
+		_atualizar_inventario()
+
+
+func _ao_retirar_bau() -> void:
+	if rotulo_aviso_inventario == null:
+		return
+	var itens := Armazenamento.itens_bau(personagem, "base")
+	var escolhido := ""
+	for item_id in itens:
+		if int(itens[item_id]) > 0:
+			escolhido = str(item_id)
+			break
+	if escolhido.is_empty():
+		rotulo_aviso_inventario.text = "O baú da base está vazio."
+		return
+	var resultado := Armazenamento.retirar(
+		personagem, "base", escolhido, 1, catalogo_itens, dados_armazenamento
+	)
+	rotulo_aviso_inventario.text = str(resultado.get("texto", ""))
+	if bool(resultado.get("ok", false)):
+		_codex_apos_item()
+		_salvar_personagem()
+		_atualizar_inventario()
+
+
+func _ao_transferir_bau() -> void:
+	if rotulo_aviso_inventario == null:
+		return
+	var itens := Armazenamento.itens_bau(personagem, "base")
+	var escolhido := ""
+	for item_id in itens:
+		if int(itens[item_id]) > 0:
+			escolhido = str(item_id)
+			break
+	if escolhido.is_empty():
+		rotulo_aviso_inventario.text = "O baú da base está vazio."
+		return
+	var resultado := Armazenamento.transferir(
+		personagem, "base", "refugio", escolhido, 1, catalogo_itens, dados_armazenamento
+	)
+	rotulo_aviso_inventario.text = str(resultado.get("texto", ""))
+	if bool(resultado.get("ok", false)):
+		_salvar_personagem()
+		_atualizar_inventario()
+
+
+# O codex registra o que entra na mochila. Depois de qualquer troca de baú
+# sincronizamos a mochila inteira; é barato e cobre coletas antigas.
+func _codex_apos_item() -> void:
+	Codex.sincronizar_inventario(personagem, catalogo_itens, dados_codex)
 
 
 func _ao_filtrar_inventario(filtro: String) -> void:
@@ -5209,6 +5359,9 @@ func _atualizar_detalhe_item(itens: Array) -> void:
 	var texto := IconeSistema.texto_tooltip(item, int(item.get("quantidade", 0)))
 	if Equipamento.eh_equipavel(item):
 		texto += "\n\n" + _texto_comparacao(item)
+		var texto_conjunto := Conjuntos.texto_item(personagem, item, catalogo_itens, dados_conjuntos)
+		if not texto_conjunto.is_empty():
+			texto += "\n\n" + texto_conjunto
 	rotulo_detalhe_item.text = texto
 	rotulo_detalhe_item.add_theme_color_override(
 		"font_color", Equipamento.cor_raridade(str(item.get("raridade", "")))
@@ -5339,6 +5492,7 @@ func _ao_equipar(item_id: String) -> void:
 		rotulo_aviso_inventario.text = erro
 		return
 	_salvar_personagem()
+	_atualizar_visual_equipamento()
 	_atualizar_inventario()
 	_atualizar_ficha()
 	_atualizar_habilidades()
@@ -5347,6 +5501,7 @@ func _ao_equipar(item_id: String) -> void:
 func _ao_desequipar(slot: String) -> void:
 	if Equipamento.desequipar(personagem, slot, catalogo_itens):
 		_salvar_personagem()
+		_atualizar_visual_equipamento()
 		_atualizar_inventario()
 		_atualizar_ficha()
 		_atualizar_habilidades()
@@ -6031,6 +6186,14 @@ func _ao_abrir_fundacao() -> void:
 	get_tree().change_scene_to_file("res://scenes/FundacaoPainel.tscn")
 
 
+func _ao_abrir_codex() -> void:
+	if personagem.is_empty():
+		return
+	Codex.sincronizar_inventario(personagem, catalogo_itens, dados_codex)
+	_salvar_personagem()
+	get_tree().change_scene_to_file("res://scenes/CodexPainel.tscn")
+
+
 func _ao_criar_coletor(tipo_id: String) -> void:
 	if not _reino_aberto:
 		return
@@ -6298,6 +6461,13 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	botao_fundacao.tooltip_text = "Eventos, guildas, leilão, mundo vivo, áudio, tutorial e acessibilidade."
 	botao_fundacao.pressed.connect(_ao_abrir_fundacao)
 	coluna.add_child(botao_fundacao)
+
+	# Marco 37: codex, bestiário e enciclopédia.
+	botao_codex = Button.new()
+	botao_codex.text = "Codex e Bestiário"
+	botao_codex.tooltip_text = "Itens, monstros, deuses, planetas e receitas descobertos."
+	botao_codex.pressed.connect(_ao_abrir_codex)
+	coluna.add_child(botao_codex)
 
 	rotulo_reino_info = Label.new()
 	rotulo_reino_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

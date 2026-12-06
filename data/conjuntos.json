@@ -1,0 +1,59 @@
+{
+	"conjuntos": [
+		{
+			"id": "sentinela_ferro",
+			"nome": "Sentinela de Ferro",
+			"pecas": ["armadura_couro", "espada_ferro", "anel_ferro"],
+			"bonus": [
+				{"requisitos": 2, "defesa": 2.0, "texto": "2 peças: +2 de defesa pela disciplina de guarnição."},
+				{"requisitos": 3, "dano_corpo": 2.0, "vida_max": 15.0, "texto": "3 peças: +2 de dano e +15 de vida máxima."}
+			]
+		},
+		{
+			"id": "lamina_prata",
+			"nome": "Lâmina de Prata",
+			"pecas": ["cota_malha", "lamina_prata", "amuleto_foco"],
+			"bonus": [
+				{"requisitos": 2, "defesa": 3.0, "texto": "2 peças: +3 de defesa pela malha prateada."},
+				{"requisitos": 3, "dano_corpo": 3.0, "dano_magico": 2.0, "texto": "3 peças: +3 de dano corpo a corpo e +2 de dano mágico."}
+			]
+		},
+		{
+			"id": "guardiao_cripta",
+			"nome": "Guardião da Cripta",
+			"pecas": ["placas_guardiao", "machado_runico", "manto_sombras"],
+			"bonus": [
+				{"requisitos": 2, "defesa": 5.0, "texto": "2 peças: +5 de defesa contra o que dorme na cripta."},
+				{"requisitos": 3, "dano_corpo": 4.0, "vida_max": 30.0, "texto": "3 peças: +4 de dano e +30 de vida máxima."}
+			]
+		},
+		{
+			"id": "rei_esquecido",
+			"nome": "Legado do Primeiro Rei",
+			"pecas": ["lamina_primeiro_rei", "manto_sombras", "anel_ferro"],
+			"bonus": [
+				{"requisitos": 2, "dano_corpo": 3.0, "texto": "2 peças: +3 de dano; a lâmina reconhece o portador."},
+				{"requisitos": 3, "dano_corpo": 5.0, "defesa": 3.0, "texto": "3 peças: +5 de dano e +3 de defesa pela autoridade do rei."}
+			]
+		},
+		{
+			"id": "aurora_cosmica",
+			"nome": "Aurora Cósmica",
+			"pecas": ["lamina_aurora", "cetro_estelar", "espada_cosmos"],
+			"bonus": [
+				{"requisitos": 2, "dano_magico": 4.0, "texto": "2 peças: +4 de dano mágico; constelações respondem."},
+				{"requisitos": 3, "dano_magico": 8.0, "dano_corpo": 4.0, "fe": 2.0, "texto": "3 peças: +8 mágico, +4 corpo a corpo e +2 de fé por ciclo."}
+			]
+		},
+		{
+			"id": "ferramenta_mestre",
+			"nome": "Kit do Mestre Artesão",
+			"tipo": "ferramenta",
+			"pecas": ["picareta", "machado_lenha", "vara_pesca"],
+			"bonus": [
+				{"requisitos": 2, "coleta": 0.08, "texto": "2 ferramentas: +8% de rendimento na coleta."},
+				{"requisitos": 3, "coleta": 0.15, "texto": "3 ferramentas: +15% de rendimento na coleta."}
+			]
+		}
+	]
+}

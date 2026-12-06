@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 const Cfg = preload("res://data/game_config.gd")
 const Animado = preload("res://scripts/animated_character.gd")
+const EquipVisual = preload("res://scripts/equipment_visual.gd")
 const GeradorPlaneta = preload("res://scripts/planet_generator.gd")
 
 var _destino := Vector3.ZERO            # Ponto clicado no chão
@@ -212,6 +213,14 @@ func tocar_morte() -> void:
 func tocar_idle() -> void:
 	if _animado != null:
 		_animado.call("tocar_idle")
+
+
+# Marco 32: prende as peças visuais do equipamento ao esqueleto do modelo.
+# Retorna um resumo (tipo de arma, armadura, acessório) para a UI/teste.
+func atualizar_equipamento_visual(personagem: Dictionary, catalogo: Dictionary) -> Dictionary:
+	if _animado == null:
+		return {}
+	return EquipVisual.aplicar(_animado, personagem, catalogo)
 
 
 # Clique esquerdo no chão = definir novo destino.

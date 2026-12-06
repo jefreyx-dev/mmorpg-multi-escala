@@ -224,3 +224,66 @@ static func texto_config(personagem: Dictionary, dados: Dictionary = {}) -> Stri
 		"sim" if bool(acess.get("modo_daltonico", false)) else "não",
 		int(progresso.get("concluidos", 0)), int(progresso.get("total", 0)),
 	]
+
+
+
+
+# --- Marco 36: aplicação visual da acessibilidade ---------------------
+#
+# A escala vira tamanho de fonte padrão e a paleta de alto contraste troca
+# apenas as cores de texto/painel. Nada de reposicionar controles: âncoras e
+# containers já fazem o layout responder, e cortar/esticar nós quebraria o HUD.
+const CORES_DALTONISMO := {
+	"Comum": Color("8f8f8f"),
+	"Normal": Color("4d9fe8"),
+	"Raro": Color("2f6fd0"),
+	"Único": Color("f2a93b"),
+	"Superior": Color("e07b1a"),
+	"Lendário": Color("f25c54"),
+	"Supremo": Color("d92b6b"),
+	"Ferramenta": Color("b0895a"),
+}
+
+
+static func config_visual(personagem: Dictionary, dados: Dictionary = {}) -> Dictionary:
+	if dados.is_empty():
+		dados = carregar_dados()
+	normalizar_personagem(personagem, dados)
+	var acess: Dictionary = personagem["configuracoes"]["acessibilidade"]
+	var escala := _numero(acess.get("escala_ui", 1.0), 1.0)
+	var contraste := bool(acess.get("alto_contraste", false))
+	var daltonico := bool(acess.get("modo_daltonico", false))
+	return {
+		"escala": escala,
+		"fonte_base": maxi(10, roundi(16.0 * escala)),
+		"alto_contraste": contraste,
+		"modo_daltonico": daltonico,
+		"reduzir_movimento": bool(acess.get("reduzir_movimento", false)),
+		"cor_texto": Color("ffffff") if contraste else Color("e8e3d8"),
+		"cor_fundo": Color("000000") if contraste else Color(0.045, 0.05, 0.055),
+		"cor_destaque": Color("ffe15a") if contraste else Color("d9b45a"),
+	}
+
+
+static func aplicar_acessibilidade(raiz: Control, personagem: Dictionary,
+		dados: Dictionary = {}) -> Dictionary:
+	var config := config_visual(personagem, dados)
+	if raiz == null:
+		return config
+	var tema := raiz.theme
+	if tema == null:
+		tema = Theme.new()
+	tema.default_font_size = int(config.get("fonte_base", 16))
+	tema.set_color("font_color", "Label", config.get("cor_texto", Color.WHITE))
+	tema.set_color("font_color", "Button", config.get("cor_texto", Color.WHITE))
+	tema.set_color("font_color", "LineEdit", config.get("cor_texto", Color.WHITE))
+	raiz.theme = tema
+	return config
+
+
+static func cor_raridade_acessivel(raridade: String, personagem: Dictionary) -> Color:
+	normalizar_personagem(personagem)
+	var acess: Dictionary = personagem["configuracoes"]["acessibilidade"]
+	if not bool(acess.get("modo_daltonico", false)):
+		return Color.WHITE
+	return CORES_DALTONISMO.get(raridade, Color.WHITE) as Color
