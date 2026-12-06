@@ -1,0 +1,36 @@
+{
+  "_comentario": "Marco 71: música adaptativa e canais de áudio. Não há arquivos de terceiros; o sistema descreve faixas e camadas que podem receber áudio próprio depois.",
+  "canais": {
+    "Mestre": 0.0,
+    "Musica": -6.0,
+    "Efeitos": -4.0,
+    "Ambiente": -10.0,
+    "Interface": -6.0
+  },
+  "faixas": {
+    "mundo_campo": {"nome": "Campos do Vale", "fase": "mundo", "bioma": "planicie", "bpm": 72, "camadas": ["base", "perigo"]},
+    "mundo_floresta": {"nome": "Sussurros da Floresta", "fase": "mundo", "bioma": "floresta", "bpm": 66, "camadas": ["base", "perigo"]},
+    "mundo_deserto": {"nome": "Sol do Deserto", "fase": "mundo", "bioma": "deserto", "bpm": 80, "camadas": ["base", "perigo"]},
+    "mundo_tundra": {"nome": "Vento de Gelo", "fase": "mundo", "bioma": "tundra", "bpm": 60, "camadas": ["base", "perigo"]},
+    "mundo_pantano": {"nome": "Névoa do Pântano", "fase": "mundo", "bioma": "pantano", "bpm": 64, "camadas": ["base", "perigo"]},
+    "masmorra": {"nome": "Pedra Profunda", "fase": "masmorra", "bioma": "", "bpm": 88, "camadas": ["base", "tensao", "combate"]},
+    "combate": {"nome": "Aço e Fogo", "fase": "mundo", "bioma": "", "bpm": 120, "camadas": ["base", "combate"]},
+    "reino": {"nome": "Coroa da Província", "fase": "reino", "bioma": "", "bpm": 76, "camadas": ["base", "guerra"]},
+    "cosmos": {"nome": "Constelações de Aether", "fase": "cosmos", "bioma": "", "bpm": 54, "camadas": ["base", "oracao"]},
+    "refugio": {"nome": "Refúgio de Aether", "fase": "cosmos", "bioma": "", "bpm": 58, "camadas": ["base", "esperanca"]}
+  },
+  "sfx": {
+    "interface": {"canal": "Interface", "volume": -8.0, "descricao": "Clique e confirmação de painéis."},
+    "coleta": {"canal": "Efeitos", "volume": -5.0, "descricao": "Madeira, pedra, colheita e pesca."},
+    "combate": {"canal": "Efeitos", "volume": -3.0, "descricao": "Golpes, bloqueios e quedas."},
+    "magia": {"canal": "Efeitos", "volume": -4.0, "descricao": "Preces, milagres e poderes climáticos."},
+    "catastrofe": {"canal": "Ambiente", "volume": -2.0, "descricao": "Cometa, praga, dilúvio e terremoto."},
+    "vitoria": {"canal": "Musica", "volume": -4.0, "descricao": "Fim de encontro ou meta concluída."}
+  },
+  "transicoes": {
+    "combate_segundos": 0.8,
+    "fase_segundos": 1.6,
+    "calmaria_segundos": 2.4
+  },
+  "limites": {"volume_min": -40.0, "volume_max": 6.0}
+}

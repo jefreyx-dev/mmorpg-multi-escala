@@ -1,0 +1,23 @@
+{
+  "_comentario": "Marco 78: orçamentos de LOD, streaming, pooling e métricas. Serve para testar e exibir o custo do mundo sem depender de GPU real.",
+  "lod": {
+    "distancias": [18.0, 45.0, 90.0],
+    "niveis": [
+      {"nivel": 0, "detalhe": 1.0, "custo": 1.0},
+      {"nivel": 1, "detalhe": 0.6, "custo": 0.55},
+      {"nivel": 2, "detalhe": 0.3, "custo": 0.2},
+      {"nivel": 3, "detalhe": 0.0, "custo": 0.0}
+    ]
+  },
+  "streaming": {"raio_chunks": 3, "chunks_por_frame": 2, "tamanho_chunk": 32.0},
+  "ia": {"orcamento_por_frame": 48, "intervalo_lod_distante": 0.4},
+  "pool": {"projeteis": 24, "efeitos": 32, "rotulos": 16},
+  "metricas": {
+    "fps_alvo": 60.0,
+    "fps_minimo": 45.0,
+    "frames_para_media": 120,
+    "hitch_ms": 50.0,
+    "memoria_limite_mb": 900.0
+  },
+  "estresse": {"entidades": 240, "ciclos": 60, "chunks": 64}
+}

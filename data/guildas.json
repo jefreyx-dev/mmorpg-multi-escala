@@ -1,0 +1,27 @@
+{
+  "_comentario": "Marco 76: guildas, irmandades, cargos, cofre, metas e reputação com facções.",
+  "custo_criacao": 300,
+  "nomes_sugeridos": ["Irmandade da Aurora", "Guardiões do Vale", "Ordem do Cálice", "Filhos de Aether"],
+  "cargos": {
+    "lider": {"nome": "Líder", "permissoes": ["convidar", "expulsar", "cofre", "meta", "guerra", "cargo"]},
+    "oficial": {"nome": "Oficial", "permissoes": ["convidar", "cofre", "meta"]},
+    "membro": {"nome": "Membro", "permissoes": ["cofre"]}
+  },
+  "metas": [
+    {"id": "cofre_de_guerra", "nome": "Cofre de Guerra", "alvo": 500, "recompensa": {"ouro": 120, "gloria": 10, "reputacao": 4.0}},
+    {"id": "templo_erguido", "nome": "Templo da Irmandade", "alvo": 3, "recompensa": {"fe": 40, "reputacao": 3.0}},
+    {"id": "caravana_segura", "nome": "Estradas Seguras", "alvo": 4, "recompensa": {"ouro": 80, "reputacao": 5.0}}
+  ],
+  "faccoes": {
+    "coroa": {"nome": "Coroa do Vale", "reputacao_inicial": 20.0},
+    "templo": {"nome": "Templo de Aether", "reputacao_inicial": 15.0},
+    "mercadores": {"nome": "Liga dos Mercadores", "reputacao_inicial": 10.0},
+    "irmandade": {"nome": "Irmandade Antiga", "reputacao_inicial": 0.0}
+  },
+  "titulos": [
+    {"id": "fundador", "nome": "Fundador", "reputacao_min": 10.0},
+    {"id": "protetor", "nome": "Protetor do Vale", "reputacao_min": 30.0},
+    {"id": "lenda", "nome": "Lenda Viva", "reputacao_min": 60.0}
+  ],
+  "limites": {"membros_max": 20, "historico_max": 40}
+}

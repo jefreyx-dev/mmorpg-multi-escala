@@ -1,0 +1,13 @@
+{
+  "_comentario": "Marco 75: leilão local, ordens de compra e venda, caravanas e histórico de preços. O modo online real depende de servidor; aqui a economia é simulada de forma determinística.",
+  "taxas": {"ordem": 0.05, "caravana": 0.04, "minima": 1},
+  "limites": {"ordens_max": 12, "historico_max": 60, "caravanas_max": 6},
+  "caravana": {
+    "horas_viagem": 2.0,
+    "risco_base": 0.15,
+    "perda_fracao": 0.5,
+    "recompensa_ouro": 25
+  },
+  "moeda": "ouro",
+  "itens_iniciais": {"madeira_bruta": 40, "pedra_bruta": 30, "trigo": 20}
+}

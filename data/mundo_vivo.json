@@ -1,0 +1,77 @@
+{
+  "_comentario": "Marcos 72 e 73: relógio do mundo, estações, clima regional, rotinas de NPC e economia viva.",
+  "relogio": {
+    "horas_por_segundo": 0.02,
+    "hora_inicial": 7.0,
+    "amanhecer": 6.0,
+    "anoitecer": 19.0,
+    "dias_por_estacao": 28,
+    "estacoes": ["primavera", "verao", "outono", "inverno"]
+  },
+  "climas": {
+    "limpo": {"nome": "Limpo", "coleta": 1.0, "combate": 1.0, "visibilidade": 1.0, "cor": "cfd8e6"},
+    "chuva": {"nome": "Chuva", "coleta": 0.8, "combate": 0.95, "visibilidade": 0.85, "cor": "8fb3d9"},
+    "tempestade": {"nome": "Tempestade", "coleta": 0.55, "combate": 0.9, "visibilidade": 0.65, "cor": "6f8bb3"},
+    "neve": {"nome": "Neve", "coleta": 0.7, "combate": 0.92, "visibilidade": 0.75, "cor": "e6f0f7"},
+    "nevoa": {"nome": "Névoa", "coleta": 0.85, "combate": 0.9, "visibilidade": 0.5, "cor": "b8c4c9"},
+    "seca": {"nome": "Seca", "coleta": 0.65, "combate": 1.05, "visibilidade": 1.0, "cor": "e0c070"}
+  },
+  "biomas_clima": {
+    "planicie": ["limpo", "chuva", "tempestade", "nevoa"],
+    "floresta": ["limpo", "chuva", "nevoa", "tempestade"],
+    "deserto": ["limpo", "seca", "tempestade"],
+    "tundra": ["neve", "nevoa", "limpo"],
+    "pantano": ["nevoa", "chuva", "tempestade", "limpo"]
+  },
+  "rotinas": {
+    "prefeito_valdo": [
+      {"inicio": 7, "fim": 12, "atividade": "trabalho", "local": "praça"},
+      {"inicio": 12, "fim": 14, "atividade": "lazer", "local": "taverna"},
+      {"inicio": 14, "fim": 19, "atividade": "trabalho", "local": "prefeitura"},
+      {"inicio": 19, "fim": 23, "atividade": "lazer", "local": "taverna"},
+      {"inicio": 23, "fim": 7, "atividade": "sono", "local": "casa"}
+    ],
+    "mercadora_bruna": [
+      {"inicio": 7, "fim": 18, "atividade": "trabalho", "local": "mercado"},
+      {"inicio": 18, "fim": 22, "atividade": "lazer", "local": "taverna"},
+      {"inicio": 22, "fim": 7, "atividade": "sono", "local": "casa"}
+    ],
+    "treinador_garra": [
+      {"inicio": 6, "fim": 11, "atividade": "trabalho", "local": "arena"},
+      {"inicio": 11, "fim": 13, "atividade": "lazer", "local": "praça"},
+      {"inicio": 13, "fim": 20, "atividade": "trabalho", "local": "arena"},
+      {"inicio": 20, "fim": 6, "atividade": "sono", "local": "casa"}
+    ],
+    "tratador_mira": [
+      {"inicio": 6, "fim": 12, "atividade": "trabalho", "local": "estábulo"},
+      {"inicio": 12, "fim": 14, "atividade": "sono", "local": "celeiro"},
+      {"inicio": 14, "fim": 20, "atividade": "trabalho", "local": "estábulo"},
+      {"inicio": 20, "fim": 6, "atividade": "sono", "local": "casa"}
+    ]
+  },
+  "lojas": {
+    "mercado_vale": {
+      "nome": "Mercado do Vale",
+      "cidade": "cidade_vale",
+      "estoque": {"pocao_menor": 12, "madeira_bruta": 30, "pedra_bruta": 24, "trigo": 18},
+      "preco_base": {"pocao_menor": 35, "madeira_bruta": 4, "pedra_bruta": 5, "trigo": 3},
+      "reabastece_por_hora": 2,
+      "estoque_max": 60
+    },
+    "forja_vale": {
+      "nome": "Forja do Vale",
+      "cidade": "cidade_vale",
+      "estoque": {"minerio_ferro": 20, "carvao": 20, "minerio_estelar": 2},
+      "preco_base": {"minerio_ferro": 8, "carvao": 5, "minerio_estelar": 120},
+      "reabastece_por_hora": 1,
+      "estoque_max": 40
+    }
+  },
+  "fofocas": [
+    "Dizem que a colheita do vale será farta neste ciclo.",
+    "O prefeito anda preocupado com as estradas do norte.",
+    "Uma vela acesa no templo afasta a névoa, dizem os antigos.",
+    "Os lobos descem da floresta quando a lua fica cheia."
+  ],
+  "limites": {"memoria_max": 40, "fofocas_max": 30}
+}

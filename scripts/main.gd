@@ -46,11 +46,22 @@ const Supremo = preload("res://scripts/supremo_system.gd")
 const Furia = preload("res://scripts/furia_system.gd")
 const Desafios = preload("res://scripts/desafio_system.gd")
 const Marco29 = preload("res://scripts/marco29_system.gd")
+# Marcos 70-79: fundação e escala.
+const AudioSistema = preload("res://scripts/audio_system.gd")
+const RelogioMundo = preload("res://scripts/world_clock_system.gd")
+const RotinasMundo = preload("res://scripts/living_world_system.gd")
+const EventosFundacao = preload("res://scripts/dynamic_event_system.gd")
+const LeilaoFundacao = preload("res://scripts/auction_system.gd")
+const GuildasFundacao = preload("res://scripts/guild_system.gd")
+const Desempenho = preload("res://scripts/performance_system.gd")
+const Localizacao = preload("res://scripts/localization_system.gd")
 const Nave = preload("res://scripts/ship_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
 const IconeItem = preload("res://scripts/icone_item.gd")
 const IconeSistema = preload("res://scripts/icone_item_sistema.gd")
+const IconeHabilidade = preload("res://scripts/icone_habilidade.gd")
+const BarraEstados = preload("res://scripts/barra_estados.gd")
 const CombateModo = preload("res://scripts/combat_mode_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
@@ -146,6 +157,7 @@ var rotulo_prece_instrucao: Label
 var rotulo_prece_resultado: Label
 var lista_ofertas_prece: VBoxContainer
 var rotulo_bencao: Label
+var barra_estados: Control
 var _prece_estado := "livre"   # livre, oferenda, pronta, canalizando, resultado
 var _santuario_atual: Node = null
 var _oferta_atual: Dictionary = {}
@@ -251,6 +263,19 @@ var rotulo_reino_forja: Label
 var rotulo_reino_aviso: Label
 var lista_reino_coletores: VBoxContainer
 var rotulo_reino_hud: Label
+# Marcos 70-79: mundo vivo, eventos e fundação no HUD.
+var rotulo_mundo_hud: Label
+var botao_fundacao: Button
+var dados_audio: Dictionary = {}
+var dados_mundo: Dictionary = {}
+var dados_mundo_vivo: Dictionary = {}
+var dados_eventos: Dictionary = {}
+var dados_leilao: Dictionary = {}
+var dados_guildas: Dictionary = {}
+var dados_performance: Dictionary = {}
+var dados_localizacao: Dictionary = {}
+var _tempo_eventos_fundacao := 0.0
+var _bioma_atual := "planicie"
 var botao_conselho_guerra: Button
 var _reino_aberto := false
 var _tempo_atualizacao_reino := 0.0
@@ -421,6 +446,24 @@ func _normalizar_dados_progresso() -> void:
 	Divino.normalizar_personagem(personagem)
 	# Missões da cidade (Marco 16): ativas, concluídas e abates.
 	Missoes.normalizar_personagem(personagem)
+	# Marcos 70-79: áudio, mundo vivo, eventos, leilão, guildas, performance
+	# e localização. Todos normalizam suas próprias seções sem apagar dados.
+	dados_audio = AudioSistema.carregar_dados()
+	dados_mundo = RelogioMundo.carregar_dados()
+	dados_mundo_vivo = RotinasMundo.carregar_dados()
+	dados_eventos = EventosFundacao.carregar_dados()
+	dados_leilao = LeilaoFundacao.carregar_dados()
+	dados_guildas = GuildasFundacao.carregar_dados()
+	dados_performance = Desempenho.carregar_dados()
+	dados_localizacao = Localizacao.carregar_dados()
+	AudioSistema.normalizar_personagem(personagem, dados_audio)
+	RelogioMundo.normalizar_personagem(personagem, dados_mundo)
+	RotinasMundo.normalizar_personagem(personagem, dados_mundo_vivo)
+	EventosFundacao.normalizar_personagem(personagem, dados_eventos)
+	LeilaoFundacao.normalizar_personagem(personagem, dados_leilao)
+	GuildasFundacao.normalizar_personagem(personagem, dados_guildas)
+	Desempenho.normalizar_personagem(personagem, dados_performance)
+	Localizacao.normalizar_personagem(personagem, dados_localizacao)
 	personagem["nivel"] = maxi(1, int(personagem.get("nivel", 1)))
 	personagem["xp_atual"] = maxi(0, int(personagem.get("xp_atual", 0)))
 	personagem["xp_total"] = maxi(0, int(personagem.get("xp_total", 0)))
@@ -2438,6 +2481,21 @@ func _criar_hud() -> void:
 	rotulo_bencao.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_bencao)
 
+	# Marco 35: fichas de estado (ícone + nome + tempo) logo abaixo da prece.
+	# A barra se esconde sozinha quando não há nenhum estado ativo.
+	barra_estados = BarraEstados.new()
+	barra_estados.name = "BarraEstados"
+	barra_estados.anchor_left = 1.0
+	barra_estados.anchor_right = 1.0
+	barra_estados.offset_left = -660.0
+	barra_estados.offset_right = -16.0
+	barra_estados.offset_top = 74.0
+	barra_estados.offset_bottom = 102.0
+	barra_estados.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	barra_estados.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	barra_estados.visible = false
+	camada.add_child(barra_estados)
+
 	# Estábulo (Marco 20): montaria ativa, no canto superior direito.
 	rotulo_montaria = Label.new()
 	rotulo_montaria.text = ""
@@ -2480,6 +2538,20 @@ func _criar_hud() -> void:
 	rotulo_reino_hud.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_reino_hud)
 
+	# Marcos 70–79: relógio, clima, eventos e tutorial no HUD.
+	rotulo_mundo_hud = Label.new()
+	rotulo_mundo_hud.text = ""
+	rotulo_mundo_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo_mundo_hud.anchor_left = 1.0
+	rotulo_mundo_hud.anchor_right = 1.0
+	rotulo_mundo_hud.offset_left = -620.0
+	rotulo_mundo_hud.offset_right = -16.0
+	rotulo_mundo_hud.offset_top = 292.0
+	rotulo_mundo_hud.offset_bottom = 430.0
+	rotulo_mundo_hud.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_mundo_hud.add_theme_constant_override("outline_size", 6)
+	camada.add_child(rotulo_mundo_hud)
+
 	# Missão ativa (Marco 16): primeira missão e progresso, à esquerda.
 	rotulo_missao = Label.new()
 	rotulo_missao.text = ""
@@ -2509,6 +2581,7 @@ func _criar_hud() -> void:
 	_atualizar_hud_montaria()
 	_atualizar_hud_gloria()
 	_atualizar_hud_reino()
+	_atualizar_hud_mundo()
 
 
 # Ficha simples para consultar os atributos e gastar pontos recebidos por nível.
@@ -3043,6 +3116,8 @@ func _atualizar_estado_prece() -> void:
 		rotulo_prece_status.text = Prece.texto_status(personagem)
 	if rotulo_bencao != null:
 		rotulo_bencao.text = Prece.texto_estado_curto(personagem)
+	if barra_estados != null:
+		barra_estados.call("atualizar", personagem)
 
 
 # C abre/fecha a ficha; F6 concede XP para visualizar o sistema antes do combate.
@@ -3383,7 +3458,24 @@ func _process(delta: float) -> void:
 			if bool(resultado_desafios.get("nova_semana", false)):
 				_mostrar_mensagem_farm("Nova temporada de provas divinas iniciada.", Color("8fd3ff"))
 				_salvar_personagem()
+			# Marcos 70-79: o mundo continua vivo a cada segundo.
+			if dados_mundo.is_empty():
+				dados_mundo = RelogioMundo.carregar_dados()
+			if dados_mundo_vivo.is_empty():
+				dados_mundo_vivo = RotinasMundo.carregar_dados()
+			if dados_eventos.is_empty():
+				dados_eventos = EventosFundacao.carregar_dados()
+			var ciclo_mundo := RelogioMundo.avancar(personagem, 1.0, _bioma_atual, dados_mundo)
+			RotinasMundo.atualizar(
+				personagem, float(ciclo_mundo.get("tempo", 8.0)), agora, dados_mundo_vivo
+			)
+			_tempo_eventos_fundacao += 1.0
+			if _tempo_eventos_fundacao >= 30.0:
+				_tempo_eventos_fundacao = 0.0
+				EventosFundacao.expirar(personagem, agora, dados_eventos)
+				EventosFundacao.gerar(personagem, {}, agora, dados_eventos)
 			_atualizar_hud_reino()
+			_atualizar_hud_mundo()
 			if _reino_aberto:
 				_atualizar_painel_reino()
 
@@ -4880,6 +4972,26 @@ func _adicionar_titulo_habilidade(texto: String) -> void:
 	lista_habilidades.add_child(titulo)
 
 
+# Marco 35: ícone da escola ao lado do nome da habilidade. Se o SVG não
+# carregar, devolve o próprio Label para a lista continuar igual.
+func _cabecalho_habilidade(habilidade: Dictionary, nome: Label) -> Control:
+	var escola := IconeHabilidade.tipo_de_habilidade(habilidade)
+	var textura := IconeHabilidade.textura_tipo(escola)
+	if textura == null:
+		return nome
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 8)
+	var selo := TextureRect.new()
+	selo.texture = textura
+	selo.custom_minimum_size = Vector2(26.0, 26.0)
+	selo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	selo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	selo.tooltip_text = IconeHabilidade.rotulo_tipo(escola)
+	linha.add_child(selo)
+	linha.add_child(nome)
+	return linha
+
+
 func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: Dictionary) -> void:
 	var id := str(habilidade.get("id", ""))
 	var ranks: Dictionary = personagem.get("ranks_habilidade", {})
@@ -4891,6 +5003,7 @@ func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: D
 	var bloco := VBoxContainer.new()
 	var nome := Label.new()
 	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if vinda_de_item:
 		nome.text = "%s — habilidade do item" % str(habilidade.get("nome", "Habilidade"))
 	else:
@@ -4898,7 +5011,7 @@ func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: D
 			str(habilidade.get("nome", "Habilidade")), rank, SistemaHabilidades.MAXIMO_RANK,
 			" — efeito %d%%" % efeito if rank > 0 else " — sem rank"
 		]
-	bloco.add_child(nome)
+	bloco.add_child(_cabecalho_habilidade(habilidade, nome))
 	var descricao := Label.new()
 	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descricao.text = str(habilidade.get("descricao", ""))
@@ -5911,6 +6024,13 @@ func _ao_abrir_conselho_guerra() -> void:
 	get_tree().change_scene_to_file("res://scenes/RtsWarCouncil.tscn")
 
 
+func _ao_abrir_fundacao() -> void:
+	if personagem.is_empty():
+		return
+	_salvar_personagem()
+	get_tree().change_scene_to_file("res://scenes/FundacaoPainel.tscn")
+
+
 func _ao_criar_coletor(tipo_id: String) -> void:
 	if not _reino_aberto:
 		return
@@ -6112,6 +6232,29 @@ func _atualizar_hud_reino() -> void:
 		rotulo_reino_hud.text += "\n" + linha_marco29
 
 
+# Marcos 70–79: linha do HUD com relógio, clima, eventos e tutorial.
+func _atualizar_hud_mundo() -> void:
+	if rotulo_mundo_hud == null:
+		return
+	if personagem.is_empty():
+		rotulo_mundo_hud.text = ""
+		return
+	if dados_mundo.is_empty():
+		dados_mundo = RelogioMundo.carregar_dados()
+	if dados_eventos.is_empty():
+		dados_eventos = EventosFundacao.carregar_dados()
+	if dados_localizacao.is_empty():
+		dados_localizacao = Localizacao.carregar_dados()
+	var partes: PackedStringArray = [RelogioMundo.hud(personagem, dados_mundo)]
+	var eventos: Dictionary = personagem.get("eventos_dinamicos", {}) if personagem.get("eventos_dinamicos") is Dictionary else {}
+	var ativos: Array = eventos.get("ativos", []) if eventos.get("ativos") is Array else []
+	partes.append(Localizacao.t("evento", Localizacao.idioma(personagem)) + ": %d" % ativos.size())
+	var passo := Localizacao.tutorial_passo(personagem, "mundo", dados_localizacao)
+	if not passo.is_empty():
+		partes.append(Localizacao.t("tutorial", Localizacao.idioma(personagem)) + ": " + str(passo.get("titulo", "")))
+	rotulo_mundo_hud.text = "\n".join(partes)
+
+
 func _criar_painel_reino(camada: CanvasLayer) -> void:
 	painel_reino = PanelContainer.new()
 	painel_reino.anchor_left = 0.5
@@ -6148,6 +6291,13 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	botao_conselho_guerra.tooltip_text = "Construir, recrutar, produzir e defender a província."
 	botao_conselho_guerra.pressed.connect(_ao_abrir_conselho_guerra)
 	coluna.add_child(botao_conselho_guerra)
+
+	# Marcos 70-79: crônicas do mundo, guildas, leilão, eventos e opções.
+	botao_fundacao = Button.new()
+	botao_fundacao.text = "Crônicas do Mundo (fundação)"
+	botao_fundacao.tooltip_text = "Eventos, guildas, leilão, mundo vivo, áudio, tutorial e acessibilidade."
+	botao_fundacao.pressed.connect(_ao_abrir_fundacao)
+	coluna.add_child(botao_fundacao)
 
 	rotulo_reino_info = Label.new()
 	rotulo_reino_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

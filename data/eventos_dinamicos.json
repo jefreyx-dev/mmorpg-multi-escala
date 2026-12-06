@@ -1,0 +1,74 @@
+{
+  "_comentario": "Marco 74: missões e eventos gerados por condições reais do reino, do mundo e do cosmos.",
+  "eventos": [
+    {
+      "id": "colheita_escassa",
+      "nome": "Colheita Escassa",
+      "condicao": {"tipo": "recurso_baixo", "recurso": "comida", "limiar": 20.0},
+      "prazo_horas": 6.0,
+      "texto": "Os celeiros do reino estão vazios. O povo espera uma decisão do Deus.",
+      "escolhas": [
+        {"id": "mobilizar", "texto": "Mobilizar camponeses", "custo": {"ouro": 40}, "efeito": {"comida": 60.0, "reputacao": 3.0}},
+        {"id": "racionar", "texto": "Racionar", "custo": {}, "efeito": {"comida": 20.0, "felicidade": -8.0}},
+        {"id": "ignorar", "texto": "Ignorar", "custo": {}, "efeito": {"felicidade": -18.0, "reputacao": -5.0}}
+      ]
+    },
+    {
+      "id": "cerco_iminente",
+      "nome": "Cerco Iminente",
+      "condicao": {"tipo": "onda_ativa", "limiar": 1.0},
+      "prazo_horas": 3.0,
+      "texto": "Bandeiras inimigas surgem no horizonte. A província precisa de ordens.",
+      "escolhas": [
+        {"id": "fortificar", "texto": "Reforçar muralhas", "custo": {"pedra": 80}, "efeito": {"defesa": 6.0, "medo": 4.0}},
+        {"id": "contra_ataque", "texto": "Contra-ataque", "custo": {"ouro": 60}, "efeito": {"gloria": 12.0, "baixas": 3.0}},
+        {"id": "negociar", "texto": "Negociar trégua", "custo": {"ouro": 100}, "efeito": {"reputacao": 2.0, "defesa": -2.0}}
+      ]
+    },
+    {
+      "id": "praga_cosmica",
+      "nome": "Praga entre as Esferas",
+      "condicao": {"tipo": "planeta_doente", "limiar": 35.0},
+      "prazo_horas": 8.0,
+      "texto": "Um planeta seu definha. Os fiéis pedem um milagre antes que seja tarde.",
+      "escolhas": [
+        {"id": "milagre", "texto": "Conceder milagre", "custo": {"fe": 25}, "efeito": {"vida_planeta": 18.0, "adoracao": 4.0}},
+        {"id": "quarentena", "texto": "Isolar regiões", "custo": {"ouro": 50}, "efeito": {"vida_planeta": 6.0, "populacao_planeta": -30.0}},
+        {"id": "abandonar", "texto": "Abandonar o planeta", "custo": {}, "efeito": {"vida_planeta": -20.0, "reputacao": -6.0}}
+      ]
+    },
+    {
+      "id": "peregrinacao",
+      "nome": "Peregrinação",
+      "condicao": {"tipo": "templo_existe", "limiar": 1.0},
+      "prazo_horas": 12.0,
+      "texto": "Peregrinos de terras distantes buscam o templo do seu Deus.",
+      "escolhas": [
+        {"id": "acolher", "texto": "Acolher os peregrinos", "custo": {"ouro": 30}, "efeito": {"fe": 30.0, "adoracao": 3.0}},
+        {"id": "cobrar", "texto": "Cobrar pedágio", "custo": {}, "efeito": {"ouro": 90, "reputacao": -4.0}},
+        {"id": "fechar", "texto": "Fechar os portões", "custo": {}, "efeito": {"reputacao": -8.0, "fe": -5.0}}
+      ]
+    },
+    {
+      "id": "cometa_anunciado",
+      "nome": "Cometa Anunciado",
+      "condicao": {"tipo": "cometa_proximo", "limiar": 1.0},
+      "prazo_horas": 4.0,
+      "texto": "Os astrônomos veem um cometa de fogo. Há tempo para uma contra-medida.",
+      "escolhas": [
+        {"id": "prece", "texto": "Convocar preces", "custo": {"fe": 20}, "efeito": {"dano_cometa": -30.0, "adoracao": 2.0}},
+        {"id": "abrigo", "texto": "Abrir abrigos", "custo": {"ouro": 70}, "efeito": {"dano_cometa": -18.0, "felicidade": 5.0}},
+        {"id": "observar", "texto": "Apenas observar", "custo": {}, "efeito": {"dano_cometa": 0.0, "medo": 6.0}}
+      ]
+    }
+  ],
+  "limites": {
+    "ativos_max": 4,
+    "historico_max": 40,
+    "geracao_intervalo_horas": 2.0
+  },
+  "recompensas": {
+    "conclusao_xp": 40,
+    "conclusao_gloria": 3
+  }
+}
