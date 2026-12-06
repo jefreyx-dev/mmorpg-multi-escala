@@ -6,7 +6,9 @@ extends Control
 
 const Nave = preload("res://scripts/ship_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
+const Desafios = preload("res://scripts/desafio_system.gd")
 const CENA_VOO := "res://scenes/ShipFlight.tscn"
+const CENA_COMBATE := "res://scenes/Combat.tscn"
 
 const COR_FUNDO := Color(0.004, 0.006, 0.016)
 const COR_ROTA := Color(0.45, 0.65, 0.85, 0.55)
@@ -38,6 +40,7 @@ var _rotulo_status: Label
 var _barra_viagem: ProgressBar
 var _botao_tracar: Button
 var _botao_viajar: Button
+var _botao_supremo: Button
 var _botao_voltar: Button
 
 
@@ -56,6 +59,7 @@ func _ready() -> void:
 		_mostrar_bloqueio()
 		return
 	_selecionar_no("nucleo")
+	_atualizar_botao_supremo()
 
 
 func _criar_ui() -> void:
@@ -107,6 +111,14 @@ func _criar_ui() -> void:
 	_botao_viajar.disabled = true
 	_botao_viajar.pressed.connect(_iniciar_viagem)
 	caixa.add_child(_botao_viajar)
+
+	# Marco 28B: no núcleo, o Deus pode enfrentar o Supremo na prova de
+	# resistência. O botão só libera depois que a nave chega ao núcleo.
+	_botao_supremo = Button.new()
+	_botao_supremo.text = "Enfrentar o Supremo no núcleo"
+	_botao_supremo.disabled = true
+	_botao_supremo.pressed.connect(_ao_enfrentar_supremo)
+	caixa.add_child(_botao_supremo)
 
 	_barra_viagem = ProgressBar.new()
 	_barra_viagem.min_value = 0.0
@@ -244,6 +256,8 @@ func _selecionar_no(id: String) -> void:
 	_rotulo_detalhe.text = "%s\n\n%s\n\nTipo: %s" % [
 		str(no.get("nome", id)), str(no.get("descricao", "")), rotulo_tipo
 	]
+	if tipo == "nucleo":
+		_atualizar_botao_supremo()
 	queue_redraw()
 
 
@@ -292,7 +306,35 @@ func _concluir_viagem() -> void:
 	_rotulo_rota.text = "Núcleo alcançado."
 	_botao_tracar.disabled = false
 	_botao_viajar.disabled = true
+	_atualizar_botao_supremo()
 	queue_redraw()
+
+
+func _atualizar_botao_supremo() -> void:
+	if _botao_supremo == null:
+		return
+	var checagem := Desafios.config_encontro_nucleo(
+		personagem, Time.get_unix_time_from_system()
+	)
+	_botao_supremo.disabled = not bool(checagem.get("ok", false))
+	_botao_supremo.tooltip_text = str(checagem.get("texto", ""))
+
+
+func _ao_enfrentar_supremo() -> void:
+	if personagem.is_empty():
+		return
+	var checagem := Desafios.config_encontro_nucleo(
+		personagem, Time.get_unix_time_from_system()
+	)
+	if not bool(checagem.get("ok", false)):
+		_rotulo_status.text = str(checagem.get("texto", ""))
+		return
+	var config_variant: Variant = checagem.get("config", {})
+	if not config_variant is Dictionary:
+		return
+	get_tree().set_meta("config_encontro", config_variant)
+	SaveSystem.salvar(personagem)
+	get_tree().change_scene_to_file(CENA_COMBATE)
 
 
 func _mostrar_bloqueio() -> void:

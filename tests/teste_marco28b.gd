@@ -75,6 +75,7 @@ func _run() -> void:
 	_testar_textos()
 	_testar_persistencia()
 	await _testar_mundo()
+	await _testar_mapa_galactico()
 	_limpar_save()
 
 
@@ -321,6 +322,24 @@ func _testar_mundo() -> void:
 	var categoria := LogSystem.nome_categoria(LogSystem.carregar_dados(), "desafios")
 	_verificar(categoria == "Desafios", "a Sala de Log tem a categoria Desafios")
 
+	cena.queue_free()
+	await process_frame
+	_limpar_save()
+
+
+func _testar_mapa_galactico() -> void:
+	var heroi := _personagem(true)
+	Nave.normalizar_personagem(heroi)
+	heroi["nave"]["nucleo_alcancado"] = true
+	SaveSystem.salvar(heroi)
+	var cena: Node = load("res://scenes/GalaxyMap.tscn").instantiate()
+	root.add_child(cena)
+	await process_frame
+	await process_frame
+	var botao: Button = cena.get("_botao_supremo") as Button
+	_verificar(botao != null, "o mapa galáctico cria o botão do Supremo")
+	if botao != null:
+		_verificar(not botao.disabled, "o botão do Supremo libera no núcleo")
 	cena.queue_free()
 	await process_frame
 	_limpar_save()
