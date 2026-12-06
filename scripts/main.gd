@@ -346,6 +346,7 @@ func _ready() -> void:
 	personagem = _carregar_personagem()
 	if not personagem.is_empty():
 		_normalizar_dados_progresso()
+		Localizacao.aplicar_global(personagem, dados_localizacao)
 	dados_profissoes = Profissoes.carregar_dados()
 	dados_montarias = Montaria.carregar_dados()
 	dados_deuses = Ascensao.carregar_dados()

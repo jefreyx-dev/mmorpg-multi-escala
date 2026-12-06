@@ -439,6 +439,7 @@ func _ao_escala(delta: float) -> void:
 	_finalizar(Localizacao.definir_acessibilidade(
 		personagem, "escala_ui", Localizacao.escala_ui(personagem) + delta, dados_localizacao
 	))
+	Localizacao.aplicar_global(personagem, dados_localizacao)
 
 
 func _ao_contraste() -> void:

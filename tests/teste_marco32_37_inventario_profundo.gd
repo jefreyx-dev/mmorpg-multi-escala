@@ -187,6 +187,9 @@ func _testar_acessibilidade() -> void:
 	var config := Localizacao.aplicar_acessibilidade(controle, heroi, dados)
 	_verificar(controle.theme != null and controle.theme.default_font_size == int(config.get("fonte_base", 0)),
 		"a acessibilidade aplica a fonte no tema da interface")
+	var global := Localizacao.aplicar_global(heroi, dados)
+	_verificar(ThemeDB.fallback_font_size == int(global.get("fonte_base", 0)),
+		"a escala vira fonte global do HUD")
 	controle.queue_free()
 	SaveSystem.salvar(heroi)
 	var salvo := SaveSystem.carregar()

@@ -7,6 +7,7 @@ extends Control
 const SaveSystem = preload("res://scripts/save_system.gd")
 const Codex = preload("res://scripts/codex_system.gd")
 const Inventario = preload("res://scripts/inventory_system.gd")
+const Localizacao = preload("res://scripts/localization_system.gd")
 
 const CENA_REINO := "res://scenes/Main.tscn"
 const COR_FUNDO := Color(0.045, 0.05, 0.055)
@@ -40,6 +41,7 @@ func _ready() -> void:
 		return
 	Codex.normalizar_personagem(personagem, dados)
 	Codex.sincronizar_inventario(personagem, catalogo, dados)
+	Localizacao.aplicar_global(personagem)
 	_atualizar()
 
 

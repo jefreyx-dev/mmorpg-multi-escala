@@ -287,3 +287,12 @@ static func cor_raridade_acessivel(raridade: String, personagem: Dictionary) -> 
 	if not bool(acess.get("modo_daltonico", false)):
 		return Color.WHITE
 	return CORES_DALTONISMO.get(raridade, Color.WHITE) as Color
+
+
+# Aplica a escala no tema global do jogo (ThemeDB). É o que faz o HUD
+# inteiro crescer/reduzir sem reposicionar cada painel à mão.
+static func aplicar_global(personagem: Dictionary, dados: Dictionary = {}) -> Dictionary:
+	var config := config_visual(personagem, dados)
+	ThemeDB.fallback_font_size = int(config.get("fonte_base", 16))
+	ThemeDB.fallback_base_scale = float(config.get("escala", 1.0))
+	return config
