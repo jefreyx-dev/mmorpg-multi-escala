@@ -206,11 +206,11 @@ func _criar_esfera(textura: Texture2D) -> void:
 			var c := a + n
 			var d := c + 1
 			indices.append(a)
-			indices.append(c)
-			indices.append(b)
 			indices.append(b)
 			indices.append(c)
+			indices.append(b)
 			indices.append(d)
+			indices.append(c)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

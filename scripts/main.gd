@@ -600,6 +600,16 @@ func _restaurar_posicao(jogador: CharacterBody3D) -> void:
 	# dentro de uma colina nem flutuando.
 	var x := float(posicao.get("x", _posicao_inicial.x))
 	var z := float(posicao.get("z", _posicao_inicial.z))
+	# Save antigo (e o spawn da versão anterior) ficava no centro da cidade,
+	# dentro da caixa da prefeitura. Isso empurrava o jogador para dentro do
+	# terreno e dava a impressão de que o mundo não tinha chão. Qualquer save
+	# dentro do raio da prefeitura volta para o spawn seguro da praça.
+	var cidade: Dictionary = dados_planeta.get("cidade", {})
+	var centro: Array = cidade.get("centro", [])
+	if centro.size() >= 2 and Vector2(x, z).distance_to(
+			Vector2(float(centro[0]), float(centro[1]))) < 5.0:
+		jogador.position = _posicao_inicial
+		return
 	jogador.position = Vector3(x, GeradorPlaneta.altura(x, z) + 0.05, z)
 
 

@@ -87,7 +87,9 @@ static func _criar_malha_terreno(tamanho: float) -> ArrayMesh:
 			var dhdx := (hx1 - hx0) / (2.0 * esp)
 			var dhdz := (hz1 - hz0) / (2.0 * esp)
 			normais[i] = Vector3(-dhdx, 1.0, -dhdz).normalized()
-	# Triângulos com a face para cima: (a, c, b) e (b, c, d).
+	# Triângulos com a face para cima. O Godot considera frente o sentido
+	# horário visto de fora; a ordem (a, b, c) / (b, d, c) deixa o topo
+	# visível de cima (antes o terreno era culled e o mundo parecia vazio).
 	var indices := PackedInt32Array()
 	for iz in DIVISOES:
 		for ix in DIVISOES:
@@ -96,11 +98,11 @@ static func _criar_malha_terreno(tamanho: float) -> ArrayMesh:
 			var c := a + n
 			var d := c + 1
 			indices.append(a)
-			indices.append(c)
-			indices.append(b)
 			indices.append(b)
 			indices.append(c)
+			indices.append(b)
 			indices.append(d)
+			indices.append(c)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

@@ -230,7 +230,12 @@ static func gerar_planeta(seed: int, tamanho: float, dados_areas: Dictionary, da
 	var centro_cidade: Array = cidade.get("centro", [0.0, 0.0])
 	var cx := float(centro_cidade[0])
 	var cz := float(centro_cidade[1])
-	var spawn := Vector3(cx, altura(cx, cz) + 0.05, cz)
+	# O spawn fica na praça, 8 m a oeste da prefeitura. Nascer no centro
+	# colocava o jogador dentro da caixa de colisão da prefeitura e o
+	# empurrava 0,675 m para dentro do terreno - parecia não haver chão.
+	var spawn_x := cx - 8.0
+	var spawn_z := cz
+	var spawn := Vector3(spawn_x, altura(spawn_x, spawn_z) + 0.05, spawn_z)
 	var planeta := {
 		"id": "planeta_vale", "nome": "Vale de Aether",
 		"seed": seed, "tamanho": tamanho,
