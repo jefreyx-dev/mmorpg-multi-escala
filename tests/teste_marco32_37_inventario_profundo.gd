@@ -72,6 +72,7 @@ func _run() -> void:
 	_testar_acessibilidade()
 	_testar_codex()
 	await _testar_paineis()
+	await _testar_combate_equipamento()
 	_limpar_save()
 
 
@@ -277,3 +278,19 @@ func _testar_paineis() -> void:
 	codex.queue_free()
 	await process_frame
 	_limpar_save()
+
+
+func _testar_combate_equipamento() -> void:
+	var heroi := _personagem()
+	heroi["equipamento"] = {"arma": "espada_ferro", "armadura": "armadura_couro", "acessorio": "anel_ferro"}
+	SaveSystem.salvar(heroi)
+	var combate: Node = load("res://scenes/Combat.tscn").instantiate()
+	root.add_child(combate)
+	await process_frame
+	await process_frame
+	var modelo: Node3D = combate.get("modelo_jogador") as Node3D
+	_verificar(modelo != null, "o combate por turnos cria o modelo do jogador")
+	_verificar(modelo != null and EquipVisual.contar_pecas(modelo) >= 3,
+		"o equipamento aparece também no combate por turnos")
+	combate.queue_free()
+	await process_frame

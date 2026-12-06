@@ -17,6 +17,8 @@ const Desafios = preload("res://scripts/desafio_system.gd")
 const Animado = preload("res://scripts/animated_character.gd")
 const Tatico = preload("res://scripts/tactical_combat_system.gd")
 const IconeHabilidade = preload("res://scripts/icone_habilidade.gd")
+const EquipVisual = preload("res://scripts/equipment_visual.gd")
+const Equipamento = preload("res://scripts/equipment_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -204,6 +206,9 @@ func _criar_cenario() -> void:
 		Vector3(-3.2, 0.0, 0.0), -PI * 0.5, _genero_jogador(),
 		1.2, Color.WHITE, false, Color("3b6fd4"), Color("f2c14e"), _raca_id()
 	)
+	# Marco 32 no combate: a arma/armadura equipada aparece também na cena
+	# de turnos, não só no mundo aberto.
+	EquipVisual.aplicar(modelo_jogador, personagem, SistemaInventario.carregar_catalogo())
 	modelo_inimigo = _criar_inimigo_animado(Vector3(3.2, 0.0, 0.0), PI * 0.5)
 	modelo_inimigo.scale = Vector3.ONE * escala_inimigo
 	_configurar_camera(camera)
