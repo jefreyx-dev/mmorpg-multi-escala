@@ -1,0 +1,33 @@
+{
+  "regras": {
+    "favor_alianca": 40,
+    "custo_alianca_ouro": 100.0,
+    "custo_tributo_ouro": 45.0,
+    "custo_tregua_ouro": 30.0,
+    "penalidade_quebra_favor": 40,
+    "penalidade_guerra_global": 10,
+    "ameaca_base": 0.55
+  },
+  "relacoes_iniciais": {
+    "deus_humanos": {"favor": 30.0, "medo": 5.0, "confianca": 25.0, "estado": "neutro"},
+    "deus_orcs": {"favor": 12.0, "medo": 20.0, "confianca": 10.0, "estado": "neutro"},
+    "deus_elfos": {"favor": 34.0, "medo": 0.0, "confianca": 30.0, "estado": "neutro"},
+    "deus_druidas": {"favor": 26.0, "medo": 4.0, "confianca": 28.0, "estado": "neutro"},
+    "deus_anoes": {"favor": 22.0, "medo": 8.0, "confianca": 22.0, "estado": "neutro"}
+  },
+  "acoes": {
+    "alianca": {"favor": 15.0, "confianca": 10.0, "texto": "Uma aliança é selada entre os tronos divinos."},
+    "tributo": {"favor": 18.0, "confianca": 12.0, "texto": "O tributo chega aos altares do outro deus."},
+    "ameaca": {"favor": -12.0, "medo": 16.0, "texto": "A ameaça ecoa; o medo cresce, mas a confiança recua."},
+    "tregua": {"favor": 8.0, "confianca": 8.0, "texto": "Uma trégua suspende as hostilidades."},
+    "guerra_santa": {"favor": -30.0, "medo": 12.0, "texto": "A guerra santa é declarada; os céus se dividem."}
+  },
+  "textos": {
+    "titulo": "Conselho dos Deuses",
+    "sem_personagem": "Nenhum personagem salvo.",
+    "aliado": "Aliado — não pode ser atacado pelas ondas.",
+    "guerra": "Em guerra santa.",
+    "neutro": "Neutro.",
+    "tregua": "Em trégua."
+  }
+}

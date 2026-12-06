@@ -3,7 +3,46 @@
     "limite_construcoes": 8,
     "limite_unidades": 12,
     "poder_base": 4,
-    "perda_fracao_derrota": 0.34
+    "perda_fracao_derrota": 0.34,
+    "muralhas_max": 4,
+    "torres_max": 6,
+    "cerco_tempo": 3,
+    "cerco_suprimentos": 18
+  },
+  "muralha": {
+    "custo": {"pedra": 30.0, "ouro": 15.0},
+    "vida": 120.0, "defesa": 5.0,
+    "descricao": "Muralha de pedra: aumenta a defesa e protege o portão."
+  },
+  "torre": {
+    "custo": {"pedra": 24.0, "madeira": 16.0},
+    "alcance": 6, "dano": 7.0, "vida": 60.0,
+    "descricao": "Torre de arqueiros: atira no inimigo mais próximo durante a defesa."
+  },
+  "portao": {
+    "custo": {"madeira": 20.0, "ouro": 20.0},
+    "vida": 100.0,
+    "descricao": "Portão reforçado: enquanto fechado, bloqueia a entrada da província."
+  },
+  "aríete": {
+    "custo": {"madeira": 45.0, "ouro": 25.0},
+    "dano_portao": 100.0, "suprimentos": 20.0,
+    "descricao": "Aríete de cerco: abre o portão inimigo em poucos turnos."
+  },
+  "avatar": {
+    "duracao": 3, "custo_fe": 25.0, "custo_ouro": 80.0,
+    "dano_area": 22.0, "cooldown": 4,
+    "poderes": [
+      {"id": "tempestade", "nome": "Tempestade", "dano": 18.0, "custo": 10.0},
+      {"id": "terremoto", "nome": "Terremoto", "dano": 26.0, "custo": 15.0},
+      {"id": "nevoa", "nome": "Névoa", "dano": 8.0, "custo": 6.0}
+    ]
+  },
+  "formacoes": {
+    "linha": {"nome": "Linha", "ataque": 0.0, "defesa": 0.0},
+    "cunha": {"nome": "Cunha", "ataque": 0.2, "defesa": -0.1},
+    "escudo": {"nome": "Escudo", "ataque": -0.1, "defesa": 0.25},
+    "cerco": {"nome": "Cerco", "ataque": 0.1, "defesa": -0.05}
   },
   "recursos_iniciais": {
     "madeira": 120.0,

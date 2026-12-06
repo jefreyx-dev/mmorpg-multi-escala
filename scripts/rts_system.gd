@@ -170,6 +170,14 @@ static func poder_militar(personagem: Dictionary, dados: Dictionary = {}) -> flo
 			continue
 		var modelo := template(dados, "construcoes", str(construcao.get("tipo", "")))
 		poder += _numero(modelo.get("defesa", 0.0)) + _numero(modelo.get("bonus_ataque", 0.0))
+	# Marcos 54–56: muralhas, torres, formações e avatar entram no poder.
+	var estado_atual := estado(personagem)
+	poder += _numero(estado_atual.get("bonus_ataque", 0.0))
+	poder += _numero(estado_atual.get("bonus_defesa", 0.0))
+	poder += _numero(estado_atual.get("bonus_torre", 0.0)) * 1.5
+	var avatar: Dictionary = estado_atual.get("avatar", {}) if estado_atual.get("avatar") is Dictionary else {}
+	if bool(avatar.get("ativo", false)):
+		poder += _numero(avatar.get("dano", 0.0))
 	return poder
 
 
