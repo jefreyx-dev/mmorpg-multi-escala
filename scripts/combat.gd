@@ -16,6 +16,7 @@ const Furia = preload("res://scripts/furia_system.gd")
 const Desafios = preload("res://scripts/desafio_system.gd")
 const Animado = preload("res://scripts/animated_character.gd")
 const Tatico = preload("res://scripts/tactical_combat_system.gd")
+const IconeHabilidade = preload("res://scripts/icone_habilidade.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -532,6 +533,7 @@ func _criar_interface() -> void:
 		var botao := Button.new()
 		botao.custom_minimum_size.y = 34.0
 		botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_aplicar_icone_habilidade(botao, habilidades_combate[i]["habilidade"])
 		botao.pressed.connect(_ao_usar_habilidade.bind(i))
 		lista_habilidades.add_child(botao)
 		botoes_habilidades.append(botao)
@@ -539,6 +541,17 @@ func _criar_interface() -> void:
 		var vazio := Label.new()
 		vazio.text = "Nenhuma habilidade de combate desbloqueada neste nível."
 		lista_habilidades.add_child(vazio)
+
+
+# Marco 35: ícone da escola no botão; o texto continua sendo a fonte principal.
+func _aplicar_icone_habilidade(botao: Button, habilidade: Dictionary) -> void:
+	var escola := IconeHabilidade.tipo_de_habilidade(habilidade)
+	var textura := IconeHabilidade.textura_tipo(escola)
+	if textura == null:
+		return
+	botao.icon = textura
+	botao.expand_icon = false
+	botao.add_theme_constant_override("icon_max_width", 22)
 
 
 func _criar_barra(valor_maximo: int) -> ProgressBar:
@@ -1147,6 +1160,7 @@ func _criar_painel_tatico() -> void:
 		var hab: Dictionary = entrada
 		var botao := Button.new()
 		botao.text = str(hab.get("nome", hab.get("id", "Habilidade")))
+		_aplicar_icone_habilidade(botao, hab)
 		botao.tooltip_text = "%s\nAlcance %d, área %d, mana %d" % [
 			str(hab.get("descricao", "")), int(hab.get("alcance", 1)),
 			int(hab.get("area", 0)), roundi(float(hab.get("mana", 0.0))),

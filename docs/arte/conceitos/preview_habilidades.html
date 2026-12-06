@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prévia — ícones de habilidade e estado</title>
+<style>
+  :root{
+    --bg:#0d1116; --tile:#161c24; --tile2:#11161d; --line:#2a3442;
+    --ink:#e9eef5; --muted:#8b98a8; --cream:#ffe9c4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:48px;background:
+    radial-gradient(1200px 700px at 20% -10%, #1c2830 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, #241a2e 0%, transparent 55%),
+    var(--bg);
+    color:var(--ink);font-family:"Bahnschrift","Arial Narrow",Arial,sans-serif}
+  h1{font-size:26px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px}
+  h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+    margin:40px 0 14px;font-weight:600}
+  p.sub{margin:0 0 8px;color:var(--muted);font-size:13px;letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;max-width:980px}
+  .grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;max-width:980px}
+  .card{background:linear-gradient(180deg,var(--tile),var(--tile2));border:1px solid var(--line);
+    border-radius:12px;padding:12px;position:relative;overflow:hidden}
+  .frame{aspect-ratio:1;border-radius:9px;background:#0a0e13;border:1px solid #263141;
+    display:grid;place-items:center;position:relative;overflow:hidden}
+  .frame::after{content:"";position:absolute;inset:0;
+    box-shadow:inset 0 0 34px rgba(0,0,0,.75);pointer-events:none}
+  .frame img{width:80%;height:80%;filter:drop-shadow(0 7px 12px rgba(0,0,0,.55))}
+  .label{margin-top:9px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .label b{font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+  .label span{font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .chiprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:#0a0e13;border:1px solid #263141;border-radius:10px;padding:12px 14px;max-width:980px}
+  .chip{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;border-radius:999px;
+    background:#111820;border:1px solid #2a3442}
+  .chip img{width:24px;height:24px;display:block}
+  .chip em{font-style:normal;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+  .chip small{font-size:9px;letter-spacing:.06em;color:var(--muted);font-family:Consolas,monospace}
+  .chip.bom{border-color:#2fbfa0}
+  .chip.ruim{border-color:#ff5a5f}
+  .sizes{display:flex;gap:22px;align-items:flex-end;margin-top:16px}
+  .sizes figure{margin:0;text-align:center}
+  .sizes figcaption{font-size:9px;letter-spacing:.14em;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+  <h1>Habilidade + estado — Marco 35</h1>
+  <p class="sub">Silhueta própria por escola · facetas chapadas · brilho creme · contorno ameixa</p>
+
+  <h2>Habilidades (7 tipos do catálogo)</h2>
+  <div class="grid">
+    <div class="card"><div class="frame"><img src="icons/habilidade_dano.svg" alt=""></div><div class="label"><b>Dano</b><span>coral</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_defesa.svg" alt=""></div><div class="label"><b>Defesa</b><span>periwinkle</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_cura.svg" alt=""></div><div class="label"><b>Cura</b><span>turquesa</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_buff.svg" alt=""></div><div class="label"><b>Buff</b><span>lima</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_utilidade.svg" alt=""></div><div class="label"><b>Utilidade</b><span>ciano</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_especifica.svg" alt=""></div><div class="label"><b>Específica</b><span>violeta</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/habilidade_mista.svg" alt=""></div><div class="label"><b>Mista</b><span>dual</span></div></div>
+  </div>
+
+  <h2>Estados (fichas do HUD)</h2>
+  <div class="grid6">
+    <div class="card"><div class="frame"><img src="icons/estado_bencao.svg" alt=""></div><div class="label"><b>Bênção</b><span>creme</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/estado_maldicao.svg" alt=""></div><div class="label"><b>Maldição</b><span>magenta</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/estado_sangramento.svg" alt=""></div><div class="label"><b>Sangramento</b><span>coral</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/estado_envenenado.svg" alt=""></div><div class="label"><b>Envenenado</b><span>esmeralda</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/estado_cansado.svg" alt=""></div><div class="label"><b>Cansado</b><span>oliva</span></div></div>
+    <div class="card"><div class="frame"><img src="icons/estado_sono.svg" alt=""></div><div class="label"><b>Sono</b><span>periwinkle</span></div></div>
+  </div>
+
+  <h2>Como aparecem no HUD</h2>
+  <div class="chiprow">
+    <span class="chip bom"><img src="icons/estado_bencao.svg" alt=""><em>Bênção</em><small>4:32</small></span>
+    <span class="chip ruim"><img src="icons/estado_maldicao.svg" alt=""><em>Maldição</em><small>2:10</small></span>
+    <span class="chip ruim"><img src="icons/estado_sangramento.svg" alt=""><em>Sangramento</em></span>
+    <span class="chip ruim"><img src="icons/estado_envenenado.svg" alt=""><em>Envenenado</em></span>
+    <span class="chip ruim"><img src="icons/estado_cansado.svg" alt=""><em>Cansado</em></span>
+    <span class="chip ruim"><img src="icons/estado_sono.svg" alt=""><em>Sono</em></span>
+  </div>
+
+  <div class="sizes">
+    <figure><img src="icons/habilidade_utilidade.svg" style="width:64px;height:64px"><figcaption>64 px</figcaption></figure>
+    <figure><img src="icons/habilidade_utilidade.svg" style="width:40px;height:40px"><figcaption>40 px</figcaption></figure>
+    <figure><img src="icons/habilidade_utilidade.svg" style="width:28px;height:28px"><figcaption>28 px</figcaption></figure>
+    <figure><img src="icons/habilidade_utilidade.svg" style="width:20px;height:20px"><figcaption>20 px</figcaption></figure>
+  </div>
+</body>
+</html>
