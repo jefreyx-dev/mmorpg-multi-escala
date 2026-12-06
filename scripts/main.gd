@@ -251,6 +251,7 @@ var rotulo_reino_forja: Label
 var rotulo_reino_aviso: Label
 var lista_reino_coletores: VBoxContainer
 var rotulo_reino_hud: Label
+var botao_conselho_guerra: Button
 var _reino_aberto := false
 var _tempo_atualizacao_reino := 0.0
 var coletores_mundo: Array = []
@@ -5902,6 +5903,13 @@ func _recarregar_mundo_apos_destruicao() -> void:
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
 
 
+func _ao_abrir_conselho_guerra() -> void:
+	if personagem.is_empty():
+		return
+	_salvar_personagem()
+	get_tree().change_scene_to_file("res://scenes/RtsWarCouncil.tscn")
+
+
 func _ao_criar_coletor(tipo_id: String) -> void:
 	if not _reino_aberto:
 		return
@@ -6132,6 +6140,13 @@ func _criar_painel_reino(camada: CanvasLayer) -> void:
 	titulo.text = "Reino do Deus — Planeta em estilo RTS"
 	titulo.add_theme_font_size_override("font_size", 22)
 	coluna.add_child(titulo)
+
+	# Marcos 48–53: o Conselho de Guerra abre a camada RTS da Fase 2.
+	botao_conselho_guerra = Button.new()
+	botao_conselho_guerra.text = "Conselho de Guerra (RTS)"
+	botao_conselho_guerra.tooltip_text = "Construir, recrutar, produzir e defender a província."
+	botao_conselho_guerra.pressed.connect(_ao_abrir_conselho_guerra)
+	coluna.add_child(botao_conselho_guerra)
 
 	rotulo_reino_info = Label.new()
 	rotulo_reino_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

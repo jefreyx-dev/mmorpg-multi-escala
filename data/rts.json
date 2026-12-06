@@ -1,0 +1,98 @@
+{
+  "regras": {
+    "limite_construcoes": 8,
+    "limite_unidades": 12,
+    "poder_base": 4,
+    "perda_fracao_derrota": 0.34
+  },
+  "recursos_iniciais": {
+    "madeira": 120.0,
+    "pedra": 80.0,
+    "comida": 150.0,
+    "ouro": 100.0
+  },
+  "recursos": [
+    {"id": "madeira", "nome": "Madeira", "cor": "8a5a34"},
+    {"id": "pedra", "nome": "Pedra", "cor": "9aa0a6"},
+    {"id": "comida", "nome": "Comida", "cor": "e3c15a"},
+    {"id": "ouro", "nome": "Ouro", "cor": "d9b45a"}
+  ],
+  "construcoes": [
+    {
+      "id": "castelo", "nome": "Castelo", "custo": {"pedra": 50.0, "ouro": 50.0},
+      "defesa": 8.0, "populacao": 6,
+      "descricao": "Sede do poder divino; aumenta a população e a defesa da província."
+    },
+    {
+      "id": "madeireira", "nome": "Madeireira", "custo": {"madeira": 20.0, "pedra": 10.0},
+      "producao": {"madeira": 6.0}, "defesa": 0.0,
+      "descricao": "Serra madeira para novas construções e unidades."
+    },
+    {
+      "id": "pedreira", "nome": "Pedreira", "custo": {"madeira": 20.0, "ouro": 10.0},
+      "producao": {"pedra": 5.0}, "defesa": 1.0,
+      "descricao": "Extrai pedra para muralhas, castelos e forjas."
+    },
+    {
+      "id": "fazenda", "nome": "Fazenda", "custo": {"madeira": 15.0, "ouro": 10.0},
+      "producao": {"comida": 5.0}, "defesa": 0.0,
+      "descricao": "Alimenta a população e os exércitos."
+    },
+    {
+      "id": "forja", "nome": "Forja", "custo": {"pedra": 30.0, "ouro": 25.0},
+      "producao": {"ouro": 2.0}, "defesa": 2.0, "bonus_ataque": 1.0,
+      "descricao": "Armas melhores para as tropas e um pequeno fluxo de ouro."
+    },
+    {
+      "id": "templo", "nome": "Templo", "custo": {"pedra": 25.0, "ouro": 30.0},
+      "producao": {}, "defesa": 3.0, "bonus_ataque": 1.0,
+      "descricao": "Fortalece a fé e a coesão da província."
+    }
+  ],
+  "unidades": [
+    {
+      "id": "aldeao", "nome": "Aldeão", "custo": {"comida": 10.0},
+      "ataque": 2.0, "defesa": 1.0, "vida": 20.0, "papel": "coleta",
+      "descricao": "Trabalha e defende em último caso."
+    },
+    {
+      "id": "arqueiro", "nome": "Arqueiro", "custo": {"madeira": 15.0, "comida": 10.0},
+      "ataque": 5.0, "defesa": 2.0, "vida": 25.0, "papel": "distância",
+      "descricao": "Ataca de longe e cobre as muralhas."
+    },
+    {
+      "id": "cavaleiro", "nome": "Cavaleiro", "custo": {"ouro": 20.0, "comida": 15.0},
+      "ataque": 8.0, "defesa": 5.0, "vida": 45.0, "papel": "cavalaria",
+      "descricao": "Impacto e mobilidade no campo de batalha."
+    },
+    {
+      "id": "clerigo", "nome": "Clérigo", "custo": {"ouro": 15.0, "comida": 10.0},
+      "ataque": 2.0, "defesa": 3.0, "vida": 30.0, "papel": "suporte",
+      "descricao": "Sustenta a fé e reduz as baixas."
+    }
+  ],
+  "ondas": [
+    {
+      "numero": 1, "inimigos": 3, "poder": 10.0,
+      "recompensa": {"ouro": 20.0, "comida": 10.0},
+      "texto": "Batedores inimigos cruzam a fronteira."
+    },
+    {
+      "numero": 2, "inimigos": 5, "poder": 24.0,
+      "recompensa": {"ouro": 35.0, "pedra": 15.0},
+      "texto": "Um bando armado marcha sobre os celeiros."
+    },
+    {
+      "numero": 3, "inimigos": 8, "poder": 45.0,
+      "recompensa": {"ouro": 60.0, "madeira": 25.0},
+      "texto": "O senhor da guerra inimigo cerca a província."
+    }
+  ],
+  "textos": {
+    "titulo": "Conselho de Guerra",
+    "subtitulo": "A província do Deus em tempo de estratégia: construa, recrute e defenda.",
+    "voltar": "Voltar ao Reino",
+    "sem_personagem": "Nenhum personagem salvo.",
+    "paz": "A província está em paz. Novas ameaças podem surgir."
+  }
+}
