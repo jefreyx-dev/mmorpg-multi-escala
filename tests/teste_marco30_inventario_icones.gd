@@ -124,6 +124,8 @@ func _testar_icone() -> void:
 	_verificar(icone.tooltip_text.contains("Espada de Ferro"),
 		"o controle de ícone expõe o tooltip")
 	_verificar(icone.custom_minimum_size.x >= 40.0, "o ícone tem tamanho mínimo legível")
+	_verificar(IconeItem._textura_categoria("arma") != null,
+		"o SVG da categoria arma carrega em runtime")
 	icone.queue_free()
 	await process_frame
 

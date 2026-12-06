@@ -24,9 +24,10 @@ var _tem_ponto_olhar := false
 # colisão continua de pé para não afundar no chão).
 var ajoelhado := false
 var _corpo: Node3D
-# Gênero usado para escolher o modelo Quaternius (Feminino/Masculino).
+# Gênero e raça usados para escolher o modelo Quaternius.
 # O main.gd define antes de adicionar o jogador à árvore.
 var genero_visual := "Masculino"
+var raca_visual := "humanos"
 var _animado: Node3D
 # Estábulo e montaria (Marco 20): visual simples e multiplicador de velocidade.
 var multiplicador_montaria := 1.0
@@ -50,7 +51,7 @@ func _ready() -> void:
 	add_child(visual)
 	_corpo = visual
 	_animado = visual
-	if not visual.configurar(genero_visual, 1.0):
+	if not visual.configurar_raca(raca_visual, genero_visual, 1.0):
 		# Fallback mínimo: se o GLB não carregar, o jogo continua jogável.
 		var marcador := MeshInstance3D.new()
 		var caixa := BoxMesh.new()

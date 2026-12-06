@@ -54,7 +54,7 @@ func _run() -> void:
 
 func _testar_dados(dados: Dictionary) -> void:
 	_verificar(int(dados.get("limite", 0)) == 200, "limite do registro é 200")
-	_verificar(LogSystem.categorias(dados).size() == 16, "registro tem 16 categorias")
+	_verificar(LogSystem.categorias(dados).size() == 17, "registro tem 17 categorias")
 	_verificar(not LogSystem.categoria(dados, "combate").is_empty(), "combate é categoria válida")
 	_verificar(not LogSystem.categoria(dados, "supremo").is_empty(), "supremo é categoria válida")
 	_verificar(LogSystem.categoria(dados, "inexistente").is_empty(), "categoria desconhecida devolve vazio")

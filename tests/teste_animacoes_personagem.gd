@@ -101,7 +101,14 @@ func _testar_componente() -> void:
 	var tingido := false
 	for malha in inimigo.find_children("*", "MeshInstance3D", true, false):
 		var material := (malha as MeshInstance3D).get_surface_override_material(0)
-		if material is BaseMaterial3D and (material as BaseMaterial3D).albedo_color != Color.WHITE:
+		var cor := Color.WHITE
+		if material is BaseMaterial3D:
+			cor = (material as BaseMaterial3D).albedo_color
+		elif material is ShaderMaterial:
+			var valor: Variant = (material as ShaderMaterial).get_shader_parameter("albedo")
+			if valor is Color:
+				cor = valor as Color
+		if cor != Color.WHITE:
 			tingido = true
 	_verificar(tingido, "o tingimento do inimigo aplica cor no material")
 

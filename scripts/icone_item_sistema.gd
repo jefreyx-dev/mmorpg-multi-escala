@@ -16,14 +16,14 @@ const ROTULOS := {
 	"ferramenta": "Ferramenta", "achado": "Achado raro", "outro": "Item",
 }
 const CORES_CATEGORIA := {
-	"arma": Color("9fc7ff"),
-	"armadura": Color("e0b070"),
-	"acessorio": Color("c79cff"),
-	"consumivel": Color("8fe08a"),
-	"material": Color("c9a06a"),
-	"ferramenta": Color("ffb066"),
-	"achado": Color("7fe6e0"),
-	"outro": Color("c8c8c8"),
+	"arma": Color("7fa8ff"),
+	"armadura": Color("ffb066"),
+	"acessorio": Color("b06bff"),
+	"consumivel": Color("5fe08a"),
+	"material": Color("e08a4a"),
+	"ferramenta": Color("ff8a5c"),
+	"achado": Color("4fe6df"),
+	"outro": Color("d8d2c4"),
 }
 const ORDEM_CATEGORIA := {
 	"arma": 0, "armadura": 1, "acessorio": 2, "consumivel": 3,

@@ -9,9 +9,30 @@
 # A colisão NÃO fica aqui: o player continua usando a cápsula invisível.
 extends Node3D
 
+const EstiloPersonagem = preload("res://scripts/personagem_estilo.gd")
+
 const CAMINHO_FEMEA := "res://assets/characters/Superhero_Female_FullBody.gltf"
 const CAMINHO_MASCULINO := "res://assets/characters/Superhero_Male_FullBody.gltf"
 const CAMINHO_ANIMACOES := "res://assets/animations/UAL1_Standard.glb"
+const PASTA_RACAS := "res://assets/characters/characters - fantasy races kit Quaternius"
+
+# Mapa raca -> genero -> modelo. Todas as racas usam o mesmo esqueleto de
+# 65 ossos; por isso a UAL toca direto, sem retarget. Racas que ainda nao
+# tem corpo proprio caem no humano (fallback) ate a Fase 2 do plano.
+const MODELOS := {
+	"humanos": {
+		"Masculino": CAMINHO_MASCULINO,
+		"Feminino": CAMINHO_FEMEA,
+	},
+	"elfos": {
+		"Masculino": PASTA_RACAS + "/Elf_Male.glb",
+		"Feminino": PASTA_RACAS + "/Elf_Female.glb",
+	},
+	"orcs": {
+		"Masculino": PASTA_RACAS + "/Orc_Male.glb",
+		"Feminino": PASTA_RACAS + "/Orc_Female.glb",
+	},
+}
 
 # Nomes das animações como o importador do Godot os entrega (o sufixo
 # "_Loop" do arquivo original é removido e vira loop_mode no recurso).
@@ -38,15 +59,24 @@ var _nome_atual := ""
 var _velocidade_atual := 1.0
 
 
-# Cria o modelo e o AnimationPlayer. "genero" aceita "Feminino"/"Masculino"
-# (ou "female"/"male"). "escala" é aplicada no modelo, não na raiz, para o
-# chamador ainda poder usar a escala do nó (ex.: tamanho do inimigo).
-# "tom" tinge as texturas quando "tingir" é true (usado nos inimigos).
+# Atalho para humanos: mantem a assinatura antiga usada por NPCs,
+# inimigos e testes.
 func configurar(genero: String, escala: float = 1.0, tom: Color = Color.WHITE,
 		tingir: bool = false) -> bool:
+	return configurar_raca("humanos", genero, escala, tom, tingir)
+
+
+# Cria o modelo e o AnimationPlayer escolhendo a raca e o genero. "raca_id"
+# segue data/racas.json (humanos, elfos, orcs...). Racas sem corpo proprio
+# caem no humano por enquanto. "escala" e aplicada no modelo, nao na raiz,
+# para o chamador ainda poder usar a escala do no (ex.: tamanho do inimigo).
+# "tom" tinge as texturas quando "tingir" e true (usado nos inimigos).
+func configurar_raca(raca_id: String, genero: String, escala: float = 1.0,
+		tom: Color = Color.WHITE, tingir: bool = false,
+		aplicar_estilo: bool = true) -> bool:
 	_limpar()
 	var feminino := genero.to_lower().begins_with("fem") or genero.to_lower().begins_with("f")
-	var caminho := CAMINHO_FEMEA if feminino else CAMINHO_MASCULINO
+	var caminho := _caminho_modelo(raca_id, feminino)
 	var cena := _carregar_modelo(caminho)
 	if cena == null:
 		push_warning("Modelo animado não encontrado: %s" % caminho)
@@ -59,8 +89,15 @@ func configurar(genero: String, escala: float = 1.0, tom: Color = Color.WHITE,
 	_modelo.rotation.y = PI
 	_modelo.scale = Vector3.ONE * maxf(0.01, escala)
 	add_child(_modelo)
-	if tingir:
+	if aplicar_estilo:
+		EstiloPersonagem.aplicar(_modelo, raca_id, escala, tom, tingir)
+	elif tingir:
 		_tingir(_modelo, tom)
+	# O pacote de elfos traz um mesh de chifres opcional. As racas atuais
+	# (humano, elfo e orc) nao usam chifres; escondemos para a silhueta
+	# ficar limpa. Raca com chifres pode reativar no futuro.
+	if raca_id in ["humanos", "elfos", "orcs"]:
+		_ocultar_por_nome(_modelo, ["horns"])
 
 	_anim = AnimationPlayer.new()
 	_anim.name = "AnimationPlayer"
@@ -89,6 +126,14 @@ func _limpar() -> void:
 		filho.free()
 
 
+# Resolve o caminho do modelo pela raca e genero. Racas ainda sem corpo
+# proprio usam o humano; isso mantem o jogo jogavel durante a Fase 2.
+static func _caminho_modelo(raca_id: String, feminino: bool) -> String:
+	var genero := "Feminino" if feminino else "Masculino"
+	var modelos: Dictionary = MODELOS.get(raca_id, MODELOS["humanos"])
+	return str(modelos.get(genero, modelos["Masculino"]))
+
+
 static func _carregar_modelo(caminho: String) -> PackedScene:
 	if _modelos_cache.has(caminho):
 		return _modelos_cache[caminho] as PackedScene
@@ -112,6 +157,17 @@ static func _carregar_animacoes() -> Dictionary:
 				_animacoes_cache[str(nome)] = anim.duplicate()
 	raiz.free()
 	return _animacoes_cache
+
+
+# Esconde malhas opcionais por nome (ex.: chifres do pacote de elfos).
+func _ocultar_por_nome(no: Node, termos: Array) -> void:
+	if no is MeshInstance3D:
+		var nome := str(no.name).to_lower()
+		for termo in termos:
+			if nome.contains(str(termo).to_lower()):
+				(no as MeshInstance3D).visible = false
+	for filho in no.get_children():
+		_ocultar_por_nome(filho, termos)
 
 
 # Tingir preserva a textura: o albedo_color multiplica a cor original.

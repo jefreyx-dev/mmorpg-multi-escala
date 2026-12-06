@@ -15,6 +15,7 @@ const Ascensao = preload("res://scripts/ascension_system.gd")
 const Furia = preload("res://scripts/furia_system.gd")
 const Desafios = preload("res://scripts/desafio_system.gd")
 const Animado = preload("res://scripts/animated_character.gd")
+const Tatico = preload("res://scripts/tactical_combat_system.gd")
 const ID_POCAO_VIDA := "pocao_menor"
 
 const XP_INIMIGO_TREINO := 100
@@ -90,6 +91,18 @@ var botao_defender: Button
 var botao_pocao: Button
 var botoes_habilidades: Array[Button] = []
 
+# Marcos 38–46: estado tático da masmorra (grade, ações, IA, negociação).
+const TIPOS_TATICOS := ["masmorra", "masmorra_infinita"]
+var estado_tatico: Dictionary = {}
+var dados_taticos: Dictionary = {}
+var painel_tatico: PanelContainer
+var grade_tatica: GridContainer
+var botoes_grade: Dictionary = {}
+var rotulo_tatico: Label
+var rotulo_mensagem_tatica: Label
+var habilidade_tatica := ""
+var _tatico_finalizado := false
+
 
 func _ready() -> void:
 	personagem = _carregar_personagem()
@@ -116,6 +129,8 @@ func _ready() -> void:
 	_criar_interface()
 	_atualizar_barras()
 	rotulo_estado.text = "Seu turno. Escolha uma ação."
+	if _deve_usar_tatico():
+		_iniciar_tatico()
 
 
 # A masmorra define o inimigo e a cena de retorno por metadados da árvore.
@@ -186,7 +201,7 @@ func _criar_cenario() -> void:
 	# jogador (-X). O modelo do Quaternius olha para -Z internamente.
 	modelo_jogador = _criar_personagem_animado(
 		Vector3(-3.2, 0.0, 0.0), -PI * 0.5, _genero_jogador(),
-		1.2, Color.WHITE, false, Color("3b6fd4"), Color("f2c14e")
+		1.2, Color.WHITE, false, Color("3b6fd4"), Color("f2c14e"), _raca_id()
 	)
 	modelo_inimigo = _criar_inimigo_animado(Vector3(3.2, 0.0, 0.0), PI * 0.5)
 	modelo_inimigo.scale = Vector3.ONE * escala_inimigo
@@ -219,12 +234,13 @@ func _genero_jogador() -> String:
 # dela para tocar) e usa a figura de caixas como fallback se o GLB falhar.
 func _criar_personagem_animado(posicao: Vector3, rotacao_y: float, genero: String,
 		escala: float, tom: Color, tingir: bool,
-		cor_fallback: Color, cor_cabeca_fallback: Color) -> Node3D:
+		cor_fallback: Color, cor_cabeca_fallback: Color,
+		raca_id: String = "humanos") -> Node3D:
 	var figura := Animado.new()
 	figura.position = posicao
 	figura.rotation.y = rotacao_y
 	add_child(figura)
-	if not figura.configurar(genero, escala, tom, tingir):
+	if not figura.configurar_raca(raca_id, genero, escala, tom, tingir):
 		var fallback := _criar_figura(cor_fallback, cor_cabeca_fallback)
 		figura.add_child(fallback)
 	return figura
@@ -554,6 +570,10 @@ func _aplicar_dano_inimigo(dano: int) -> int:
 
 
 func _ao_atacar():
+	if not estado_tatico.is_empty():
+		if _tatico_ativo():
+			_tatico_atacar()
+		return
 	if turno_ocupado or combate_encerrado:
 		return
 	turno_ocupado = true
@@ -582,6 +602,10 @@ func _ao_atacar():
 
 
 func _ao_defender():
+	if not estado_tatico.is_empty():
+		if _tatico_ativo():
+			_tatico_defender()
+		return
 	if turno_ocupado or combate_encerrado:
 		return
 	turno_ocupado = true
@@ -595,6 +619,10 @@ func _ao_defender():
 
 
 func _ao_usar_pocao():
+	if not estado_tatico.is_empty():
+		if _tatico_ativo():
+			_tatico_usar_item()
+		return
 	if turno_ocupado or combate_encerrado:
 		return
 	if vida_jogador >= vida_maxima_jogador:
@@ -845,6 +873,9 @@ func _atualizar_botoes_habilidades() -> void:
 
 # Executa a habilidade escolhida: cobra mana, aplica o efeito e passa o turno.
 func _ao_usar_habilidade(indice: int) -> void:
+	if not estado_tatico.is_empty():
+		rotulo_mensagem_tatica.text = "Use as habilidades do painel tático à direita."
+		return
 	if turno_ocupado or combate_encerrado:
 		return
 	if indice < 0 or indice >= habilidades_combate.size():
@@ -989,3 +1020,376 @@ func _salvar_personagem() -> void:
 func _material(cor: Color) -> ShaderMaterial:
 	# Marco 18: toda a cena usa o cel-shading com contorno.
 	return Cfg.criar_material(cor)
+
+
+# --- Marcos 38–46: painel tático da masmorra ---
+
+func _deve_usar_tatico() -> bool:
+	# Encontros reais de masmorra trazem um id; cenas abertas por testes ou
+	# por outros fluxos antigos continuam no combate clássico.
+	return TIPOS_TATICOS.has(tipo_encontro) and not id_encontro.is_empty() and not invencivel
+
+
+func _tatico_ativo() -> bool:
+	return not estado_tatico.is_empty() and not bool(estado_tatico.get("encerrado", false)) \
+		and not _tatico_finalizado
+
+
+func _iniciar_tatico() -> void:
+	dados_taticos = Tatico.carregar_dados()
+	if dados_taticos.is_empty():
+		return
+	var perfil := "agressivo"
+	if tipo_encontro == "arena":
+		perfil = "comandante"
+	elif nivel_inimigo >= 6:
+		perfil = "cauteloso"
+	var inimigos: Array = [{
+		"id": "inimigo_1",
+		"nome": nome_inimigo,
+		"vida": float(maxi(1, vida_maxima_inimigo)),
+		"dano": float(maxi(1, dano_inimigo)),
+		"destreza": float(12 + nivel_inimigo * 2),
+		"perfil": perfil,
+		"xp": maxi(1, recompensa_xp),
+		"x": 6,
+		"y": 3,
+	}]
+	estado_tatico = Tatico.criar_estado(personagem, inimigos, {
+		"seed": int(Time.get_unix_time_from_system()) + nivel_inimigo * 37,
+		"dados": dados_taticos,
+		"jogador_x": 0,
+		"jogador_y": 3,
+	})
+	_criar_painel_tatico()
+	Tatico.proximo_turno(estado_tatico)
+	_tatico_processar_inimigos()
+	_tatico_sincronizar()
+	rotulo_estado.text = "Combate tático: clique no tabuleiro para mover ou atacar."
+	_atualizar_tatico()
+
+
+func _criar_painel_tatico() -> void:
+	var camada := CanvasLayer.new()
+	camada.layer = 5
+	add_child(camada)
+	painel_tatico = PanelContainer.new()
+	painel_tatico.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	painel_tatico.offset_left = -392.0
+	painel_tatico.offset_right = -12.0
+	painel_tatico.offset_top = 78.0
+	painel_tatico.offset_bottom = -12.0
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.035, 0.045, 0.06, 0.96)
+	estilo.border_color = Color("d9b45a")
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(8)
+	painel_tatico.add_theme_stylebox_override("panel", estilo)
+	camada.add_child(painel_tatico)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 10)
+	margem.add_theme_constant_override("margin_right", 10)
+	margem.add_theme_constant_override("margin_top", 8)
+	margem.add_theme_constant_override("margin_bottom", 8)
+	painel_tatico.add_child(margem)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 6)
+	margem.add_child(coluna)
+
+	var titulo := Label.new()
+	titulo.text = "Tabuleiro Tático"
+	titulo.add_theme_font_size_override("font_size", 18)
+	titulo.add_theme_color_override("font_color", Color("e7c56b"))
+	coluna.add_child(titulo)
+	rotulo_tatico = Label.new()
+	rotulo_tatico.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_tatico.custom_minimum_size = Vector2(0.0, 72.0)
+	coluna.add_child(rotulo_tatico)
+
+	grade_tatica = GridContainer.new()
+	grade_tatica.columns = int(Tatico.regra(dados_taticos, "tamanho", 7.0))
+	grade_tatica.add_theme_constant_override("h_separation", 2)
+	grade_tatica.add_theme_constant_override("v_separation", 2)
+	coluna.add_child(grade_tatica)
+	botoes_grade.clear()
+	var tamanho := int(Tatico.regra(dados_taticos, "tamanho", 7.0))
+	for y in tamanho:
+		for x in tamanho:
+			var botao := Button.new()
+			botao.custom_minimum_size = Vector2(38.0, 34.0)
+			botao.text = "·"
+			botao.pressed.connect(_ao_celula_tatica.bind(x, y))
+			grade_tatica.add_child(botao)
+			botoes_grade["%d,%d" % [x, y]] = botao
+
+	var acoes := HFlowContainer.new()
+	acoes.add_theme_constant_override("h_separation", 4)
+	acoes.add_theme_constant_override("v_separation", 4)
+	_adicionar_botao_tatico(acoes, "Atacar", _tatico_atacar)
+	_adicionar_botao_tatico(acoes, "Defender", _tatico_defender)
+	_adicionar_botao_tatico(acoes, "Empurrar", _tatico_empurrar)
+	_adicionar_botao_tatico(acoes, "Item", _tatico_usar_item)
+	_adicionar_botao_tatico(acoes, "Fugir", _tatico_fugir)
+	_adicionar_botao_tatico(acoes, "Negociar", _tatico_negociar)
+	_adicionar_botao_tatico(acoes, "Encerrar turno", _tatico_encerrar_turno)
+	coluna.add_child(acoes)
+
+	var titulo_habilidades := Label.new()
+	titulo_habilidades.text = "Habilidades táticas (clique e depois no alvo)"
+	titulo_habilidades.add_theme_font_size_override("font_size", 12)
+	coluna.add_child(titulo_habilidades)
+	var habilidades := HFlowContainer.new()
+	habilidades.add_theme_constant_override("h_separation", 4)
+	habilidades.add_theme_constant_override("v_separation", 4)
+	for entrada in Tatico.habilidades(dados_taticos):
+		if not entrada is Dictionary:
+			continue
+		var hab: Dictionary = entrada
+		var botao := Button.new()
+		botao.text = str(hab.get("nome", hab.get("id", "Habilidade")))
+		botao.tooltip_text = "%s\nAlcance %d, área %d, mana %d" % [
+			str(hab.get("descricao", "")), int(hab.get("alcance", 1)),
+			int(hab.get("area", 0)), roundi(float(hab.get("mana", 0.0))),
+		]
+		botao.pressed.connect(_selecionar_habilidade_tatica.bind(str(hab.get("id", ""))))
+		habilidades.add_child(botao)
+	coluna.add_child(habilidades)
+
+	rotulo_mensagem_tatica = Label.new()
+	rotulo_mensagem_tatica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_mensagem_tatica.add_theme_color_override("font_color", Color("ffe1a8"))
+	rotulo_mensagem_tatica.custom_minimum_size = Vector2(0.0, 54.0)
+	coluna.add_child(rotulo_mensagem_tatica)
+
+
+func _adicionar_botao_tatico(pai: Control, texto: String, acao: Callable) -> Button:
+	var botao := Button.new()
+	botao.text = texto
+	botao.pressed.connect(acao)
+	pai.add_child(botao)
+	return botao
+
+
+func _selecionar_habilidade_tatica(habilidade_id: String) -> void:
+	habilidade_tatica = habilidade_id
+	var nome := habilidade_id
+	for entrada in Tatico.habilidades(dados_taticos):
+		if entrada is Dictionary and str(entrada.get("id", "")) == habilidade_id:
+			nome = str(entrada.get("nome", habilidade_id))
+	rotulo_mensagem_tatica.text = "Habilidade %s selecionada; clique no alvo." % nome
+
+
+func _ao_celula_tatica(x: int, y: int) -> void:
+	if not _tatico_ativo():
+		return
+	var atual := Tatico.turno_atual(estado_tatico)
+	if atual.is_empty() or str(atual.get("id", "")) != "jogador":
+		rotulo_mensagem_tatica.text = "Aguarde o turno dos inimigos."
+		return
+	var resultado: Dictionary
+	if not habilidade_tatica.is_empty():
+		resultado = Tatico.usar_habilidade(
+			estado_tatico, "jogador", habilidade_tatica, Vector2i(x, y), dados_taticos
+		)
+		habilidade_tatica = ""
+	else:
+		var ocupante := Tatico._ocupante(estado_tatico, x, y, "jogador")
+		if not ocupante.is_empty() and str(ocupante.get("time", "")) == "inimigo":
+			resultado = Tatico.atacar(estado_tatico, "jogador", str(ocupante.get("id", "")))
+		else:
+			resultado = Tatico.mover(estado_tatico, "jogador", Vector2i(x, y))
+	_tatico_aplicar(resultado)
+
+
+func _tatico_atacar() -> void:
+	if not _tatico_ativo():
+		return
+	var jogador := Tatico._unidade(estado_tatico, "jogador")
+	var alvo: Dictionary = {}
+	for unidade in estado_tatico.get("unidades", []):
+		if not unidade is Dictionary or str(unidade.get("time", "")) != "inimigo":
+			continue
+		if not Tatico._viva(unidade):
+			continue
+		if Tatico._distancia(jogador, unidade) <= 1:
+			alvo = unidade
+			break
+	if alvo.is_empty():
+		rotulo_mensagem_tatica.text = "Nenhum inimigo adjacente para atacar."
+		return
+	_tatico_aplicar(Tatico.atacar(estado_tatico, "jogador", str(alvo.get("id", ""))))
+
+
+func _tatico_defender() -> void:
+	if _tatico_ativo():
+		_tatico_aplicar(Tatico.defender(estado_tatico, "jogador"))
+
+
+func _tatico_empurrar() -> void:
+	if not _tatico_ativo():
+		return
+	var jogador := Tatico._unidade(estado_tatico, "jogador")
+	for unidade in estado_tatico.get("unidades", []):
+		if unidade is Dictionary and str(unidade.get("time", "")) == "inimigo" \
+			and Tatico._viva(unidade) and Tatico._distancia(jogador, unidade) <= 1:
+			_tatico_aplicar(Tatico.empurrar(estado_tatico, "jogador", str(unidade.get("id", ""))))
+			return
+	rotulo_mensagem_tatica.text = "Nenhum inimigo adjacente para empurrar."
+
+
+func _tatico_usar_item() -> void:
+	if not _tatico_ativo():
+		return
+	var item := SistemaInventario.buscar_item(catalogo_itens, ID_POCAO_VIDA)
+	var quantidade := int(personagem.get("inventario", {}).get(ID_POCAO_VIDA, 0))
+	if item.is_empty() or quantidade <= 0:
+		rotulo_mensagem_tatica.text = "Você não tem um preparado de cura."
+		return
+	if not SistemaInventario.remover_item(personagem, ID_POCAO_VIDA, 1):
+		return
+	_salvar_personagem()
+	_tatico_aplicar(Tatico.usar_item(estado_tatico, "jogador"))
+
+
+func _tatico_fugir() -> void:
+	if _tatico_ativo():
+		_tatico_aplicar(Tatico.fugir(estado_tatico, "jogador"))
+
+
+func _tatico_negociar() -> void:
+	if not _tatico_ativo():
+		return
+	_tatico_aplicar(Tatico.negociar(estado_tatico, "persuasao", personagem, dados_taticos))
+
+
+func _tatico_encerrar_turno() -> void:
+	if not _tatico_ativo():
+		return
+	Tatico.proximo_turno(estado_tatico)
+	_tatico_processar_inimigos()
+	_tatico_sincronizar()
+	_atualizar_tatico()
+	if not _tatico_ativo():
+		_tatico_concluir()
+
+
+func _tatico_processar_inimigos() -> void:
+	if not _tatico_ativo():
+		return
+	for i in 24:
+		var atual := Tatico.turno_atual(estado_tatico)
+		if atual.is_empty() or str(atual.get("time", "")) == "jogador":
+			break
+		Tatico.turno_ia(estado_tatico, dados_taticos)
+		if bool(estado_tatico.get("encerrado", false)):
+			break
+		Tatico.proximo_turno(estado_tatico)
+
+
+func _tatico_aplicar(resultado: Dictionary) -> void:
+	rotulo_mensagem_tatica.text = str(resultado.get("texto", ""))
+	_tatico_sincronizar()
+	_atualizar_tatico()
+	if not _tatico_ativo():
+		_tatico_concluir()
+
+
+func _tatico_sincronizar() -> void:
+	var jogador := Tatico._unidade(estado_tatico, "jogador")
+	if not jogador.is_empty():
+		vida_maxima_jogador = maxi(1, roundi(float(jogador.get("vida_maxima", 1.0))))
+		vida_jogador = clampi(roundi(float(jogador.get("vida", 0.0))), 0, vida_maxima_jogador)
+	var inimigo: Dictionary = {}
+	for unidade in estado_tatico.get("unidades", []):
+		if unidade is Dictionary and str(unidade.get("time", "")) == "inimigo":
+			inimigo = unidade
+			break
+	if not inimigo.is_empty():
+		vida_maxima_inimigo = maxi(1, roundi(float(inimigo.get("vida_maxima", 1.0))))
+		vida_inimigo = clampi(roundi(float(inimigo.get("vida", 0.0))), 0, vida_maxima_inimigo)
+	_atualizar_barras()
+
+
+func _atualizar_tatico() -> void:
+	if estado_tatico.is_empty() or grade_tatica == null:
+		return
+	rotulo_tatico.text = Tatico.resumo(estado_tatico)
+	var tamanho := int(estado_tatico.get("tamanho", 7))
+	for y in tamanho:
+		for x in tamanho:
+			var chave := "%d,%d" % [x, y]
+			var botao: Button = botoes_grade.get(chave)
+			if botao == null:
+				continue
+			var texto := "·"
+			var cor := Color("9aa4b2")
+			var ocupante := Tatico._ocupante(estado_tatico, x, y)
+			if Tatico._obstaculo(estado_tatico, x, y):
+				texto = "▦"
+				cor = Color("7a6f63")
+			else:
+				var superf := Tatico.superficie(estado_tatico, x, y)
+				match superf:
+					"fogo":
+						texto = "✹"
+						cor = Color("ff8a5c")
+					"gelo":
+						texto = "❄"
+						cor = Color("9fe6ff")
+					"agua":
+						texto = "≈"
+						cor = Color("6fa8ff")
+					"veneno":
+						texto = "☣"
+						cor = Color("9fd66f")
+					"lama":
+						texto = "▒"
+						cor = Color("a68a5c")
+					"sombra":
+						texto = "◒"
+						cor = Color("9d8ec9")
+				if Tatico._elevado(estado_tatico, x, y) and texto == "·":
+					texto = "▲"
+					cor = Color("c8b98a")
+			if not ocupante.is_empty():
+				if str(ocupante.get("id", "")) == "jogador":
+					texto = "@"
+					cor = Color("7fd6ff")
+				elif bool(ocupante.get("rendido", false)):
+					texto = "R"
+					cor = Color("c8c8c8")
+				elif bool(ocupante.get("caido", false)):
+					texto = "†"
+					cor = Color("8a5a5a")
+				else:
+					texto = "E"
+					cor = Color("ff8a7a")
+			botao.text = texto
+			botao.add_theme_color_override("font_color", cor)
+			botao.tooltip_text = "Célula (%d,%d)%s" % [
+				x, y, (" — obstáculo" if Tatico._obstaculo(estado_tatico, x, y) else "")
+			]
+
+
+func _tatico_concluir() -> void:
+	if _tatico_finalizado:
+		return
+	_tatico_finalizado = true
+	var resultado := Tatico.resultado(estado_tatico)
+	_tatico_sincronizar()
+	if bool(resultado.get("fuga", false)):
+		_salvar_personagem()
+		rotulo_estado.text = "Você escapa do encontro."
+		await get_tree().create_timer(0.8).timeout
+		get_tree().change_scene_to_file(cena_retorno)
+		return
+	if bool(resultado.get("vitoria", false)):
+		recompensa_xp = maxi(1, int(resultado.get("xp", recompensa_xp)))
+		rotulo_estado.text = "O tabuleiro está vencido. Recompensa: %d XP." % recompensa_xp
+		if bool(resultado.get("negociado", false)):
+			rotulo_estado.text = "Rendição aceita: a masmorra recorda sua misericórdia."
+		_finalizar_combate(true, true)
+	else:
+		vida_jogador = 0
+		rotulo_estado.text = "O tabuleiro foi perdido."
+		_finalizar_combate(false, true)

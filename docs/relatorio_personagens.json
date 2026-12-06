@@ -1,0 +1,1404 @@
+{
+  "contrato": {
+    "versao": 1,
+    "fonte": "Quaternius Universal Base Characters / Universal Animation Library",
+    "total_ossos": 65,
+    "ossos": [
+      "root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "neck_01",
+      "Head",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "index_04_leaf_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "middle_04_leaf_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "pinky_04_leaf_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "ring_04_leaf_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "thumb_04_leaf_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "index_04_leaf_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "middle_04_leaf_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "pinky_04_leaf_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "ring_04_leaf_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "thumb_04_leaf_r",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "ball_leaf_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "ball_leaf_r"
+    ],
+    "regioes": {
+      "raiz": [
+        "root",
+        "pelvis"
+      ],
+      "tronco": [
+        "spine_01",
+        "spine_02",
+        "spine_03"
+      ],
+      "cabeca": [
+        "neck_01",
+        "Head"
+      ],
+      "braco_esquerdo": [
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l"
+      ],
+      "braco_direito": [
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r"
+      ],
+      "perna_esquerda": [
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l"
+      ],
+      "perna_direita": [
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ]
+    },
+    "sockets": {
+      "socket_mao_d": {
+        "osso": "hand_r",
+        "uso": "arma principal"
+      },
+      "socket_mao_e": {
+        "osso": "hand_l",
+        "uso": "escudo/off-hand"
+      },
+      "socket_costas": {
+        "osso": "spine_03",
+        "uso": "arco, cajado, capa"
+      },
+      "socket_cintura": {
+        "osso": "pelvis",
+        "uso": "bolsa, machado"
+      },
+      "socket_cabeca": {
+        "osso": "Head",
+        "uso": "elmo, chapeu"
+      },
+      "socket_peito": {
+        "osso": "spine_02",
+        "uso": "amuleto, insignia"
+      }
+    },
+    "animacoes_ual": [
+      "A_TPose",
+      "Crouch_Fwd_Loop",
+      "Crouch_Idle_Loop",
+      "Dance_Loop",
+      "Death01",
+      "Driving_Loop",
+      "Fixing_Kneeling",
+      "Hit_Chest",
+      "Hit_Head",
+      "Idle_Loop",
+      "Idle_Talking_Loop",
+      "Idle_Torch_Loop",
+      "Interact",
+      "Jog_Fwd_Loop",
+      "Jump_Land",
+      "Jump_Loop",
+      "Jump_Start",
+      "PickUp_Table",
+      "Pistol_Aim_Down",
+      "Pistol_Aim_Neutral",
+      "Pistol_Aim_Up",
+      "Pistol_Idle_Loop",
+      "Pistol_Reload",
+      "Pistol_Shoot",
+      "Punch_Cross",
+      "Punch_Jab",
+      "Push_Loop",
+      "Roll",
+      "Sitting_Enter",
+      "Sitting_Exit",
+      "Sitting_Idle_Loop",
+      "Sitting_Talking_Loop",
+      "Spell_Simple_Enter",
+      "Spell_Simple_Exit",
+      "Spell_Simple_Idle_Loop",
+      "Spell_Simple_Shoot",
+      "Sprint_Loop",
+      "Swim_Fwd_Loop",
+      "Swim_Idle_Loop",
+      "Sword_Attack",
+      "Sword_Idle",
+      "Walk_Formal_Loop",
+      "Walk_Loop"
+    ],
+    "total_animacoes_ual": 43
+  },
+  "modelos": [
+    {
+      "arquivo": "assets\\characters\\Superhero_Male_FullBody.gltf",
+      "peso_mb": 0.05,
+      "triangulos": 14318,
+      "vertices": 8483,
+      "caixa": [
+        1.859,
+        1.82,
+        0.291
+      ],
+      "altura_m": 1.82,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Eyebrows",
+        "Eyes",
+        "SuperHero_Male"
+      ],
+      "materiais": 3,
+      "texturas": 7,
+      "imagens": [
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4225
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1534
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 15
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 35
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4153
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1352
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3078
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 0.01,
+        "angulo_maximo_graus": 0.04,
+        "translacao_maxima_m": 0.0,
+        "ossos_acima_de_10_graus": 0
+      },
+      "rotulo": "humano Masculino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\characters\\Superhero_Female_FullBody.gltf",
+      "peso_mb": 0.05,
+      "triangulos": 15060,
+      "vertices": 8844,
+      "caixa": [
+        1.669,
+        1.775,
+        0.303
+      ],
+      "altura_m": 1.775,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Eyebrows",
+        "Eyes",
+        "Superhero_Female"
+      ],
+      "materiais": 3,
+      "texturas": 7,
+      "imagens": [
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4600
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1689
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 15
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 35
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3848
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1288
+        },
+        {
+          "nome": "",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3200
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 2.32,
+        "angulo_maximo_graus": 13.07,
+        "translacao_maxima_m": 0.0647,
+        "ossos_acima_de_10_graus": 4
+      },
+      "rotulo": "humano Feminino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\characters\\characters - fantasy races kit Quaternius\\Elf_Male.glb",
+      "peso_mb": 9.92,
+      "triangulos": 13153,
+      "vertices": 7955,
+      "caixa": [
+        1.864,
+        1.895,
+        0.375
+      ],
+      "altura_m": 1.895,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Elf_Male_Body",
+        "Elf_Male_Eyes",
+        "Elf_Male_Hair",
+        "Elf_Male_Horns"
+      ],
+      "materiais": 3,
+      "texturas": 8,
+      "imagens": [
+        {
+          "nome": "T_Elf_Male_Normal",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3389
+        },
+        {
+          "nome": "T_Elf_Male_BaseColor_1",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 839
+        },
+        {
+          "nome": "T_Elf_Male_Roughness",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 90
+        },
+        {
+          "nome": "T_Eye_Normal",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 15
+        },
+        {
+          "nome": "T_Eye_Green",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 35
+        },
+        {
+          "nome": "T_FantasyHair_Normal.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4431
+        },
+        {
+          "nome": "T_FantasyHair_BaseColor_1.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 588
+        },
+        {
+          "nome": "T_FantasyHair_Roughness.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 58
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 3.66,
+        "angulo_maximo_graus": 16.85,
+        "translacao_maxima_m": 0.0425,
+        "ossos_acima_de_10_graus": 7
+      },
+      "rotulo": "elfo Masculino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\characters\\characters - fantasy races kit Quaternius\\Elf_Female.glb",
+      "peso_mb": 10.95,
+      "triangulos": 12990,
+      "vertices": 7731,
+      "caixa": [
+        1.504,
+        1.812,
+        0.296
+      ],
+      "altura_m": 1.812,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Elf_Female_Body",
+        "Elf_Female_Eyes",
+        "Elf_Female_Hair",
+        "Elf_Male_Horns"
+      ],
+      "materiais": 3,
+      "texturas": 8,
+      "imagens": [
+        {
+          "nome": "T_Elf_Female_Normal",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3346
+        },
+        {
+          "nome": "T_Elf_Female_BaseColor_1.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 729
+        },
+        {
+          "nome": "T_Elf_Female_Roughness.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1367
+        },
+        {
+          "nome": "T_Eye_Normal.png",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 15
+        },
+        {
+          "nome": "T_Eye_Green",
+          "tamanho": [
+            256,
+            256
+          ],
+          "kb": 35
+        },
+        {
+          "nome": "T_FantasyHair_Normal.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4431
+        },
+        {
+          "nome": "T_FantasyHair_BaseColor_1.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 588
+        },
+        {
+          "nome": "T_FantasyHair_Roughness.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 58
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 3.99,
+        "angulo_maximo_graus": 18.92,
+        "translacao_maxima_m": 0.0746,
+        "ossos_acima_de_10_graus": 6
+      },
+      "rotulo": "elfo Feminino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\characters\\characters - fantasy races kit Quaternius\\Orc_Male.glb",
+      "peso_mb": 10.71,
+      "triangulos": 12704,
+      "vertices": 7738,
+      "caixa": [
+        1.864,
+        1.848,
+        0.411
+      ],
+      "altura_m": 1.848,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Orc_Male_Body",
+        "Orc_Male_Eyes",
+        "Orc_Male_Hair"
+      ],
+      "materiais": 3,
+      "texturas": 7,
+      "imagens": [
+        {
+          "nome": "T_Orc_Male_Normal",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3464
+        },
+        {
+          "nome": "T_Orc_Male_BaseColor_1",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 634
+        },
+        {
+          "nome": "T_Orc_Male_Roughness",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 911
+        },
+        {
+          "nome": "T_Eye_Orc",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 118
+        },
+        {
+          "nome": "T_FantasyHair_Normal.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4431
+        },
+        {
+          "nome": "T_FantasyHair_BaseColor_1.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 588
+        },
+        {
+          "nome": "T_FantasyHair_Roughness.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 58
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 3.66,
+        "angulo_maximo_graus": 16.85,
+        "translacao_maxima_m": 0.0425,
+        "ossos_acima_de_10_graus": 7
+      },
+      "rotulo": "orc Masculino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\characters\\characters - fantasy races kit Quaternius\\Orc_Female.glb",
+      "peso_mb": 11.45,
+      "triangulos": 13407,
+      "vertices": 8254,
+      "caixa": [
+        1.504,
+        1.747,
+        0.508
+      ],
+      "altura_m": 1.747,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Orc_Female_Body",
+        "Orc_Female_Eyes",
+        "Orc_Female_Hair"
+      ],
+      "materiais": 3,
+      "texturas": 7,
+      "imagens": [
+        {
+          "nome": "T_Orc_Female_Normal",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 3486
+        },
+        {
+          "nome": "T_Orc_Female_BaseColor_1",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 528
+        },
+        {
+          "nome": "T_Orc_Female_Roughness",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 1738
+        },
+        {
+          "nome": "T_Eye_Orc",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 118
+        },
+        {
+          "nome": "T_FantasyHair_Normal.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 4431
+        },
+        {
+          "nome": "T_FantasyHair_BaseColor_1.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 588
+        },
+        {
+          "nome": "T_FantasyHair_Roughness.png",
+          "tamanho": [
+            2048,
+            2048
+          ],
+          "kb": 58
+        }
+      ],
+      "animacoes": [],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rest_pose_vs_referencia": {
+        "ossos_comparados": 65,
+        "angulo_medio_graus": 3.99,
+        "angulo_maximo_graus": 18.92,
+        "translacao_maxima_m": 0.0746,
+        "ossos_acima_de_10_graus": 6
+      },
+      "rotulo": "orc Feminino",
+      "problemas": []
+    },
+    {
+      "arquivo": "assets\\animations\\UAL1_Standard.glb",
+      "peso_mb": 7.27,
+      "triangulos": 13744,
+      "vertices": 8546,
+      "caixa": [
+        1.944,
+        1.829,
+        0.37
+      ],
+      "altura_m": 1.829,
+      "ossos": 65,
+      "ossos_nomes": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_04_leaf_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_04_leaf_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_04_leaf_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_04_leaf_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_04_leaf_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_04_leaf_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_04_leaf_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_04_leaf_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "ball_leaf_l",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "ball_leaf_r"
+      ],
+      "contrato_ok": true,
+      "ordem_ok": true,
+      "malhas_skinnadas": [
+        "Mannequin"
+      ],
+      "materiais": 2,
+      "texturas": 0,
+      "imagens": [],
+      "animacoes": [
+        "A_TPose",
+        "Crouch_Fwd_Loop",
+        "Crouch_Idle_Loop",
+        "Dance_Loop",
+        "Death01",
+        "Driving_Loop",
+        "Fixing_Kneeling",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Torch_Loop",
+        "Interact",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "PickUp_Table",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sitting_Idle_Loop",
+        "Sitting_Talking_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Sword_Attack",
+        "Sword_Idle",
+        "Walk_Formal_Loop",
+        "Walk_Loop"
+      ],
+      "escala_armature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotulo": "UAL",
+      "problemas": []
+    }
+  ],
+  "animacoes_ual": [
+    "A_TPose",
+    "Crouch_Fwd_Loop",
+    "Crouch_Idle_Loop",
+    "Dance_Loop",
+    "Death01",
+    "Driving_Loop",
+    "Fixing_Kneeling",
+    "Hit_Chest",
+    "Hit_Head",
+    "Idle_Loop",
+    "Idle_Talking_Loop",
+    "Idle_Torch_Loop",
+    "Interact",
+    "Jog_Fwd_Loop",
+    "Jump_Land",
+    "Jump_Loop",
+    "Jump_Start",
+    "PickUp_Table",
+    "Pistol_Aim_Down",
+    "Pistol_Aim_Neutral",
+    "Pistol_Aim_Up",
+    "Pistol_Idle_Loop",
+    "Pistol_Reload",
+    "Pistol_Shoot",
+    "Punch_Cross",
+    "Punch_Jab",
+    "Push_Loop",
+    "Roll",
+    "Sitting_Enter",
+    "Sitting_Exit",
+    "Sitting_Idle_Loop",
+    "Sitting_Talking_Loop",
+    "Spell_Simple_Enter",
+    "Spell_Simple_Exit",
+    "Spell_Simple_Idle_Loop",
+    "Spell_Simple_Shoot",
+    "Sprint_Loop",
+    "Swim_Fwd_Loop",
+    "Swim_Idle_Loop",
+    "Sword_Attack",
+    "Sword_Idle",
+    "Walk_Formal_Loop",
+    "Walk_Loop"
+  ]
+}

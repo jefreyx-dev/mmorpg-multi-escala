@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prévia — ícones 2D</title>
+<style>
+  :root{
+    --bg:#0d1116; --tile:#161c24; --tile2:#11161d; --line:#2a3442;
+    --ink:#e9eef5; --muted:#8b98a8; --cream:#ffe9c4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:48px;background:
+    radial-gradient(1200px 700px at 20% -10%, #1c2830 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, #241a2e 0%, transparent 55%),
+    var(--bg);
+    color:var(--ink);font-family:"Bahnschrift","Arial Narrow",Arial,sans-serif}
+  h1{font-size:26px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px}
+  p.sub{margin:0 0 34px;color:var(--muted);font-size:13px;letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;max-width:900px}
+  .card{background:linear-gradient(180deg,var(--tile),var(--tile2));border:1px solid var(--line);
+    border-radius:14px;padding:16px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0;background:
+    linear-gradient(135deg,rgba(255,255,255,.06),transparent 40%);pointer-events:none}
+  .frame{aspect-ratio:1;border-radius:10px;background:#0a0e13;border:1px solid #263141;
+    display:grid;place-items:center;position:relative;overflow:hidden}
+  .frame::after{content:"";position:absolute;inset:0;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.75);pointer-events:none}
+  .frame img{width:78%;height:78%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+  .label{margin-top:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .label b{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .label span{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  .rarity{position:absolute;top:10px;right:10px;width:10px;height:10px;transform:rotate(45deg);
+    border:2px solid #ffd23f;box-shadow:0 0 12px rgba(255,210,63,.45)}
+</style>
+</head>
+<body>
+  <h1>Linguagem de ícones — célula + low-poly</h1>
+  <p class="sub">Marco 30 · silhueta escura, facetas chapadas, brilho creme, rim quente e moldura de raridade</p>
+  <div class="grid">
+    <div class="card"><div class="frame"><img src="icons/icone_arma.svg" alt=""></div><div class="label"><b>Arma</b><span>periwinkle</span></div><div class="rarity" style="border-color:#5aa9ff;box-shadow:0 0 12px rgba(90,169,255,.5)"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_armadura.svg" alt=""></div><div class="label"><b>Armadura</b><span>âmbar</span></div><div class="rarity" style="border-color:#ff9f43;box-shadow:0 0 12px rgba(255,159,67,.5)"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_acessorio.svg" alt=""></div><div class="label"><b>Acessório</b><span>violeta</span></div><div class="rarity" style="border-color:#c07cff;box-shadow:0 0 12px rgba(192,124,255,.5)"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_consumivel.svg" alt=""></div><div class="label"><b>Consumível</b><span>esmeralda</span></div><div class="rarity" style="border-color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.5)"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_material.svg" alt=""></div><div class="label"><b>Material</b><span>cobre</span></div><div class="rarity"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_ferramenta.svg" alt=""></div><div class="label"><b>Ferramenta</b><span>coral</span></div><div class="rarity"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_achado.svg" alt=""></div><div class="label"><b>Achado raro</b><span>ciano</span></div><div class="rarity" style="border-color:#7fe6e0;box-shadow:0 0 12px rgba(127,230,224,.55)"></div></div>
+    <div class="card"><div class="frame"><img src="icons/icone_outro.svg" alt=""></div><div class="label"><b>Item</b><span>creme</span></div><div class="rarity" style="border-color:#b8b8b8"></div></div>
+  </div>
+</body>
+</html>

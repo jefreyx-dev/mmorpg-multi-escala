@@ -2,9 +2,17 @@
 # Não depende de arquivos de arte: cada categoria ganha um glifo medieval e
 # cada raridade ganha uma moldura colorida. Assim o inventário continua legível
 # mesmo quando novos itens são adicionados ao catálogo.
+#
+# Marco 30 / estilo 2D: quando o SVG da categoria existe em
+# res://assets/ui/icons/, ele é rasterizado em runtime (Image.load_svg_from_buffer)
+# e desenhado sobre a célula. O desenho procedural abaixo continua como fallback,
+# então o inventário nunca fica sem ícone.
 extends Control
 
 const Sistema := preload("res://scripts/icone_item_sistema.gd")
+const PASTA_ICONES := "res://assets/ui/icons/"
+
+static var _cache_texturas: Dictionary = {}
 
 var item_id := ""
 var categoria := "outro"
@@ -36,31 +44,40 @@ func _draw() -> void:
 	if lado <= 0.0:
 		lado = 52.0
 	var caixa := Rect2(Vector2(2.0, 2.0), Vector2(lado - 4.0, lado - 4.0))
-	# Fundo escuro com leve tom da categoria e moldura da raridade.
-	draw_rect(caixa, Color(0.055, 0.06, 0.075, 0.94), true)
+	# Fundo em duas chapas (cel de interface) + moldura da raridade.
+	draw_rect(caixa, Color(0.045, 0.05, 0.065, 0.96), true)
+	draw_rect(Rect2(caixa.position, Vector2(caixa.size.x, caixa.size.y * 0.42)),
+		Color(1.0, 1.0, 1.0, 0.03), true)
 	draw_rect(caixa, _cor_raridade, false, 2.0)
 	var interno := caixa.grow(-5.0)
 	draw_rect(interno, Color(_cor_categoria, 0.10), true)
+	# Halo frio atrás do item: separa a silhueta do fundo escuro.
+	draw_circle(Vector2(lado * 0.5, lado * 0.55), lado * 0.30,
+		Color(_cor_categoria, 0.10))
 
 	var centro := Vector2(lado * 0.5, lado * 0.5)
 	var escala := lado * 0.30
-	match categoria:
-		"arma":
-			_desenhar_arma(centro, escala)
-		"armadura":
-			_desenhar_armadura(centro, escala)
-		"acessorio":
-			_desenhar_acessorio(centro, escala)
-		"consumivel":
-			_desenhar_consumivel(centro, escala)
-		"material":
-			_desenhar_material(centro, escala)
-		"ferramenta":
-			_desenhar_ferramenta(centro, escala)
-		"achado":
-			_desenhar_achado(centro, escala)
-		_:
-			_desenhar_saco(centro, escala)
+	var textura := _textura_categoria(categoria)
+	if textura != null:
+		draw_texture_rect(textura, caixa.grow(-6.0), false)
+	else:
+		match categoria:
+			"arma":
+				_desenhar_arma(centro, escala)
+			"armadura":
+				_desenhar_armadura(centro, escala)
+			"acessorio":
+				_desenhar_acessorio(centro, escala)
+			"consumivel":
+				_desenhar_consumivel(centro, escala)
+			"material":
+				_desenhar_material(centro, escala)
+			"ferramenta":
+				_desenhar_ferramenta(centro, escala)
+			"achado":
+				_desenhar_achado(centro, escala)
+			_:
+				_desenhar_saco(centro, escala)
 
 	# Canto de raridade: um pequeno losango no canto superior direito.
 	var canto := Vector2(lado - 9.0, 9.0)
@@ -75,6 +92,21 @@ func _draw() -> void:
 		var selo := Vector2(lado - 11.0, lado - 11.0)
 		draw_circle(selo, 7.5, Color(0.02, 0.02, 0.03, 0.92))
 		draw_arc(selo, 7.5, 0.0, TAU, 20, _cor_raridade, 1.5, true)
+
+
+static func _textura_categoria(cat: String) -> Texture2D:
+	if _cache_texturas.has(cat):
+		return _cache_texturas[cat] as Texture2D
+	var caminho := PASTA_ICONES + "icone_%s.svg" % cat
+	var textura: Texture2D = null
+	if FileAccess.file_exists(caminho):
+		var bytes := FileAccess.get_file_as_bytes(caminho)
+		if not bytes.is_empty():
+			var imagem := Image.new()
+			if imagem.load_svg_from_buffer(bytes, 2.0) == OK:
+				textura = ImageTexture.create_from_image(imagem)
+	_cache_texturas[cat] = textura
+	return textura
 
 
 func _desenhar_arma(centro: Vector2, e: float) -> void:

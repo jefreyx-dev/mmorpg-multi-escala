@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prancha de estilo 2D/UI — cel + low-poly</title>
+<style>
+  :root{
+    --bg:#080b10; --panel:#10161d; --panel2:#0c1218; --line:#26313e;
+    --ink:#e9eef5; --muted:#8d9aab; --cream:#ffe9c4; --warm:#ffb35c;
+    --coral:#ff5a5f; --magenta:#ff2e88; --violet:#b06bff; --peri:#7fa8ff;
+    --cyan:#4fe6df; --teal:#2fbfa0; --lime:#9bd94a; --olive:#6b8f3f;
+    --peach:#ffb38a; --butter:#ffe6b8; --plum:#3a1f3d; --navy:#221a2e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"Bahnschrift","Arial Narrow",Arial,sans-serif;
+    background:
+      radial-gradient(1100px 700px at 12% -8%, #16212a 0%, transparent 58%),
+      radial-gradient(900px 600px at 100% 8%, #231a2d 0%, transparent 55%),
+      radial-gradient(1200px 800px at 50% 110%, #101a16 0%, transparent 60%),
+      var(--bg);
+    padding:56px 64px 72px;
+  }
+  .wrap{max-width:1320px;margin:0 auto}
+  .eyebrow{font-size:12px;letter-spacing:.30em;text-transform:uppercase;color:var(--warm);margin-bottom:14px}
+  h1{font-size:52px;line-height:.98;letter-spacing:-.01em;margin:0 0 18px;max-width:1040px;font-weight:700}
+  h1 em{font-style:normal;color:var(--cream)}
+  .lede{font-size:17px;line-height:1.5;color:#b8c4d2;max-width:900px;margin:0 0 26px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:52px}
+  .chip{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#aeb9c8;
+    border:1px solid var(--line);background:#0d131a;border-radius:999px;padding:8px 14px}
+  .chip b{color:var(--cream);font-weight:600}
+
+  section{margin-top:56px}
+  .sec-head{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:26px}
+  .num{font-size:12px;letter-spacing:.2em;color:var(--warm);min-width:42px}
+  h2{font-size:22px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:600}
+  .sec-head p{margin:0 0 0 auto;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+
+  .split{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:18px;padding:22px;position:relative;overflow:hidden}
+  .panel::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.045),transparent 42%);pointer-events:none}
+  .panel h3{margin:0 0 6px;font-size:14px;letter-spacing:.16em;text-transform:uppercase}
+  .panel p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+
+  .orb-lab{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center}
+  .orb-lab .orb{width:220px;height:220px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+  .sw{border-radius:12px;border:1px solid rgba(255,255,255,.10);padding:10px 10px 9px;min-height:66px;
+    display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+  .sw::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.20),transparent 42%)}
+  .sw b{font-size:9px;letter-spacing:.10em;text-transform:uppercase;position:relative;z-index:1;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw span{font-size:8.5px;letter-spacing:.06em;opacity:.85;position:relative;z-index:1;
+    font-family:Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw.dark b,.sw.dark span{color:#f2eadf}
+
+  .recipe{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .recipe.vertical{grid-template-columns:1fr;gap:10px}
+  .recipe.vertical .step{display:grid;grid-template-columns:44px 1fr;column-gap:12px;align-items:start}
+  .recipe.vertical .step .k{grid-row:1 / span 2}
+  .recipe.vertical .step b{grid-column:2;margin-top:0}
+  .recipe.vertical .step p{grid-column:2}
+  .recipe.vertical .band{grid-column:2;margin-top:6px}
+  .step{background:#0b1117;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step .k{font-size:10px;letter-spacing:.18em;color:var(--warm);text-transform:uppercase}
+  .step b{display:block;margin:7px 0 4px;font-size:15px}
+  .step p{font-size:12px;line-height:1.45;color:var(--muted);margin:0}
+  .band{display:flex;gap:6px;margin-top:12px}
+  .band i{height:10px;flex:1;border-radius:3px;display:block}
+
+  .portraits{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .portrait{background:#0c1218;border:1px solid var(--line);border-radius:18px;padding:10px;position:relative;overflow:hidden}
+  .portrait img{width:100%;display:block;border-radius:12px}
+  .portrait .cap{display:flex;justify-content:space-between;gap:8px;padding:12px 6px 4px}
+  .portrait .cap b{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  .portrait .cap span{font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+
+  .map-frame{border:1px solid var(--line);border-radius:22px;overflow:hidden;position:relative;background:#070a0d}
+  .map-frame img{width:100%;display:block}
+  .map-frame .tag{position:absolute;top:18px;left:20px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+    color:#dce7f1;background:rgba(8,12,16,.62);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px;backdrop-filter:blur(6px)}
+  .map-notes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+  .note{background:#0b1117;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .note b{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+  .note p{font-size:12px;line-height:1.45;color:var(--muted);margin:0}
+  .note .dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:7px;transform:translateY(1px)}
+
+  .icons{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+  .icon{background:linear-gradient(180deg,#161c24,#0d1218);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .icon .box{aspect-ratio:1;border-radius:10px;background:#080c11;border:1px solid #202a36;display:grid;place-items:center;position:relative;overflow:hidden}
+  .icon .box::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 28px rgba(0,0,0,.8)}
+  .icon img{width:80%;height:80%;position:relative;z-index:1;filter:drop-shadow(0 7px 10px rgba(0,0,0,.55))}
+  .icon p{margin:9px 2px 0;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#b9c4d2;text-align:center}
+
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .rule{background:#0b1117;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .rule b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:7px;color:var(--cream)}
+  .rule p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .rule .no{color:#ff8a8a}
+  .rule .yes{color:#9be6a8}
+
+  .footer{margin-top:54px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:24px;color:var(--muted);font-size:11px;letter-spacing:.10em;text-transform:uppercase}
+  .footer b{color:var(--cream)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">MMORPG multi-escala · direção de arte 2D / UI</div>
+  <h1>Cel + low-poly: o mesmo material,<br><em>duas temperaturas.</em></h1>
+  <p class="lede">Personagens e ícones saturados, facetados e com brilho creme — a leitura da referência.
+  O mapa desce a temperatura: verdes fechados, névoa fria e pedra cinza-azulada. As janelas quentes são o único ponto quente,
+  e o personagem claro precisa continuar legível no escuro.</p>
+  <div class="chips">
+    <span class="chip"><b>06/12/2026</b></span>
+    <span class="chip">Marco <b>30 · 35 · 36</b></span>
+    <span class="chip">Fonte: <b>SVG procedural</b></span>
+    <span class="chip">Pipeline: <b>cel-shading + low-poly</b></span>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="num">01</span><h2>DNA da referência</h2><p>O que se repete em todo asset</p></div>
+    <div class="split">
+      <div class="panel">
+        <div class="orb-lab">
+          <img class="orb" src="icons/icone_achado.svg" alt="Orbe facetado">
+          <div>
+            <h3>A receita do material</h3>
+            <p>Forma fechada, facetas grandes, três bandas de luz e um brilho creme grande no canto superior esquerdo.
+            Contorno escuro fino, sem gradiente dentro da faceta.</p>
+            <div class="recipe" style="grid-template-columns:1fr;margin-top:16px">
+              <div class="step" style="padding:12px">
+                <span class="k">Banda 01 · luz</span>
+                <div class="band"><i style="background:#c8fffb"></i><i style="background:#4fe6df"></i><i style="background:#1f9a96"></i><i style="background:#0e4e4c"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="swatches" style="margin-top:20px">
+          <div class="sw" style="background:#ff5a5f"><b>Coral</b><span>#FF5A5F</span></div>
+          <div class="sw" style="background:#ff2e88"><b>Magenta</b><span>#FF2E88</span></div>
+          <div class="sw" style="background:#b06bff"><b>Violeta</b><span>#B06BFF</span></div>
+          <div class="sw" style="background:#7fa8ff"><b>Periwinkle</b><span>#7FA8FF</span></div>
+          <div class="sw" style="background:#4fe6df"><b>Ciano</b><span>#4FE6DF</span></div>
+          <div class="sw" style="background:#2fbfa0"><b>Turquesa</b><span>#2FBFA0</span></div>
+          <div class="sw" style="background:#9bd94a"><b>Lima</b><span>#9BD94A</span></div>
+          <div class="sw" style="background:#6b8f3f"><b>Oliva</b><span>#6B8F3F</span></div>
+          <div class="sw" style="background:#ffb38a"><b>Pêssego</b><span>#FFB38A</span></div>
+          <div class="sw" style="background:#ffe6b8"><b>Manteiga</b><span>#FFE6B8</span></div>
+          <div class="sw dark" style="background:#3a1f3d"><b>Ameixa</b><span>#3A1F3D</span></div>
+          <div class="sw dark" style="background:#221a2e"><b>Navy</b><span>#221A2E</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Três decisões que fazem o estilo</h3>
+        <p style="margin-bottom:16px">Se uma delas cair, o asset deixa de pertencer à família.</p>
+        <div class="recipe vertical">
+          <div class="step">
+            <span class="k">01</span><b>Faceta, não gradiente</b>
+            <p>A luz quebra em 2–4 chapas duras. Nada de airbrush, ruído ou reflexo especular.</p>
+            <div class="band"><i style="background:#ffe9c4"></i><i style="background:#ffb38a"></i><i style="background:#b06bff"></i></div>
+          </div>
+          <div class="step">
+            <span class="k">02</span><b>Brilho creme</b>
+            <p>Uma única mancha clara, grande e assimétrica, no canto superior esquerdo. É a assinatura da referência.</p>
+            <div class="band"><i style="background:#ffe9c4;flex:2"></i><i style="background:#4fe6df"></i></div>
+          </div>
+          <div class="step">
+            <span class="k">03</span><b>Contorno ameixa</b>
+            <p>Silhueta com <b>#1A1020</b>, nunca preto puro. O contorno separa o objeto do fundo escuro da UI.</p>
+            <div class="band"><i style="background:#1A1020"></i><i style="background:#4fe6df"></i><i style="background:#1A1020"></i></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+          <p><b style="color:var(--cream)">Sombreamento:</b> 3 bandas + 1 realce. A sombra é fria (ameixa/navy), a luz é neutra-quente (creme).
+          O rim light é opcional e discreto — frio no personagem, quente só perto das janelas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">02</span><h2>Personagens</h2><p>Saturação alta · silhueta grande · rosto simples</p></div>
+    <div class="portraits">
+      <div class="portrait"><img src="retrato_humano.svg" alt="Retrato humano"><div class="cap"><b>Humano</b><span>Guerreiro</span></div></div>
+      <div class="portrait"><img src="retrato_elfo.svg" alt="Retrato elfo"><div class="cap"><b>Elfa</b><span>Patrulheira</span></div></div>
+      <div class="portrait"><img src="retrato_orc.svg" alt="Retrato orc"><div class="cap"><b>Orc</b><span>Xamã</span></div></div>
+      <div class="portrait"><img src="retrato_anao.svg" alt="Retrato anão"><div class="cap"><b>Anão</b><span>Guardião</span></div></div>
+    </div>
+    <div class="map-notes" style="grid-template-columns:repeat(3,1fr);margin-top:18px">
+      <div class="note"><b>Leitura primeiro</b><p>Silhueta e cor de raça resolvem o reconhecimento. Detalhe de rosto só depois; a 52 px o ícone precisa continuar legível.</p></div>
+      <div class="note"><b>Contraste interno</b><p>Pele clara contra cabelo/roupa escura. A sombra do rosto é uma chapa única, colada na borda — nunca divide o rosto no meio.</p></div>
+      <div class="note"><b>Rim light</b><p>Frio (<b>#CFE2F2</b>) no lado da luz; quente (<b>#FFB35C</b>) só quando houver janela ou tocha por perto.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">03</span><h2>Mapa</h2><p>Sombrio e "real" sem sair do cel + low-poly</p></div>
+    <div class="map-frame">
+      <img src="mapa_noite_heroi.svg" alt="Estudo de mapa noturno com herói claro">
+      <div class="tag">Estudo de clima · noite · vila de pedra</div>
+    </div>
+    <div class="map-notes">
+      <div class="note"><b><span class="dot" style="background:#24352b"></span>Verdes fechados</b><p>#1A2923 · #22342C · #2F4436. A vegetação é massa escura; a variação vem das facetas, não de flores ou saturação.</p></div>
+      <div class="note"><b><span class="dot" style="background:#66727f"></span>Pedra azulada</b><p>#39434F · #4B5664 · #5B6879. Telhados #20262F. A pedra é fria e dessaturada; nada de bege.</p></div>
+      <div class="note"><b><span class="dot" style="background:#aebfca"></span>Névoa</b><p>#9FB2BF a 8–13%, em camadas horizontais. A névoa separa planos e esconde a borda do terreno.</p></div>
+      <div class="note"><b><span class="dot" style="background:#ffb35c"></span>Janela quente</b><p>#FFB35C · #FFD89A. Único ponto quente. Sem tochas espalhadas, sem magia laranja no cenário.</p></div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <h3>Regra do personagem claro</h3>
+      <p>O herói é a maior massa clara do quadro: capa/manto em <b>#F4EAD8</b>, túnica em <b>#CFDAE7</b>, pele <b>#F0CFA8</b>.
+      A silhueta recebe rim frio <b>#CFE2F2</b> à esquerda e um resquício quente <b>#FFB35C</b> à direita, vindo das janelas.
+      Se o personagem sumir no escuro, o erro é de contraste — não de saturação do mapa.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">04</span><h2>Ícones de UI</h2><p>Marco 30 · silhueta &gt; detalhe · 64 px</p></div>
+    <div class="icons">
+      <div class="icon"><div class="box"><img src="icons/icone_arma.svg" alt=""></div><p>Arma</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_armadura.svg" alt=""></div><p>Armadura</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_acessorio.svg" alt=""></div><p>Acessório</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_consumivel.svg" alt=""></div><p>Consumível</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_material.svg" alt=""></div><p>Material</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_ferramenta.svg" alt=""></div><p>Ferramenta</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_achado.svg" alt=""></div><p>Achado raro</p></div>
+      <div class="icon"><div class="box"><img src="icons/icone_outro.svg" alt=""></div><p>Item</p></div>
+    </div>
+    <div class="map-notes" style="grid-template-columns:repeat(3,1fr);margin-top:18px">
+      <div class="note"><b>Fundo da célula</b><p>Chapa escura #0B0F14, moldura na cor da raridade e halo da categoria a 10%. O ícone nunca encosta na borda.</p></div>
+      <div class="note"><b>Cor da categoria</b><p>Arma periwinkle, armadura âmbar, acessório violeta, consumível esmeralda, material cobre, ferramenta coral, achado ciano.</p></div>
+      <div class="note"><b>Fallback</b><p>Se o SVG faltar, o desenho procedural antigo continua. O inventário nunca fica sem ícone e o teste headless segue verde.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">05</span><h2>Regras de produção</h2><p>Para qualquer asset 2D novo</p></div>
+    <div class="rules">
+      <div class="rule"><b>Faça</b><p class="yes">Feche a silhueta primeiro; use 2–4 facetas grandes; exagere o brilho creme; teste a 52–64 px; reuse a paleta acima.</p></div>
+      <div class="rule"><b>Não faça</b><p class="no">Gradiente dentro da faceta, contorno preto puro, mais de 3 bandas, detalhe fino que desaparece, janela quente espalhada pelo mapa.</p></div>
+      <div class="rule"><b>Personagem vs. mapa</b><p>Saturação e luz sobem no personagem; o mapa desce. O contraste entre os dois é o que faz o herói "acender" no escuro.</p></div>
+      <div class="rule"><b>UI escura</b><p>Fundo #080B10–#10161D, texto #E9EEF5, secundário #8D9AAB. Nunca usar branco puro em áreas grandes.</p></div>
+      <div class="rule"><b>Raridade</b><p>A moldura e o losango usam a cor da raridade existente. O ícone em si mantém a cor da categoria; a raridade não recolore o objeto.</p></div>
+      <div class="rule"><b>Acessibilidade</b><p>Forma e cor juntas. Nenhum estado depende só de matiz; contraste mínimo 4.5:1 para texto (Marco 36).</p></div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>Gerado por <b>tools/arte/</b> · ícones, retratos e mapa</span>
+    <span>Teste <b>teste_marco30_inventario_icones.gd</b> · 0 falhas</span>
+    <span>Próximo: HUD e ícones de habilidade/estado (Marco 35)</span>
+  </div>
+</div>
+</body>
+</html>

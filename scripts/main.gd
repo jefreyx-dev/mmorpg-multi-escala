@@ -2337,6 +2337,7 @@ func _criar_jogador() -> CharacterBody3D:
 	jogador.position = _posicao_inicial
 	jogador.set("posicao_inicial", _posicao_inicial)
 	jogador.set("genero_visual", str(personagem.get("genero", "Masculino")))
+	jogador.set("raca_visual", str(personagem.get("raca_id", "humanos")))
 	jogador.set("multiplicador_velocidade", SistemaRacas.multiplicador_velocidade(str(personagem.get("raca_id", ""))))
 	add_child(jogador)
 	return jogador

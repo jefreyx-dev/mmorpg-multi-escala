@@ -1,0 +1,83 @@
+{
+  "regras": {
+    "tamanho": 7,
+    "movimento": 3,
+    "acao": 1,
+    "bonus": 1,
+    "reacao": 1,
+    "custo_gelo": 2,
+    "dano_fogo": 4.0,
+    "bonus_altura": 0.15,
+    "reducao_cobertura": 0.15,
+    "bonus_empurrao": 3.0,
+    "chance_acerto": 0.78,
+    "vida_baixa": 0.32,
+    "moral_inicial": 60.0
+  },
+  "obstaculos": [[3, 1], [3, 2], [3, 4], [3, 5], [1, 5], [5, 1]],
+  "elevacoes": [[2, 2], [4, 4]],
+  "superficies": {
+    "3,3": "fogo",
+    "2,4": "gelo",
+    "4,2": "agua"
+  },
+  "habilidades": [
+    {
+      "id": "golpe_pesado", "nome": "Golpe Pesado", "tipo": "dano",
+      "alcance": 1, "area": 0, "dano": 8.0, "mana": 0.0, "recarga": 2,
+      "acao": "principal", "descricao": "Um golpe lento que quebra a guarda."
+    },
+    {
+      "id": "onda_ignea", "nome": "Onda Ígnea", "tipo": "dano",
+      "alcance": 5, "area": 1, "dano": 11.0, "mana": 12.0, "recarga": 3,
+      "acao": "principal", "superficie": "fogo", "descricao": "Fogo em área; deixa o chão em chamas."
+    },
+    {
+      "id": "raio_gelido", "nome": "Raio Gélido", "tipo": "dano",
+      "alcance": 6, "area": 0, "dano": 7.0, "mana": 8.0, "recarga": 2,
+      "acao": "principal", "superficie": "gelo", "descricao": "Congela o alvo e o chão sob seus pés."
+    },
+    {
+      "id": "prece_restauradora", "nome": "Prece Restauradora", "tipo": "cura",
+      "alcance": 4, "area": 1, "cura": 16.0, "mana": 14.0, "recarga": 3,
+      "acao": "principal", "concentracao": 2, "descricao": "Cura aliados próximos; exige concentração."
+    },
+    {
+      "id": "manto_sombrio", "nome": "Manto Sombrio", "tipo": "controle",
+      "alcance": 4, "area": 0, "mana": 6.0, "recarga": 2,
+      "acao": "bonus", "superficie": "sombra", "descricao": "Cega o alvo e cobre o chão de sombra."
+    }
+  ],
+  "masmorra": {
+    "salas": [
+      {"id": "portao", "nome": "Portão de Pedra", "chave": "", "armadilha": {"tipo": "dardo", "dano": 6, "dificuldade": 11}},
+      {"id": "corredor", "nome": "Corredor das Tochas", "chave": "", "armadilha": {"tipo": "fogo", "dano": 8, "dificuldade": 13}},
+      {"id": "cripta", "nome": "Cripta Selada", "chave": "chave_cripta", "armadilha": {"tipo": "veneno", "dano": 7, "dificuldade": 14}},
+      {"id": "santuario", "nome": "Santuário Esquecido", "chave": "chave_santuario", "armadilha": {"tipo": "pedra", "dano": 10, "dificuldade": 15}}
+    ],
+    "descanso_curto_fracao": 0.3,
+    "descanso_longo_fracao": 1.0
+  },
+  "negociacao": {
+    "opcoes": ["intimidacao", "persuasao", "barganha"],
+    "recompensa_negociada_fracao": 0.5,
+    "reputacao_base": 5
+  },
+  "ia": {
+    "agressivo": {"fuga": 0.0, "cobertura": false},
+    "cauteloso": {"fuga": 0.45, "cobertura": true},
+    "suporte": {"fuga": 0.3, "cobertura": true},
+    "comandante": {"fuga": 0.2, "cobertura": true}
+  },
+  "textos": {
+    "acao_gasta": "A ação principal deste turno já foi usada.",
+    "bonus_gasto": "A ação bônus deste turno já foi usada.",
+    "longe": "O alvo está longe demais.",
+    "movimento": "Movimento insuficiente ou célula bloqueada.",
+    "sem_mana": "Mana insuficiente para conjurar.",
+    "recarga": "A habilidade ainda está em recarga.",
+    "concentracao": "A concentração foi quebrada pelo dano.",
+    "fuga": "A fuga foi bem-sucedida; o encontro termina.",
+    "rendicao": "O inimigo se rende e o encontro termina."
+  }
+}
