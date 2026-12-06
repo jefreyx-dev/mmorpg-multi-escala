@@ -9,6 +9,7 @@ const SistemaInventario = preload("res://scripts/inventory_system.gd")
 const SistemaRacas = preload("res://scripts/raca_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const MasmorraInfinita = preload("res://scripts/infinite_dungeon.gd")
+const CombateModo = preload("res://scripts/combat_mode_system.gd")
 const CENA_MUNDO := "res://scenes/Main.tscn"
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA_INFINITA := "res://scenes/InfiniteDungeon.tscn"
@@ -432,6 +433,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _iniciar_combate_do_guardiao() -> void:
 	if not is_inside_tree() or encontro_ativo or guardiao_derrotado:
+		return
+	# Marco 47: dentro da masmorra o combate é sempre tático, por turnos.
+	# O mundo aberto é que usa o hack-and-slash; esta cena não muda de modo.
+	if not CombateModo.deve_abrir_cena_turnos("masmorra"):
 		return
 	_guardar_posicao()
 	SaveSystem.salvar(personagem)

@@ -76,7 +76,7 @@ func _construir_rotulo() -> void:
 	_rotulo.outline_size = 8
 	_rotulo.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	_rotulo.position = Vector3(0.0, 2.4 * _escala, 0.0)
-	_rotulo.text = "%s\nNível %d — E: lutar" % [
+	_rotulo.text = "%s\nNível %d — E: lutar (ação)  |  F: atacar" % [
 		str(dados_mob.get("nome", "Monstro")), int(dados_mob.get("nivel", 1))
 	]
 	add_child(_rotulo)

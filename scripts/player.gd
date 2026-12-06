@@ -191,6 +191,28 @@ func _atualizar_animacao(movendo: bool, correndo: bool) -> void:
 		_animado.call("tocar_idle")
 
 
+# Marco 47: o combate de ação no mundo usa as animações do modelo Quaternius.
+# São wrappers públicos para o main.gd não depender do nó interno _animado.
+func tocar_ataque(rapido: bool = false) -> void:
+	if _animado != null:
+		_animado.call("tocar_ataque", rapido)
+
+
+func tocar_dano() -> void:
+	if _animado != null:
+		_animado.call("tocar_dano")
+
+
+func tocar_morte() -> void:
+	if _animado != null:
+		_animado.call("tocar_morte")
+
+
+func tocar_idle() -> void:
+	if _animado != null:
+		_animado.call("tocar_idle")
+
+
 # Clique esquerdo no chão = definir novo destino.
 func _unhandled_input(event: InputEvent) -> void:
 	if interacao_bloqueada:

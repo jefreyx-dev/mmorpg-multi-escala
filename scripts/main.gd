@@ -49,6 +49,9 @@ const Marco29 = preload("res://scripts/marco29_system.gd")
 const Nave = preload("res://scripts/ship_system.gd")
 const MobSystem = preload("res://scripts/mob_system.gd")
 const WorldMob = preload("res://scripts/world_mob.gd")
+const IconeItem = preload("res://scripts/icone_item.gd")
+const IconeSistema = preload("res://scripts/icone_item_sistema.gd")
+const CombateModo = preload("res://scripts/combat_mode_system.gd")
 const SaveSystem = preload("res://scripts/save_system.gd")
 const CENA_COMBATE := "res://scenes/Combat.tscn"
 const CENA_MASMORRA := "res://scenes/Dungeon.tscn"
@@ -91,6 +94,16 @@ var painel_inventario: PanelContainer
 var rotulo_contagem_itens: Label
 var rotulo_aviso_inventario: Label
 var lista_itens: VBoxContainer
+# Marco 30/31: grade de ícones, filtros, ordenação e detalhe do item.
+var grade_itens: GridContainer
+var rotulo_detalhe_item: Label
+var botao_equipar_detalhe: Button
+var caixa_filtros_itens: HFlowContainer
+var seletor_ordenacao_itens: OptionButton
+var _filtro_inventario := "todos"
+var _ordenacao_inventario := "nome"
+var _item_selecionado_inventario := ""
+var _botoes_filtro_inventario: Dictionary = {}
 # Marco 13A: profissões, nós de coleta do mundo e avisos do farm.
 var dados_profissoes: Dictionary = {}
 var painel_profissoes: PanelContainer
@@ -193,6 +206,18 @@ var mobs_no_mundo: Array = []
 var animais_no_mundo: Array = []
 var rotulo_area: Label
 var _area_atual_id := ""
+# Marco 47: combate em tempo real no mundo aberto. Masmorra, ascensão,
+# núcleo e arena continuam abrindo a cena de turnos.
+var _acao_ativa := false
+var _acao_mob: Node = null
+var _acao_vida_mob := 0.0
+var _acao_vida_mob_max := 0.0
+var _acao_vida_jogador := 0.0
+var _acao_vida_jogador_max := 0.0
+var _acao_cooldown_jogador := 0.0
+var _acao_cooldown_mob := 0.0
+var _acao_tempo := 0.0
+var rotulo_combate_acao: Label
 # Base e farm (Marco 19): base perto da cidade, 4 canteiros e zoom médio.
 var base_mundo: Node = null
 var painel_base: PanelContainer
@@ -2342,7 +2367,7 @@ func _criar_hud() -> void:
 	camada.add_child(resumo)
 
 	var texto := Label.new()
-	texto.text = "WASD: mover  |  Clique: andar  |  E: coletar/pescar/lutar/cidade/NPC/base/log/prece  |  C/K/I/P: painéis  |  M: montaria  |  L: nave (Deus)  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
+	texto.text = "WASD: mover  |  Clique: andar  |  E: interagir/desafiar  |  F: atacar no mundo  |  C/K/I/P: painéis  |  M: montaria  |  L: nave (Deus)  |  N: masmorra  |  B: combate  |  V: super velocidade (teste)  |  Roda: zoom"
 	texto.position = Vector2(12.0, 34.0)
 	texto.add_theme_color_override("font_outline_color", Color.BLACK)
 	texto.add_theme_constant_override("outline_size", 6)
@@ -2366,6 +2391,22 @@ func _criar_hud() -> void:
 	rotulo_mensagem_farm.add_theme_color_override("font_outline_color", Color.BLACK)
 	rotulo_mensagem_farm.add_theme_constant_override("outline_size", 6)
 	camada.add_child(rotulo_mensagem_farm)
+
+	# Marco 47: HUD do combate em tempo real no mundo aberto.
+	rotulo_combate_acao = Label.new()
+	rotulo_combate_acao.visible = false
+	rotulo_combate_acao.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo_combate_acao.anchor_left = 0.5
+	rotulo_combate_acao.anchor_right = 0.5
+	rotulo_combate_acao.offset_left = -330.0
+	rotulo_combate_acao.offset_right = 330.0
+	rotulo_combate_acao.offset_top = 150.0
+	rotulo_combate_acao.offset_bottom = 220.0
+	rotulo_combate_acao.add_theme_font_size_override("font_size", 16)
+	rotulo_combate_acao.add_theme_color_override("font_color", Color("ffe1a8"))
+	rotulo_combate_acao.add_theme_color_override("font_outline_color", Color.BLACK)
+	rotulo_combate_acao.add_theme_constant_override("outline_size", 7)
+	camada.add_child(rotulo_combate_acao)
 
 	# Marco 15: nome da área atual no canto superior direito.
 	rotulo_area = Label.new()
@@ -2647,9 +2688,9 @@ func _criar_painel_inventario(camada: CanvasLayer) -> void:
 	painel_inventario.anchor_bottom = 1.0
 	painel_inventario.offset_left = 18.0
 	painel_inventario.offset_top = 92.0
-	painel_inventario.offset_right = 448.0
+	painel_inventario.offset_right = 638.0
 	painel_inventario.offset_bottom = -18.0
-	painel_inventario.custom_minimum_size = Vector2(430.0, 0.0)
+	painel_inventario.custom_minimum_size = Vector2(620.0, 0.0)
 	painel_inventario.visible = false
 	camada.add_child(painel_inventario)
 
@@ -2673,10 +2714,90 @@ func _criar_painel_inventario(camada: CanvasLayer) -> void:
 	rotulo_aviso_inventario = Label.new()
 	rotulo_aviso_inventario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(rotulo_aviso_inventario)
+
+	# Marco 30: filtros por categoria. HFlowContainer quebra a linha em telas
+	# menores sem esconder nenhum filtro.
+	var rotulo_filtros := Label.new()
+	rotulo_filtros.text = "Filtrar por categoria"
+	coluna.add_child(rotulo_filtros)
+	caixa_filtros_itens = HFlowContainer.new()
+	caixa_filtros_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caixa_filtros_itens.add_theme_constant_override("h_separation", 6)
+	caixa_filtros_itens.add_theme_constant_override("v_separation", 6)
+	coluna.add_child(caixa_filtros_itens)
+	_botoes_filtro_inventario.clear()
+	for entrada in [
+		["Todos", "todos"], ["Armas", "arma"], ["Armaduras", "armadura"],
+		["Acessórios", "acessorio"], ["Consumíveis", "consumivel"],
+		["Materiais", "material"], ["Ferramentas", "ferramenta"],
+		["Achados", "achado"],
+	]:
+		var botao_filtro := Button.new()
+		botao_filtro.text = str(entrada[0])
+		botao_filtro.toggle_mode = true
+		botao_filtro.button_pressed = str(entrada[1]) == _filtro_inventario
+		botao_filtro.add_theme_font_size_override("font_size", 12)
+		botao_filtro.pressed.connect(_ao_filtrar_inventario.bind(str(entrada[1])))
+		caixa_filtros_itens.add_child(botao_filtro)
+		_botoes_filtro_inventario[str(entrada[1])] = botao_filtro
+
+	# Marco 30: ordenação sem sair do painel.
+	var linha_ordem := HBoxContainer.new()
+	linha_ordem.add_theme_constant_override("separation", 8)
+	var rotulo_ordem := Label.new()
+	rotulo_ordem.text = "Ordenar:"
+	linha_ordem.add_child(rotulo_ordem)
+	seletor_ordenacao_itens = OptionButton.new()
+	seletor_ordenacao_itens.add_item("Nome", 0)
+	seletor_ordenacao_itens.add_item("Raridade", 1)
+	seletor_ordenacao_itens.add_item("Quantidade", 2)
+	seletor_ordenacao_itens.add_item("Categoria", 3)
+	seletor_ordenacao_itens.selected = _indice_ordenacao(_ordenacao_inventario)
+	seletor_ordenacao_itens.item_selected.connect(_ao_ordenar_inventario)
+	linha_ordem.add_child(seletor_ordenacao_itens)
+	coluna.add_child(linha_ordem)
+
 	lista_itens = VBoxContainer.new()
 	lista_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_itens.add_theme_constant_override("separation", 10)
 	coluna.add_child(lista_itens)
+
+	var divisor := HSeparator.new()
+	coluna.add_child(divisor)
+
+	var titulo_mochila := Label.new()
+	titulo_mochila.text = "Mochila"
+	titulo_mochila.add_theme_font_size_override("font_size", 17)
+	coluna.add_child(titulo_mochila)
+	grade_itens = GridContainer.new()
+	grade_itens.columns = 7
+	grade_itens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grade_itens.add_theme_constant_override("h_separation", 6)
+	grade_itens.add_theme_constant_override("v_separation", 6)
+	coluna.add_child(grade_itens)
+
+	# Marco 31: detalhe do item selecionado, com comparação e botão de equipar.
+	var painel_detalhe := PanelContainer.new()
+	painel_detalhe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.add_child(painel_detalhe)
+	var margem := MarginContainer.new()
+	margem.add_theme_constant_override("margin_left", 10)
+	margem.add_theme_constant_override("margin_right", 10)
+	margem.add_theme_constant_override("margin_top", 8)
+	margem.add_theme_constant_override("margin_bottom", 8)
+	painel_detalhe.add_child(margem)
+	var coluna_detalhe := VBoxContainer.new()
+	coluna_detalhe.add_theme_constant_override("separation", 6)
+	margem.add_child(coluna_detalhe)
+	rotulo_detalhe_item = Label.new()
+	rotulo_detalhe_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_detalhe_item.text = "Selecione um item da mochila para ver os detalhes."
+	coluna_detalhe.add_child(rotulo_detalhe_item)
+	botao_equipar_detalhe = Button.new()
+	botao_equipar_detalhe.text = "Equipar item selecionado"
+	botao_equipar_detalhe.visible = false
+	botao_equipar_detalhe.pressed.connect(_ao_equipar_selecionado)
+	coluna_detalhe.add_child(botao_equipar_detalhe)
 
 
 func _criar_painel_profissoes(camada: CanvasLayer) -> void:
@@ -2951,6 +3072,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_P:
 		_alternar_profissoes()
 		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F:
+		# Marco 47: ataque do hack-and-slash. Só vale durante o combate no mundo.
+		if _acao_ativa and not _algum_painel_aberto():
+			_atacar_combate_acao()
+		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_E:
 		if _prece_estado == "pronta":
 			_iniciar_canalizacao()
@@ -3203,6 +3329,7 @@ func _process(delta: float) -> void:
 				rotulo_minigame_resultado.text = "Pare a bolinha no centro para coletar."
 	_atualizar_area()
 	_atualizar_respawn_mobs()
+	_atualizar_combate_acao(delta)
 	_atualizar_prompt_farm()
 	_atualizar_pesca(delta)
 	_atualizar_estado_prece()
@@ -3606,9 +3733,222 @@ func _iniciar_combate_mob(mob: Node) -> void:
 	var config := _config_combate_mob(mob)
 	if config.is_empty():
 		return
+	# Marco 47: mundo aberto é ação em tempo real. Masmorra, ascensão, núcleo
+	# e arena continuam usando a cena de turnos (dungeon.gd / combat.gd).
+	if CombateModo.modo_para_contexto("mundo") == CombateModo.MODO_ACAO:
+		_iniciar_combate_acao(mob, config)
+		return
 	get_tree().set_meta("config_encontro", config)
 	_salvar_personagem()
 	get_tree().change_scene_to_file(CENA_COMBATE)
+
+
+# --- Combate em tempo real (Marco 47) ---------------------------------------
+# O mundo aberto usa um combate simples e legível: o inimigo persegue, ataca
+# por contato e desiste se o jogador se afastar. F ataca em arco curto. A
+# masmorra continua sendo o lugar do combate tático por turnos.
+
+func _iniciar_combate_acao(mob: Node, config: Dictionary) -> void:
+	if _acao_ativa or not is_instance_valid(mob):
+		return
+	if not bool(mob.call("disponivel")):
+		return
+	_acao_ativa = true
+	_acao_mob = mob
+	_acao_vida_mob_max = maxf(1.0, float(config.get("vida", 50)))
+	_acao_vida_mob = _acao_vida_mob_max
+	var derivados := Progressao.calcular_derivados(personagem)
+	_acao_vida_jogador_max = maxf(1.0, float(derivados.get("vida_maxima", 100.0)))
+	_acao_vida_jogador = _acao_vida_jogador_max
+	_acao_cooldown_jogador = 0.0
+	_acao_cooldown_mob = 1.2
+	_acao_tempo = 0.0
+	if rotulo_combate_acao != null:
+		rotulo_combate_acao.visible = true
+	_atualizar_hud_combate_acao()
+	_mostrar_mensagem_farm(
+		"Combate em tempo real contra %s. Pressione F para atacar." % str(config.get("nome", "inimigo")),
+		Color("ffd27f")
+	)
+	LogSystem.registrar(
+		personagem, "combate",
+		"Enfrentou %s em combate de ação no mundo." % str(config.get("nome", "inimigo"))
+	)
+
+
+func _atualizar_combate_acao(delta: float) -> void:
+	if not _acao_ativa:
+		return
+	if not is_instance_valid(_acao_mob) or not bool(_acao_mob.call("disponivel")):
+		_encerrar_combate_acao(false)
+		return
+	if jogador_atual == null or not is_instance_valid(jogador_atual):
+		return
+	_atualizar_hud_combate_acao()
+	if _algum_painel_aberto():
+		return
+	_acao_tempo += delta
+	_acao_cooldown_jogador = maxf(0.0, _acao_cooldown_jogador - delta)
+	_acao_cooldown_mob = maxf(0.0, _acao_cooldown_mob - delta)
+	var pos_jogador: Vector3 = jogador_atual.global_position
+	var pos_mob: Vector3 = _acao_mob.global_position
+	var distancia := pos_jogador.distance_to(pos_mob)
+	if distancia > 24.0:
+		_mostrar_mensagem_farm("O inimigo desistiu e voltou ao seu posto.", Color("c8d6c0"))
+		_encerrar_combate_acao(false)
+		return
+
+	# Perseguição: o mob anda na direção do jogador e para no alcance de golpe.
+	if distancia > 2.2:
+		var dados: Dictionary = _acao_mob.get("dados_mob")
+		var velocidade := 2.2 + float(dados.get("nivel", 1)) * 0.03
+		var destino := pos_jogador
+		destino.y = GeradorPlaneta.altura(destino.x, destino.z)
+		_acao_mob.global_position = pos_mob.move_toward(destino, velocidade * delta)
+		if pos_jogador.distance_to(_acao_mob.global_position) > 0.1:
+			_acao_mob.look_at(Vector3(pos_jogador.x, _acao_mob.global_position.y, pos_jogador.z), Vector3.UP)
+
+	# Ataque do inimigo: dano reduzido pela defesa, com variação leve.
+	if distancia <= 2.8 and _acao_cooldown_mob <= 0.0:
+		_acao_cooldown_mob = 1.5
+		var dano := _dano_mob_acao()
+		_acao_vida_jogador = maxf(0.0, _acao_vida_jogador - dano)
+		_mostrar_mensagem_farm(
+			"%s acertou você: -%d de vida." % [_nome_mob_acao(), dano], Color("ff9a8a")
+		)
+		if jogador_atual.has_method("tocar_dano"):
+			jogador_atual.call("tocar_dano")
+		_atualizar_hud_combate_acao()
+		if _acao_vida_jogador <= 0.0:
+			_derrota_combate_acao()
+			return
+
+	if jogador_atual.has_method("definir_olhar_para"):
+		jogador_atual.call("definir_olhar_para", _acao_mob.global_position)
+
+
+func _dano_mob_acao() -> int:
+	var dados: Dictionary = _acao_mob.get("dados_mob") if _acao_mob != null else {}
+	var base := float(dados.get("dano", 10))
+	var derivados := Progressao.calcular_derivados(personagem)
+	var defesa := float(derivados.get("defesa", 0.0))
+	var dano := maxf(1.0, base - defesa * 0.12)
+	var diferenca_nivel := float(int(dados.get("nivel", 1)) - int(personagem.get("nivel", 1)))
+	if diferenca_nivel > 0.0:
+		dano *= 1.0 + minf(0.5, diferenca_nivel * 0.02)
+	return maxi(1, roundi(dano * randf_range(0.85, 1.15)))
+
+
+func _atacar_combate_acao() -> void:
+	if not _acao_ativa or _acao_mob == null or not is_instance_valid(_acao_mob):
+		return
+	if _acao_cooldown_jogador > 0.0:
+		return
+	var distancia := jogador_atual.global_position.distance_to(_acao_mob.global_position) if jogador_atual != null else 999.0
+	if distancia > 3.6:
+		_mostrar_mensagem_farm("O inimigo está longe demais. Aproxime-se para atacar.", Color("ffd8a8"))
+		return
+	_acao_cooldown_jogador = 0.55
+	var derivados := Progressao.calcular_derivados(personagem)
+	var base := float(derivados.get("dano_corpo_a_corpo", 10.0)) * 0.35 + 6.0
+	var multiplicador := SistemaRacas.multiplicador_dano(
+		str(personagem.get("raca_id", "")), false, _acao_vida_jogador, _acao_vida_jogador_max
+	)
+	var dano := maxi(1, roundi(base * multiplicador * randf_range(0.85, 1.15)))
+	_acao_vida_mob = maxf(0.0, _acao_vida_mob - dano)
+	if jogador_atual != null and jogador_atual.has_method("tocar_ataque"):
+		jogador_atual.call("tocar_ataque", false)
+	_mostrar_mensagem_farm(
+		"Você acertou %s: -%d de vida." % [_nome_mob_acao(), dano], Color("d9f7cf")
+	)
+	_atualizar_hud_combate_acao()
+	if _acao_vida_mob <= 0.0:
+		_vitoria_combate_acao()
+
+
+func _vitoria_combate_acao() -> void:
+	if _acao_mob == null:
+		return
+	var dados: Dictionary = _acao_mob.get("dados_mob")
+	var nome := str(dados.get("nome", "inimigo"))
+	var xp := maxi(0, int(dados.get("recompensa_xp", 0)))
+	var niveis := Progressao.conceder_xp(personagem, xp)
+	var evolucoes := SistemaHabilidades.evoluir_se_possivel(personagem, dados_habilidades)
+	var spawn_id := str(_acao_mob.get("spawn_id"))
+	var respawn := maxf(1.0, float(dados.get("respawn", 30.0)))
+	if not spawn_id.is_empty():
+		var respawns: Dictionary = personagem.get("mobs_respawn", {}).duplicate(true)
+		respawns[spawn_id] = Time.get_unix_time_from_system() + respawn
+		personagem["mobs_respawn"] = respawns
+	Missoes.registrar_abate(personagem, str(dados.get("id", "")))
+	Furia.registrar_morte(
+		personagem, "mob", Time.get_unix_time_from_system(),
+		str(dados.get("id", "")) if not str(dados.get("id", "")).is_empty() else nome
+	)
+	LogSystem.registrar(personagem, "combate", "Venceu %s em ação e recebeu %d XP." % [nome, xp])
+	if niveis > 0:
+		LogSystem.registrar(personagem, "geral", "Subiu para o nível %d." % int(personagem.get("nivel", 1)))
+	if not evolucoes.is_empty():
+		LogSystem.registrar(personagem, "geral", "Classe evoluída para %s." % str(evolucoes[evolucoes.size() - 1]))
+	_acao_mob.call("definir_disponivel", false)
+	_mostrar_mensagem_farm(
+		"Derrotou %s! +%d XP. Volta em %d s." % [nome, xp, roundi(respawn)], Color("9fe6b0")
+	)
+	_salvar_personagem()
+	_atualizar_hud_progresso()
+	_atualizar_hud_missao()
+	_encerrar_combate_acao(true)
+
+
+func _derrota_combate_acao() -> void:
+	var nome := _nome_mob_acao()
+	Furia.registrar_morte(personagem, "jogador", Time.get_unix_time_from_system(), nome)
+	LogSystem.registrar(personagem, "combate", "Foi derrotado por %s em combate de ação." % nome)
+	_mostrar_mensagem_farm(
+		"Você caiu. Acordou no acampamento com metade da vida.", Color("ff6b6b")
+	)
+	if jogador_atual != null and is_instance_valid(jogador_atual):
+		jogador_atual.global_position = _posicao_inicial
+		jogador_atual.velocity = Vector3.ZERO
+	_acao_vida_jogador = maxf(1.0, _acao_vida_jogador_max * 0.5)
+	_salvar_personagem()
+	_encerrar_combate_acao(false)
+
+
+func _encerrar_combate_acao(vitoria: bool) -> void:
+	var mob := _acao_mob
+	_acao_ativa = false
+	_acao_mob = null
+	_acao_cooldown_jogador = 0.0
+	_acao_cooldown_mob = 0.0
+	if rotulo_combate_acao != null:
+		rotulo_combate_acao.visible = false
+	if mob != null and is_instance_valid(mob) and not vitoria:
+		mob.call("definir_rotulo_visivel", true)
+		mob.call("definir_disponivel", true)
+
+
+func _nome_mob_acao() -> String:
+	if _acao_mob == null or not is_instance_valid(_acao_mob):
+		return "Inimigo"
+	var dados: Dictionary = _acao_mob.get("dados_mob")
+	return str(dados.get("nome", "Inimigo"))
+
+
+func _atualizar_hud_combate_acao() -> void:
+	if rotulo_combate_acao == null:
+		return
+	if not _acao_ativa or _acao_mob == null or not is_instance_valid(_acao_mob):
+		rotulo_combate_acao.visible = false
+		return
+	var distancia := 0.0
+	if jogador_atual != null:
+		distancia = jogador_atual.global_position.distance_to(_acao_mob.global_position)
+	rotulo_combate_acao.visible = true
+	rotulo_combate_acao.text = "%s  [%d/%d]\nVocê: %d/%d  |  F: atacar  |  %.1f m" % [
+		_nome_mob_acao(), roundi(_acao_vida_mob), roundi(_acao_vida_mob_max),
+		roundi(_acao_vida_jogador), roundi(_acao_vida_jogador_max), distancia,
+	]
 
 
 func _coletar_no(no: Node) -> void:
@@ -4597,8 +4937,15 @@ func _adicionar_linha_habilidade(habilidade: Dictionary, tipo: String, classe: D
 func _atualizar_inventario() -> void:
 	if lista_itens == null or personagem.is_empty():
 		return
+	# remove_child antes de queue_free: o teste e o próximo frame não veem
+	# células antigas duplicadas enquanto a exclusão é adiada.
 	for filho in lista_itens.get_children():
+		lista_itens.remove_child(filho)
 		filho.queue_free()
+	if grade_itens != null:
+		for filho in grade_itens.get_children():
+			grade_itens.remove_child(filho)
+			filho.queue_free()
 	if rotulo_aviso_inventario != null:
 		rotulo_aviso_inventario.text = ""
 
@@ -4610,46 +4957,190 @@ func _atualizar_inventario() -> void:
 	var total := 0
 	for item in itens:
 		total += int(item.get("quantidade", 0))
-	rotulo_contagem_itens.text = "Equipados: %d/3  |  Tipos na mochila: %d  |  Itens totais: %d" % [
-		_quantidade_equipada(), itens.size(), total
+	rotulo_contagem_itens.text = "Equipados: %d/3  |  Tipos na mochila: %d  |  Itens totais: %d  |  Filtro: %s" % [
+		_quantidade_equipada(), itens.size(), total,
+		IconeSistema.rotulo_categoria(_filtro_inventario) if _filtro_inventario != "todos" else "Todos",
 	]
 
-	_adicionar_titulo_inventario("Mochila")
-	if itens.is_empty():
-		var vazio := Label.new()
-		vazio.text = "A mochila está vazia. Explore a masmorra para encontrar o primeiro saque."
-		vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lista_itens.add_child(vazio)
+	var filtrados := IconeSistema.ordenar_itens(
+		IconeSistema.filtrar_itens(itens, _filtro_inventario), _ordenacao_inventario
+	)
+	_atualizar_botoes_filtro()
+	if grade_itens != null:
+		if filtrados.is_empty():
+			var vazio := Label.new()
+			vazio.text = "Nenhum item neste filtro. Explore a masmorra ou troque de categoria."
+			vazio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			grade_itens.add_child(vazio)
+		else:
+			for item in filtrados:
+				_adicionar_celula_item(item)
+
+	# Mantém uma seleção válida mesmo depois de filtrar ou equipar.
+	if not _item_selecionado_inventario.is_empty():
+		var ainda_existe := false
+		for item in itens:
+			if str(item.get("id", "")) == _item_selecionado_inventario:
+				ainda_existe = true
+				break
+		if not ainda_existe:
+			_item_selecionado_inventario = ""
+	if _item_selecionado_inventario.is_empty() and not filtrados.is_empty():
+		_item_selecionado_inventario = str(filtrados[0].get("id", ""))
+	_atualizar_detalhe_item(itens)
+
+
+func _indice_ordenacao(modo: String) -> int:
+	match modo:
+		"raridade":
+			return 1
+		"quantidade":
+			return 2
+		"categoria":
+			return 3
+	return 0
+
+
+func _ao_filtrar_inventario(filtro: String) -> void:
+	_filtro_inventario = filtro
+	_item_selecionado_inventario = ""
+	_atualizar_inventario()
+
+
+func _ao_ordenar_inventario(indice: int) -> void:
+	var modos := ["nome", "raridade", "quantidade", "categoria"]
+	_ordenacao_inventario = modos[clampi(indice, 0, modos.size() - 1)]
+	_atualizar_inventario()
+
+
+func _atualizar_botoes_filtro() -> void:
+	for chave in _botoes_filtro_inventario:
+		var botao: Button = _botoes_filtro_inventario[chave]
+		if botao != null:
+			botao.button_pressed = str(chave) == _filtro_inventario
+
+
+# Uma célula da grade: ícone vetorial, nome curto e quantidade. O tooltip
+# repete os dados completos para leitores de tela e para quem prefere texto.
+func _adicionar_celula_item(item: Dictionary) -> void:
+	if grade_itens == null:
 		return
+	var item_id := str(item.get("id", ""))
+	var quantidade := int(item.get("quantidade", 0))
+	var celula := VBoxContainer.new()
+	celula.custom_minimum_size = Vector2(78.0, 86.0)
+	celula.mouse_filter = Control.MOUSE_FILTER_STOP
+	celula.tooltip_text = IconeSistema.texto_tooltip(item, quantidade)
+	celula.add_theme_constant_override("separation", 2)
+	celula.gui_input.connect(_ao_clicar_celula_item.bind(item_id))
 
-	for item in itens:
-		var bloco := VBoxContainer.new()
-		var titulo := Label.new()
-		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		titulo.text = "%s × %d  —  %s / %s" % [
-			str(item.get("nome", "Item")), int(item.get("quantidade", 0)),
-			str(item.get("raridade", "Comum")), str(item.get("categoria", "Item"))
-		]
-		titulo.add_theme_color_override("font_color", Equipamento.cor_raridade(str(item.get("raridade", ""))))
-		bloco.add_child(titulo)
-		var descricao := Label.new()
-		descricao.text = str(item.get("descricao", ""))
-		descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bloco.add_child(descricao)
+	var moldura := PanelContainer.new()
+	moldura.custom_minimum_size = Vector2(56.0, 56.0)
+	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var estilo := StyleBoxFlat.new()
+	var selecionado := item_id == _item_selecionado_inventario
+	estilo.bg_color = Color(0.10, 0.12, 0.16, 0.85) if not selecionado else Color(0.18, 0.24, 0.34, 0.95)
+	estilo.border_color = Equipamento.cor_raridade(str(item.get("raridade", "")))
+	estilo.set_border_width_all(2 if selecionado else 1)
+	estilo.set_corner_radius_all(6)
+	moldura.add_theme_stylebox_override("panel", estilo)
+	var icone := IconeItem.new()
+	icone.configurar(item, quantidade)
+	icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(icone)
+	celula.add_child(moldura)
 
-		if Equipamento.eh_equipavel(item):
-			var bonus := Label.new()
-			bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			bonus.text = _texto_bonus_item(item)
-			bonus.add_theme_color_override("font_color", Color("9fe08a"))
-			bloco.add_child(bonus)
-			var botao := Button.new()
-			botao.text = "Equipar"
-			botao.disabled = int(personagem.get("nivel", 1)) < int(item.get("requisito_nivel", 1))
-			botao.pressed.connect(_ao_equipar.bind(str(item.get("id", ""))))
-			bloco.add_child(botao)
+	var nome := Label.new()
+	nome.text = str(item.get("nome", "Item"))
+	nome.custom_minimum_size = Vector2(74.0, 0.0)
+	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nome.add_theme_font_size_override("font_size", 10)
+	nome.add_theme_color_override("font_color", Equipamento.cor_raridade(str(item.get("raridade", ""))))
+	nome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	celula.add_child(nome)
+	if quantidade > 1:
+		var qtd := Label.new()
+		qtd.text = "×%d" % quantidade
+		qtd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		qtd.add_theme_font_size_override("font_size", 10)
+		qtd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		celula.add_child(qtd)
+	grade_itens.add_child(celula)
 
-		lista_itens.add_child(bloco)
+
+func _ao_clicar_celula_item(evento: InputEvent, item_id: String) -> void:
+	var clique := evento as InputEventMouseButton
+	if clique == null or not clique.pressed or clique.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_item_selecionado_inventario = item_id
+	_atualizar_inventario()
+	get_viewport().set_input_as_handled()
+
+
+func _atualizar_detalhe_item(itens: Array) -> void:
+	if rotulo_detalhe_item == null:
+		return
+	var item := {}
+	for entrada in itens:
+		if entrada is Dictionary and str(entrada.get("id", "")) == _item_selecionado_inventario:
+			item = entrada
+			break
+	if item.is_empty():
+		rotulo_detalhe_item.text = "Selecione um item da mochila para ver os detalhes."
+		if botao_equipar_detalhe != null:
+			botao_equipar_detalhe.visible = false
+		return
+	var texto := IconeSistema.texto_tooltip(item, int(item.get("quantidade", 0)))
+	if Equipamento.eh_equipavel(item):
+		texto += "\n\n" + _texto_comparacao(item)
+	rotulo_detalhe_item.text = texto
+	rotulo_detalhe_item.add_theme_color_override(
+		"font_color", Equipamento.cor_raridade(str(item.get("raridade", "")))
+	)
+	if botao_equipar_detalhe != null:
+		botao_equipar_detalhe.visible = Equipamento.eh_equipavel(item)
+		botao_equipar_detalhe.disabled = int(personagem.get("nivel", 1)) < int(item.get("requisito_nivel", 1))
+		botao_equipar_detalhe.set_meta("item_id", str(item.get("id", "")))
+
+
+# Compara o candidato com o item já equipado no mesmo slot. A comparação é
+# textual e soma apenas os campos que o jogo realmente usa em combate.
+func _texto_comparacao(item: Dictionary) -> String:
+	var slot := str(item.get("slot", ""))
+	if slot.is_empty():
+		return "Este item não ocupa slot de equipamento."
+	var equipado := Equipamento.item_equipado(personagem, slot, catalogo_itens)
+	if equipado.is_empty():
+		return "Nenhum item equipado em %s." % str(Equipamento.NOMES_SLOTS.get(slot, slot))
+	var partes: PackedStringArray = []
+	var dano := float(item.get("dano", 0.0)) - float(equipado.get("dano", 0.0))
+	if not is_zero_approx(dano):
+		partes.append("Dano %+d" % roundi(dano))
+	var defesa := float(item.get("defesa", 0.0)) - float(equipado.get("defesa", 0.0))
+	if not is_zero_approx(defesa):
+		partes.append("Defesa %+d" % roundi(defesa))
+	var atributos: Dictionary = item.get("bonus_atributos", {})
+	var atributos_atuais: Dictionary = equipado.get("bonus_atributos", {})
+	var chaves: Array = atributos.keys()
+	for chave in atributos_atuais:
+		if not chaves.has(chave):
+			chaves.append(chave)
+	for chave in chaves:
+		var diferenca := float(atributos.get(chave, 0.0)) - float(atributos_atuais.get(chave, 0.0))
+		if not is_zero_approx(diferenca):
+			partes.append("%s %+d" % [str(chave).capitalize(), roundi(diferenca)])
+	if partes.is_empty():
+		return "Bônus equivalentes ao item equipado."
+	return "Comparado a %s: %s" % [str(equipado.get("nome", "equipado")), ", ".join(partes)]
+
+
+func _ao_equipar_selecionado() -> void:
+	if botao_equipar_detalhe == null:
+		return
+	var item_id := str(botao_equipar_detalhe.get_meta("item_id", ""))
+	if not item_id.is_empty():
+		_ao_equipar(item_id)
 
 
 func _quantidade_equipada() -> int:
@@ -4669,9 +5160,27 @@ func _adicionar_titulo_inventario(texto: String) -> void:
 
 func _adicionar_linha_equipada(slot: String) -> void:
 	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 8)
 	var item := Equipamento.item_equipado(personagem, slot, catalogo_itens)
+	if not item.is_empty():
+		var icone := IconeItem.new()
+		icone.configurar(item, 1)
+		icone.custom_minimum_size = Vector2(44.0, 44.0)
+		icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(icone)
+	else:
+		var vazio_icone := PanelContainer.new()
+		vazio_icone.custom_minimum_size = Vector2(44.0, 44.0)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.08, 0.09, 0.12, 0.7)
+		estilo.border_color = Color(0.3, 0.34, 0.4, 0.8)
+		estilo.set_border_width_all(1)
+		estilo.set_corner_radius_all(4)
+		vazio_icone.add_theme_stylebox_override("panel", estilo)
+		linha.add_child(vazio_icone)
 	var texto := Label.new()
 	texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texto.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	texto.text = "%s: %s" % [
 		str(Equipamento.NOMES_SLOTS.get(slot, slot)),
 		str(item.get("nome", "—")) if not item.is_empty() else "vazio"

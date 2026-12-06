@@ -1,0 +1,530 @@
+# GDD v4.5 — Marcos 30 a 79
+# Aprofundamento do jogo em cinco trilhas
+#
+# Este documento estende o GDD v4.4 sem substituir as regras já publicadas.
+# Cada marco tem objetivo, sistemas, dados, critérios de aceite e dependências.
+# A regra de ouro continua: nada de copiar conteúdo, nomes, artes ou textos de
+# outros jogos. O que se busca é a mesma sensação de jogo (combate tático,
+# estratégia em tempo real e gestão cósmica), com identidade medieval própria.
+#
+# Convenções:
+# - "Fase 1": personagem mortal, mundo aberto e masmorras.
+# - "Fase 2": jogador Deus, reino e guerra de escala regional.
+# - "Fase 3": gestão do universo, planetas e fé.
+# - "Turnos": combate tático por iniciativa, casas e ações.
+# - "Ação": combate em tempo real no mundo aberto (hack-and-slash).
+# - Todo marco deve rodar headless, ter teste próprio e não quebrar saves.
+
+## Visão geral das trilhas
+
+| Trilha | Marcos | Foco |
+|---|---|---|
+| A. Inventário, itens e interface | 30–37 | Legibilidade, ícones, equipamento e acessibilidade |
+| B. Combate tático e masmorras | 38–47 | Turnos profundos e ação no mundo |
+| C. Fase 2 — reino em tempo real | 48–57 | RTS medieval, economia e guerra |
+| D. Fase 3 — cosmos medieval | 58–69 | Terraformar, criar, destruir e governar |
+| E. Fundação e escala | 70–79 | Save, áudio, mundo vivo, online e performance |
+
+## Estado inicial
+
+- Marcos 1–29 concluídos e publicados.
+- Fase 1 já tem mundo procedural, masmorra, combate por turnos, profissões,
+  cidade, base, reino, prece, ascensão, clima, árvore dos deuses, nave,
+  mapa galáctico, Fúria, desafios divinos e a camada local do Marco 29.
+- O que falta é profundidade de interface, táticas, RTS e gestão cósmica.
+
+---
+
+# Trilha A — Inventário, itens e interface (30–37)
+
+## Marco 30 — Inventário com ícones e grade
+**Objetivo:** dar rosto a cada item e permitir ler a mochila de relance.
+**Sistemas:**
+- Ícone vetorial procedural por categoria (arma, armadura, acessório,
+  consumível, material, ferramenta, achado raro) e moldura por raridade.
+- Grade de mochila com nome curto, quantidade e tooltip completo.
+- Filtros por categoria e ordenação por nome, raridade, quantidade e categoria.
+**Dados:** `data/itens.json` continua a fonte única; nenhum item novo é obrigatório.
+**Aceite:** todo item do catálogo recebe ícone; a grade abre e filtra; o save não muda.
+**Dependências:** nenhuma.
+
+## Marco 31 — Painel de detalhe e comparação de equipamento
+**Objetivo:** decidir o que equipar sem abrir planilhas.
+**Sistemas:**
+- Painel lateral com nome, raridade, descrição, bônus e requisito.
+- Comparação “equipado × candidato” com setas de ganho/perda.
+- Botão de equipar/desequipar e aviso de nível insuficiente.
+**Aceite:** selecionar item atualiza o detalhe; comparação reflete os bônus reais.
+**Dependências:** 30.
+
+## Marco 32 — Equipamento visível no personagem
+**Objetivo:** a armadura e a arma equipadas aparecerem no modelo.
+**Sistemas:**
+- Máscaras de slot no esqueleto do Quaternius.
+- Armas por tipo (espada, machado, cajado, arco) e escudos/capas.
+- Paleta por raridade sem quebrar o cel-shading.
+**Aceite:** trocar de arma muda o visual no mundo e no combate; save preserva.
+**Dependências:** 30, 31.
+
+## Marco 33 — Conjuntos e sinergias de equipamento
+**Objetivo:** recompensar combinações temáticas.
+**Sistemas:**
+- Bônus de conjunto (2 e 3 peças) e bônus de ferramenta de profissão.
+- Conjuntos por raça, divindade e bioma.
+**Dados:** `data/conjuntos.json`.
+**Aceite:** duas peças ativam o primeiro bônus; três ativam o segundo; teste cobre.
+**Dependências:** 31, 32.
+
+## Marco 34 — Baús, peso e logística
+**Objetivo:** dar função ao excesso de material e ao Refúgio.
+**Sistemas:**
+- Baú da base, baú do Refúgio e envio entre eles.
+- Limite de peso opcional, mochila de viagem e caravanas.
+- Compartimentos por categoria.
+**Dados:** `data/armazenamento.json`.
+**Aceite:** enviar item remove da mochila e adiciona ao baú; nada duplica.
+**Dependências:** 30.
+
+## Marco 35 — Ícones de habilidades, estados e buffs
+**Objetivo:** o jogador entender o que está ativo sem texto corrido.
+**Sistemas:**
+- Ícones para habilidades, buffs, debuffs, clima e prece.
+- Barra de estados com duração e empilhamento.
+- Tooltip com fórmula resumida.
+**Aceite:** cada estado ativo tem ícone e contagem; testes cobrem duração.
+**Dependências:** 30, 35 usa a mesma linguagem visual dos itens.
+
+## Marco 36 — Acessibilidade e escala de interface
+**Objetivo:** jogar em qualquer tela e com qualquer necessidade.
+**Sistemas:**
+- Escala de UI (75%–150%), alto contraste, redução de movimento.
+- Remapeamento de teclas e suporte a controle.
+- Modo daltônico para raridades e superfícies.
+**Aceite:** opções persistem no save; HUD não corta em 1280×720.
+**Dependências:** 30, 35.
+
+## Marco 37 — Codex, bestiário e enciclopédia
+**Objetivo:** transformar descoberta em coleção.
+**Sistemas:**
+- Registro de itens, receitas, mobs, deuses e planetas vistos.
+- Entradas que se completam ao coletar, matar ou visitar.
+- Busca e filtros por região e era.
+**Dados:** `data/codex.json`.
+**Aceite:** primeira coleta desbloqueia a entrada; progresso persiste.
+**Dependências:** 30, 33, 35.
+
+---
+
+# Trilha B — Combate tático e masmorras (38–47)
+
+## Marco 38 — Grade tática e movimento
+**Objetivo:** dar peso espacial ao combate por turnos.
+**Sistemas:**
+- Grade hexagonal ou quadrada sobre o cenário da masmorra.
+- Custo de movimento por terreno e pontos de deslocamento.
+- Pré-visualização de caminho e alcance.
+**Aceite:** unidade não atravessa parede; custo respeita terreno; turno encerra.
+**Dependências:** combate atual, masmorra atual.
+
+## Marco 39 — Economia de ações
+**Objetivo:** cada turno tem decisões claras.
+**Sistemas:**
+- Ação principal, ação bônus, reação e movimento separados.
+- Ações padrão: atacar, defender, ajudar, esconder, usar item, empurrar.
+- Indicadores de ação gasta e disponível.
+**Aceite:** não é possível usar duas ações principais; reação dispara uma vez.
+**Dependências:** 38.
+
+## Marco 40 — Iniciativa, surpresa e moral
+**Objetivo:** o primeiro golpe importa.
+**Sistemas:**
+- Ordem de iniciativa visível, empates resolvidos por destreza.
+- Surpresa, emboscada e fuga.
+- Moral de inimigos comuns e rendição.
+**Aceite:** ordem é estável; emboscada pula o primeiro turno inimigo; fuga encerra.
+**Dependências:** 38, 39.
+
+## Marco 41 — Terrenos e superfícies
+**Objetivo:** o cenário participa da luta.
+**Sistemas:**
+- Fogo, gelo, veneno, água, lama, sagrado e sombra.
+- Combinação de superfícies (água + gelo = escorregadio; fogo + óleo = explosão).
+- Dano por rodada e remoção de superfície.
+**Aceite:** entrar em fogo causa dano; gelo reduz movimento; combinações registram log.
+**Dependências:** 38.
+
+## Marco 42 — Cobertura, linha de visão e empurrão
+**Objetivo:** posicionamento recompensado.
+**Sistemas:**
+- Cobertura leve/forte, linha de visão e alcance.
+- Empurrão, queda, terreno elevado e dano de impacto.
+- Detecção de obstáculos e bordas.
+**Aceite:** cobertura reduz acerto; empurrão move alvo e pode derrubar.
+**Dependências:** 38, 41.
+
+## Marco 43 — Habilidades com alcance, área e concentração
+**Objetivo:** magia e perícia com regras táticas.
+**Sistemas:**
+- Alcance, área, alvo único/múltiplo, duração e concentração.
+- Quebra de concentração por dano.
+- Recarga, mana e uso por descanso.
+**Aceite:** área atinge apenas células válidas; concentração cai ao levar dano.
+**Dependências:** 39, 42.
+
+## Marco 44 — IA tática de inimigos
+**Objetivo:** inimigos usam o sistema, não apenas atacam.
+**Sistemas:**
+- Perfis: agressivo, cauteloso, suporte, comandante.
+- Busca de cobertura, foco de alvo, fuga com vida baixa.
+- Grupos com papéis e reforços.
+**Aceite:** IA não trava; usa habilidade e cobertura; teste determinístico.
+**Dependências:** 38–43.
+
+## Marco 45 — Masmorras em turnos com salas e armadilhas
+**Objetivo:** a masmorra inteira virar um tabuleiro.
+**Sistemas:**
+- Salas conectadas, portas, chaves, armadilhas e puzzles.
+- Encontros por sala, descanso curto e longo.
+- Fuga para o mundo e retomada do andar.
+**Aceite:** entrar em sala inicia turnos; armadilha pode ser desarmada; progresso salva.
+**Dependências:** 38–44.
+
+## Marco 46 — Diálogo tático e negociação
+**Objetivo:** vencer sem matar.
+**Sistemas:**
+- Intimidação, persuasão e barganha em combate.
+- Condições de rendição e recompensa alternativa.
+- Reputação com facções da masmorra.
+**Aceite:** negociar encerra o encontro e concede recompensa menor; log registra.
+**Dependências:** 40, 44.
+
+## Marco 47 — Hack-and-slash no mundo aberto
+**Objetivo:** fora da masmorra, lutar em tempo real.
+**Sistemas:**
+- Ataque em arco, combo curto, esquiva e recuo.
+- Inimigos perseguem, atacam e desistem; barras de vida no HUD.
+- Transição suave: masmorra, ascensão, núcleo e arena continuam em turnos.
+**Aceite:** E inicia ação no mundo; F ataca; mob morre e entra em respawn;
+masmorra continua abrindo o combate por turnos.
+**Dependências:** 38; combate atual preservado.
+
+---
+
+# Trilha C — Fase 2: reino em tempo real (48–57)
+
+## Marco 48 — Câmera e seleção RTS
+**Objetivo:** comandar o reino com a mão.
+**Sistemas:**
+- Câmera elevada, pan, zoom e rotação.
+- Caixa de seleção, seleção por clique e grupos de controle.
+- Contorno de unidade selecionada.
+**Aceite:** selecionar unidade mostra painel; câmera não atravessa o chão.
+**Dependências:** reino atual (23/24).
+
+## Marco 49 — Ordens, fila e formação
+**Objetivo:** dar ordens claras e previsíveis.
+**Sistemas:**
+- Mover, atacar, coletar, construir, patrulhar e parar.
+- Fila de comandos com Shift e formação básica.
+- Feedback de destino inválido.
+**Aceite:** ordem é executada na sequência; unidade não fica presa.
+**Dependências:** 48.
+
+## Marco 50 — Construções medievais
+**Objetivo:** o reino crescer em pé.
+**Sistemas:**
+- Madeireira, pedreira, fazenda, poço, forja, templo, mercado e muralha.
+- Custo, tempo, trabalhadores e evolução de nível.
+- Pegada no terreno e colisão.
+**Dados:** `data/construcoes.json`.
+**Aceite:** construir consome recursos; produção só começa ao concluir.
+**Dependências:** 49.
+
+## Marco 51 — Aldeões, população e empregos
+**Objetivo:** gente para trabalhar e defender.
+**Sistemas:**
+- População, moradia, felicidade e empregos.
+- Aldeão, lenhador, minerador, fazendeiro, ferreiro, soldado e sacerdote.
+- Auto-distribuição e prioridades.
+**Aceite:** casa aumenta o limite; emprego altera produção; fome reduz felicidade.
+**Dependências:** 50.
+
+## Marco 52 — Economia e rotas
+**Objetivo:** conectar produção e consumo.
+**Sistemas:**
+- Estoque, carregadores, rotas e mercado interno.
+- Preços por escassez e impostos do templo.
+- Saque e bloqueio de rota.
+**Aceite:** rota entrega recurso; bloqueio interrompe; preço reage ao estoque.
+**Dependências:** 50, 51.
+
+## Marco 53 — Exércitos e combate em massa
+**Objetivo:** guerra de escala regional.
+**Sistemas:**
+- Recrutamento, unidades, atributos e counters.
+- Formações, moral, flanqueamento e ordens de grupo.
+- Baixas, cura e veterania.
+**Aceite:** formação altera dano; moral baixa faz recuar; baixas persistem.
+**Dependências:** 49–52.
+
+## Marco 54 — Muralhas, torres e cerco
+**Objetivo:** defender e tomar fortalezas.
+**Sistemas:**
+- Muralhas, portões, torres, aríetes e escadas.
+- Cerco com tempo, suprimentos e reparo.
+- Prioridade de alvo das torres.
+**Aceite:** portão bloqueia; aríete abre; torre atira no alvo mais próximo.
+**Dependências:** 50, 53.
+
+## Marco 55 — Diplomacia entre deuses
+**Objetivo:** política divina com consequências.
+**Sistemas:**
+- Aliança, tributo, ameaça, trégua e guerra santa.
+- Favor, medo e confiança por deus.
+- Eventos de resposta do NPC.
+**Dados:** `data/diplomacia.json`.
+**Aceite:** aliança impede ataque; quebra gera penalidade; save persiste.
+**Dependências:** 53, 54.
+
+## Marco 56 — Heróis divinos no campo
+**Objetivo:** o jogador Deus descer ao reino.
+**Sistemas:**
+- Avatar divino com poderes climáticos limitados.
+- Cooldowns, custo de mana e risco de enfraquecimento.
+- Sinergia com exército e moral.
+**Aceite:** avatar entra e sai; poder afeta área; custo é cobrado.
+**Dependências:** 53–55.
+
+## Marco 57 — Interface RTS e minimapa
+**Objetivo:** comandar sem decorar teclas.
+**Sistemas:**
+- Barra inferior, retratos, recursos, minimapa e alertas.
+- Atalhos, tooltips e fila de produção.
+- Modo compacto para telas menores.
+**Aceite:** todos os comandos têm botão; minimapa reflete o mapa; sem corte visual.
+**Dependências:** 48–56.
+
+---
+
+# Trilha D — Fase 3: cosmos medieval (58–69)
+
+## Marco 58 — Observatório e portal
+**Objetivo:** trocar a nave por uma fantasia medieval de viagem cósmica.
+**Sistemas:**
+- Observatório no Refúgio, astrolábio e portal de pedra.
+- Viagem por constelações e caminhos de fé, não por naves.
+- Interface de mapa sem vocabulário sci-fi.
+**Aceite:** abrir observatório mostra planetas; viajar consome tempo/fé; sem nave.
+**Dependências:** 27, 29.
+
+## Marco 59 — Planetas em miniatura
+**Objetivo:** ver e tocar o universo.
+**Sistemas:**
+- Planetas 3D pequenos com bioma, população e fé.
+- Criar, colonizar e destruir planetas.
+- Zoom do planeta ao detalhe regional.
+**Aceite:** criar planeta custa recursos; destruir remove do mapa; save preserva.
+**Dependências:** 58.
+
+## Marco 60 — Terraformação
+**Objetivo:** moldar o mundo com poder divino.
+**Sistemas:**
+- Temperatura, umidade, atmosfera, solo e mar.
+- Faixas habitáveis e efeitos na população.
+- Custo de mana/Adoração e tempo.
+**Dados:** `data/terraformacao.json`.
+**Aceite:** alterar clima muda bioma; população reage; não há valores inválidos.
+**Dependências:** 59.
+
+## Marco 61 — Semeadura de vida
+**Objetivo:** criar flora, fauna e civilização.
+**Sistemas:**
+- Biomas, espécies, cadeia alimentar e domesticação.
+- Civilizações com cultura, tecnologia e religião.
+- Eventos de descoberta e extinção.
+**Aceite:** semear cria população; predador excessivo reduz presas; log registra.
+**Dependências:** 60.
+
+## Marco 62 — Fé, templos e milagres
+**Objetivo:** a Adoração virar poder visível.
+**Sistemas:**
+- Templos por planeta, peregrinos e milagres.
+- Fé gera mana divina e estabilidade.
+- Cisma, heresia e reforma.
+**Aceite:** templo aumenta fé; milagre consome fé; cisma reduz Adoração.
+**Dependências:** 61.
+
+## Marco 63 — Catástrofes e cometas
+**Objetivo:** destruir também é uma escolha.
+**Sistemas:**
+- Cometa, praga, dilúvio, inverno e terremoto.
+- Aviso, contra-medida e reconstrução.
+- Destruição total e migração para o Refúgio.
+**Aceite:** catástrofe danifica planeta; contra-medida reduz dano; migração funciona.
+**Dependências:** 28, 60.
+
+## Marco 64 — Rotas de comércio e peregrinação
+**Objetivo:** ligar planetas vivos.
+**Sistemas:**
+- Rotas de caravana, peregrinação e tributo.
+- Risco de piratas/feras cósmicas medievais.
+- Preços e escassez entre planetas.
+**Aceite:** rota move recurso; risco gera perda; rota bloqueada para.
+**Dependências:** 61, 62.
+
+## Marco 65 — Diplomacia cósmica
+**Objetivo:** outros deuses também querem fiéis.
+**Sistemas:**
+- Alianças, disputas, casamentos e guerras de fé.
+- Presentes, relíquias e tratados.
+- Reputação e memória de eventos.
+**Aceite:** tratado impede invasão; presente sobe reputação; memória persiste.
+**Dependências:** 62, 64.
+
+## Marco 66 — Templos e relíquias disputáveis
+**Objetivo:** o mapa sagrado tem dono.
+**Sistemas:**
+- Templos com guardião, relíquia e aura.
+- Disputa por controle e bênção regional.
+- Relíquias com poderes únicos.
+**Aceite:** controlar templo dá bônus; perder remove; relíquia pode ser tomada.
+**Dependências:** 62, 65.
+
+## Marco 67 — Equilíbrio cósmico e finais
+**Objetivo:** dar sentido ao acumulado.
+**Sistemas:**
+- Medidores de ordem, caos, vida e vazio.
+- Finais por equilíbrio, tirania, extinção e ascensão.
+- Crônicas do universo e legado.
+**Aceite:** cada final tem condição checável; save guarda o final alcançado.
+**Dependências:** 63–66.
+
+## Marco 68 — Painel do universo e crônicas
+**Objetivo:** enxergar a própria história.
+**Sistemas:**
+- Lista de planetas, populações, fé, rotas e guerras.
+- Linha do tempo de eventos e marcos.
+- Filtros e comparação.
+**Aceite:** painel reflete o estado real; evento novo aparece no topo.
+**Dependências:** 59–67.
+
+## Marco 69 — Integração das três fases
+**Objetivo:** nenhuma fase ser ilha.
+**Sistemas:**
+- Estátua da Fase 1 no planeta; reino da Fase 2 como província.
+- Legado do Deus no cosmos; ecos nos NPCs e no log.
+- Bônus cruzados e eventos de retorno.
+**Aceite:** ascender cria estátua e província; visitar planeta mostra legado.
+**Dependências:** 22, 57, 68.
+
+---
+
+# Trilha E — Fundação e escala (70–79)
+
+## Marco 70 — Save versionado e migrações
+**Objetivo:** evoluir sem apagar personagens.
+**Sistemas:**
+- Versão de save, migrações encadeadas e backup automático.
+- Validação e recuperação de save corrompido.
+**Aceite:** save antigo abre; migração é idempotente; backup é criado.
+**Dependências:** todos.
+
+## Marco 71 — Áudio e música adaptativa
+**Objetivo:** som que responde ao estado do jogo.
+**Sistemas:**
+- Música por fase/bioma/combate, camadas e transições.
+- SFX de UI, coleta, combate, magia e catástrofe.
+- Volume por canal e mute.
+**Aceite:** trocar de cena troca a faixa; combate intensifica; opções persistem.
+**Dependências:** 47, 57.
+
+## Marco 72 — Clima, dia e noite
+**Objetivo:** mundo vivo e legível.
+**Sistemas:**
+- Ciclo dia/noite, estações e clima regional.
+- Efeitos em coleta, combate, NPCs e visual.
+- Previsão no HUD.
+**Aceite:** noite escurece; chuva altera coleta; ciclo salva.
+**Dependências:** 25, 47.
+
+## Marco 73 — NPCs com rotina e economia viva
+**Objetivo:** cidades que funcionam sozinhas.
+**Sistemas:**
+- Rotina diária, casa, trabalho, lazer e sono.
+- Preços, estoque e demanda por cidade.
+- Memória de eventos e fofocas.
+**Aceite:** NPC vai ao trabalho; loja reabastece; preço reage.
+**Dependências:** 16, 52, 72.
+
+## Marco 74 — Missões dinâmicas e eventos
+**Objetivo:** o mundo propõe histórias.
+**Sistemas:**
+- Missões geradas por estado (colheita, cerco, praga, peregrinação).
+- Cadeias, escolhas e consequências.
+- Recompensas e prazos.
+**Aceite:** evento surge de condição real; escolha altera resultado; expira.
+**Dependências:** 73.
+
+## Marco 75 — Mercado, leilão e caravanas
+**Objetivo:** economia entre jogadores e NPCs.
+**Sistemas:**
+- Leilão, ordens de compra/venda e caravanas.
+- Taxas, reputação e entrega.
+- Histórico de preços.
+**Aceite:** ordem executa; taxa é cobrada; histórico persiste.
+**Dependências:** 29, 52, 73.
+
+## Marco 76 — Guildas, irmandades e reputação
+**Objetivo:** pertencimento e política.
+**Sistemas:**
+- Guildas, cargos, cofre, metas e guerras.
+- Reputação com facções e títulos.
+- Benefícios e obrigações.
+**Aceite:** criar guilda custa; cargo tem permissão; meta concede bônus.
+**Dependências:** 65, 75.
+
+## Marco 77 — Multiplayer opcional e servidor
+**Objetivo:** o online real, sem falsificar o local.
+**Sistemas:**
+- Servidor autoritativo, contas, sessões e replicação.
+- Mercado e guildas reais; fallback offline.
+- Segurança, anti-cheat e moderação.
+**Aceite:** dois clientes veem o mesmo estado; queda reconecta; offline continua.
+**Dependências:** 75, 76.
+
+## Marco 78 — Performance, LOD e streaming
+**Objetivo:** escalar sem perder quadros.
+**Sistemas:**
+- LOD, oclusão, pooling, streaming de chunk e orçamento de IA.
+- Métricas no HUD de debug e testes de estresse.
+**Aceite:** 60 FPS no reino cheio; memória estável por 30 min; sem hitch.
+**Dependências:** 57, 68.
+
+## Marco 79 — Localização, tutorial e acessibilidade final
+**Objetivo:** qualquer pessoa consegue jogar.
+**Sistemas:**
+- PT/EN/ES, fontes, plural e formatação.
+- Tutorial contextual por fase e dicas progressivas.
+- Acessibilidade completa e testes de usabilidade.
+**Aceite:** textos traduzidos; tutorial cobre os primeiros 10 min; opções salvam.
+**Dependências:** 36, todos.
+
+---
+
+# Ordem de implementação recomendada
+
+1. **Sprint 1 (agora):** 30, 31, 47 e a base de 38/39.
+2. **Sprint 2:** 32, 33, 34, 35, 36, 37.
+3. **Sprint 3:** 38–46 (combate tático completo).
+4. **Sprint 4:** 48–57 (RTS da Fase 2).
+5. **Sprint 5:** 58–69 (cosmos da Fase 3).
+6. **Sprint 6:** 70–79 (fundação, online e polimento).
+
+# Critérios globais de qualidade
+
+- Nenhum save existente pode ser perdido ou corrompido.
+- Todo sistema novo tem teste headless e `--check-only` limpo.
+- Comentários e UI em português.
+- Nada de assets, textos, nomes ou artes de jogos de terceiros.
+- Cada marco termina com commit, tag anotada e push.
+- O jogo deve continuar jogável mesmo se um sistema novo falhar.

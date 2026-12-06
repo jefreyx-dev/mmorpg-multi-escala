@@ -1,0 +1,891 @@
+﻿
+GDD — MMORPG Multi-escala (v4.4)
+Documento de design do jogo MMORPG de duas camadas jogáveis (personagem → Deus) e uma entidade administradora única (o Supremo, NPC/mob). Versão 4.4: consolida a Fase 1 (raças, classes, progressão), a Fase 2 (poderes dos deuses) e a Fase 3 (o Supremo único e o núcleo galáctico), e incorpora os sistemas já implementados fora do v3 — mapa procedural, pesca, prece/mana, mercado, treinador, estábulo, masmorra infinita, árvore de classes em 5 estágios, a moeda premium Glória e a ferramenta inicial como arma improvisada. As revisões da Fase 3 estão nas seções 14.1, 14.2, 14.3 e 14.4; a lista de mudanças está na seção 14, o estado real e o roadmap reconciliado na seção 15, os sistemas implementados na seção 16 e o prompt para retomar em outro chat na seção 17.
+Princípio central do jogo: tudo o que qualquer um faz, de um reles mortal a um Supremo, afeta todos, para o bem ou para o mal.
+1. Regras gerais
+Atributos (6): Força (FOR), Destreza (DES), Inteligência (INT), Vitalidade (VIT), Sabedoria (SAB) e Carisma (CAR).
+Base inicial: cada raça começa com 60 pontos distribuídos conforme o perfil (humano tem 10 em tudo). Decisão: 60 é a soma dos valores base do nível 1, antes de qualquer multiplicador.
+Multiplicador por ponto: ao colocar 1 ponto livre em um atributo, o ganho real é multiplicado pelo valor da raça (elfo: DES ×2, INT ×1,5, demais ×1). Os multiplicadores valem só para pontos livres, nunca para a base. Todas as raças somam 7,5 nos seis multiplicadores, ou seja, a média é ×1,25 por atributo para toda raça.
+Conferência feita nesta versão: as 9 bases somam exatamente 60, e os 9 conjuntos de multiplicadores somam exatamente 7,5 (humano 6 × 1,25; orc 2 + 1,5 + 4 × 1; lagarto 3 × 1,5 + 3 × 1). A dúvida levantada antes sobre "inconsistência" era um falso alarme: o que muda entre raças é a concentração, não o total.
+Habilidades: cada raça nasce com 1 habilidade inata de perfil (não ocupa a árvore) e tem 5 habilidades iniciais na árvore.
+Restrições de gênero: druidas somente macho; sereias somente fêmea.
+2. Resumo das raças
+Raça
+FOR
+DES
+INT
+VIT
+SAB
+CAR
+Multiplicadores por ponto
+Humanos
+10
+10
+10
+10
+10
+10
+todos ×1,25
+Orcs
+16
+9
+6
+15
+8
+6
+FOR ×2, VIT ×1,5
+Elfos
+8
+15
+13
+8
+9
+7
+DES ×2, INT ×1,5
+Druidas
+9
+7
+10
+12
+16
+6
+SAB ×2, VIT ×1,5
+Magos
+5
+8
+17
+7
+15
+8
+INT ×2, SAB ×1,5
+Anões
+14
+7
+9
+16
+9
+5
+VIT ×2, FOR ×1,5
+Sereias
+6
+11
+11
+9
+12
+11
+CAR ×2, SAB ×1,5
+Fadas
+4
+16
+12
+6
+10
+12
+CAR ×2, DES ×1,5
+Povo Lagarto
+12
+12
+6
+14
+8
+8
+FOR, DES e VIT ×1,5
+Atributos não citados usam ×1.
+3. Raças e habilidades
+Humanos
+Versáteis e adaptáveis, sem ponto forte nem fraco.
+Inata — Adaptação Humana: +10% de experiência e +1 ponto de atributo extra a cada 10 níveis.
+Golpe Treinado (FOR/DES): ataque preciso com a arma equipada.
+Liderança (CAR): aumenta os atributos dos aliados próximos.
+Comércio (CAR/INT): melhores preços e mais espaço para negociar.
+Resistência Obstinada (VIT): reduz o dano recebido por alguns segundos.
+Estudo Rápido (INT/SAB): reduz o custo de reaprender habilidades.
+Orcs
+Guerreiros brutais, fortes e resistentes, mas pouco sutis.
+Inata — Fúria Orc: com pouca vida, aumenta o dano (FOR e VIT).
+Golpe Esmagador (FOR): ataque pesado que derruba o alvo.
+Grito de Guerra (FOR/CAR): amedronta inimigos e anima aliados.
+Pele de Pedra (VIT): reduz o dano físico por tempo limitado.
+Investida (FOR/DES): avança contra o inimigo causando dano.
+Banquete de Guerra (VIT): consome carne para recuperar vida rapidamente.
+Elfos
+Ágeis, inteligentes e graciosos, mestres do arco e da natureza.
+Inata — Visão Élfica: enxerga longe e no escuro; mais precisão (DES).
+Tiro Certeiro (DES): disparo de longa distância com alta chance de crítico.
+Passo Silvestre (DES): move-se sem fazer barulho pelas florestas.
+Sedução Élfica (CAR/INT): encanta alvos humanoides por pouco tempo.
+Flecha Arcana (INT/DES): flecha com dano mágico.
+Sintonia Natural (SAB): recupera mana em locais naturais.
+Druidas (somente macho)
+Guardiões da natureza, ligados a animais, plantas e ao ciclo da vida.
+Inata — Comunhão Natural: entende animais e é ignorado por feras neutras (SAB).
+Forma Selvagem (SAB/VIT): vira um animal com bônus de força e vida.
+Raízes Prisioneiras (SAB): prende inimigos no lugar.
+Cura da Terra (SAB): cura aliados ao longo do tempo.
+Invocar Fera (SAB/INT): chama um animal para lutar ao seu lado.
+Colheita Abundante (SAB): aumenta a coleta de ervas e a produção da fazenda.
+Magos
+Frágeis no corpo, donos do maior poder mágico.
+Inata — Canalizar Mana: maior reserva e recuperação de mana (INT).
+Projétil Arcano (INT): dano mágico à distância, sem custo alto.
+Escudo Arcano (INT/SAB): barreira que absorve dano.
+Bola de Fogo (INT): dano em área.
+Teleporte Curto (INT/DES): salta uma curta distância.
+Estudo dos Tomos (SAB/INT): identifica itens e aprende feitiços mais rápido.
+Anões
+Robustos, teimosos e mestres da forja e da mineração.
+Inata — Mineração Anã (exclusiva): extrai minérios e gemas que outras raças não conseguem (FOR e VIT).
+Martelada (FOR): golpe pesado com martelo ou machado.
+Pele de Ferro (VIT): defesa permanente maior com armadura pesada.
+Forja Anã (INT/FOR): cria e melhora armas e armaduras.
+Resistência à Bebida (VIT): imunidade a venenos fracos e bônus em banquetes.
+Muralha (VIT/FOR): protege aliados atrás de você, atraindo os ataques.
+Sereias (somente fêmea)
+Sedutoras e misteriosas, dominam as águas e a voz.
+Inata — Filha do Mar: respira e se move melhor na água e recupera vida perto dela (SAB).
+Canto Sedutor (CAR): encanta inimigos, que param de atacar por alguns segundos.
+Onda Curativa (SAB/CAR): cura aliados com água.
+Jato de Maré (SAB/INT): dano em área com água.
+Sedução Marinha (CAR): convence NPCs a darem descontos ou informações.
+Escamas Brilhantes (CAR/DES): ilude inimigos e aumenta a esquiva.
+Fadas
+Pequenas, rápidas e carismáticas, com magia de luz e ilusão.
+Inata — Voo: voa por curtas distâncias e ignora armadilhas de chão (DES).
+Pó de Fada (CAR/INT): pó que cega ou adormece inimigos.
+Encanto (CAR): deixa alvos simpáticos a você por um tempo.
+Luz Curativa (SAB/CAR): cura leve e rápida.
+Ilusão (INT/CAR): cria um clone falso para distrair inimigos.
+Esquiva Etérea (DES): evita o próximo ataque recebido.
+Povo Lagarto
+Sobreviventes de sangue frio, adaptáveis e resistentes ao ambiente.
+Inata — Regeneração de Escamas: recupera vida lentamente o tempo todo (VIT).
+Mordida Venenosa (DES/FOR): dano ao longo do tempo.
+Camuflagem (DES): fica quase invisível parado.
+Chicote de Cauda (FOR/DES): ataque em arco que derruba inimigos.
+Sangue Frio (VIT): resiste a venenos e a climas extremos.
+Emboscada (DES): primeiro ataque com dano muito maior.
+4. Regras já definidas para o resto do jogo
+Ao virar Deus, o personagem da Fase 1 vira uma estátua com o nick do jogador nas praças das cidades.
+O Deus é um jogador online. Um jogador da Fase 1 pode ser beneficiado por um Deus, e todos suplicam ao único Supremo.
+Começam 9 deuses NPC; para evoluir a Deus, o jogador enfrenta o deus NPC em forma de Fase 1. Um deus pode governar vários planetas.
+Hierarquia: Supremo > deuses > personagens da Fase 1, NPCs e mobs. O Supremo é uma entidade NPC/mob única e invencível; não há outro Supremo no servidor. A administração galáctica do Supremo afeta deuses e civilizações; os deuses afetam o planeta que antes habitaram.
+Apenas o Supremo destrói planetas (seção 9).
+As súplicas ao Supremo usam a moeda do jogo, com preço fixo e limite diário (evita pay-to-win).
+O Supremo é único, NPC/mob e não jogável. Para chegar ao núcleo, o Deus usa a nave (Marco 26) e enfrenta o Supremo em uma prova de resistência: ele não pode ser derrotado nem substituído, e o jogador continua Deus. O Supremo administra o universo com IA de mundo e eventos. Jogador offline vira NPC automático estilo IDLE nas camadas jogáveis (personagem/Deus), nunca como Supremo.
+5. Pontos em aberto
+Valores numéricos de dano, vida e mana por nível além das fórmulas básicas.
+Calibragem dos números de farm, achados raros e tributo (seções 9 e 13).
+Histórias e quests das armas únicas e lendárias.
+Calibragem dos custos da árvore interna do Supremo e da frequência dos eventos (Marco 28A).
+Tabelas de perfil de Fúria e Bênção dos 9 Deuses e do Supremo (o que agrada e o que enfurece cada um).
+Fonte e taxa de farm de Glória pelo jogador da Fase 1.
+Calibragem da Fúria por morte (mob, jogador e NPC) e do envio de Glória.
+6. Poderes climáticos dos 9 deuses (Fase 2)
+Cada deus tem dois modos do mesmo poder: um que reduz a população e outro que aumenta (bênção). Os dois gastam mana e têm tempo de espera. Com o nível do deus, crescem o dano e a largura.
+Deus
+Modo que reduz
+Modo que aumenta
+Humano
+Inverno rigoroso (frio, fome)
+Colheita farta (mais comida)
+Orc
+Erupção vulcânica
+Chuva de cinzas fértil (solo rico)
+Elfo
+Tornado e vendaval
+Ventos favoráveis (viagem e comércio mais rápidos)
+Druida
+Praga de insetos
+Chuva fértil (crescimento acelerado)
+Mago
+Meteoros e raios
+Tempestade arcana (mais mana)
+Anão
+Terremoto
+Veios abertos (mais ouro e minério)
+Sereia
+Tsunami e maremoto
+Maré calma (pesca e comércio marítimo)
+Fada
+Névoa de ilusão (NPCs se perdem)
+Aurora (cura e mais Adoração)
+Povo Lagarto
+Tempestade de areia e calor extremo
+Estação quente (reprodução rápida)
+Medo e Adoração
+Todo desastre gera medo nos NPCs.
+O medo faz os NPCs produzirem mais (madeira, comida e ouro), mas diminui a Adoração (admiração pelo deus) e, por isso, a mana recebida.
+Os NPCs só perdem o medo depois das bênçãos.
+A mana vem da Adoração dos NPCs, ou seja, da admiração pelo deus.
+Deus de vários planetas
+O deus usa os poderes em vários planetas gastando a mesma mana.
+Cada planeta produz os próprios recursos.
+Medo e Adoração são separados por planeta: a penalidade só vale no planeta onde o desastre foi usado.
+Há limite de população por planeta. O deus pode migrar para outro planeta, começando do zero.
+7. Classes (Fase 1)
+Regras: a classe é escolhida no nível 10; qualquer raça pode ser qualquer classe. Afinidade: se a raça tem multiplicador acima de ×1 em pelo menos um atributo principal da classe, os efeitos ganham +10%. Cada classe tem 4 habilidades iniciais; as mistas são um pouco mais fracas, em troca de flexibilidade.
+Classe
+Tipo
+Atributos
+Papel
+Guerreiro
+Específica
+FOR/VIT
+Dano corpo a corpo
+Guardião
+Específica
+VIT/SAB
+Tanque, protege o grupo
+Ladino
+Específica
+DES/CAR
+Dano rápido, furtividade
+Caçador
+Específica
+DES/SAB
+Dano à distância, rastreio, feras
+Arcanista
+Específica
+INT/SAB
+Dano mágico
+Curandeiro
+Específica
+SAB/CAR
+Cura e suporte
+Encantador
+Específica
+CAR/INT
+Controle, sedução, ilusão
+Artesão
+Específica
+INT/VIT
+Forja, farm e base
+Paladino
+Mista
+FOR/SAB/CAR
+Dano, cura e auras
+Bardo
+Mista
+CAR/DES/INT
+Suporte com música
+Combatente Arcano
+Mista
+FOR/INT/DES
+Híbrido de espada e magia
+Explorador
+Mista
+DES/VIT/SAB
+Sobrevivência e exploração
+Mercador
+Mista
+CAR/INT/SAB
+Economia e moeda do jogo
+Andarilho
+Mista
+Todos iguais
+Versátil, sem afinidade
+Guerreiro (FOR/VIT)
+Golpe Poderoso (FOR): ataque único de alto dano.
+Corte Giratório (FOR): dano em área ao redor.
+Postura de Combate (VIT): aumenta a defesa por um tempo.
+Segundo Fôlego (VIT): recupera parte da vida.
+Guardião (VIT/SAB)
+Provocar (VIT/SAB): atrai os ataques dos inimigos.
+Escudo Protetor (VIT): reduz o dano recebido.
+Barreira Sagrada (SAB): protege um aliado do próximo golpe.
+Postura Inabalável (VIT): impede ser derrubado ou empurrado.
+Ladino (DES/CAR)
+Golpe Furtivo (DES): dano alto vindo da furtividade.
+Furtividade (DES): fica invisível fora do combate.
+Veneno nas Lâminas (DES): dano ao longo do tempo.
+Roubar (CAR/DES): pega moedas ou itens de inimigos e NPCs.
+Caçador (DES/SAB)
+Flecha Perfurante (DES): atravessa vários inimigos em linha.
+Armadilha (DES/SAB): prende ou fere quem passar.
+Companheiro Animal (SAB): um animal luta ao seu lado.
+Marca da Presa (SAB/DES): o alvo marcado recebe mais dano.
+Arcanista (INT/SAB)
+Raio Arcano (INT): dano mágico direto.
+Congelar (INT): reduz a velocidade dos inimigos.
+Explosão de Mana (INT): dano em área.
+Sobrecarga (INT/SAB): o próximo feitiço causa mais dano.
+Curandeiro (SAB/CAR)
+Cura Maior (SAB): grande cura em um aliado.
+Purificar (SAB): remove venenos e maldições.
+Bênção de Proteção (SAB/CAR): aumenta a defesa do grupo.
+Ressurreição Rápida (SAB): revive um aliado, com espera longa.
+Encantador (CAR/INT)
+Enfeitiçar (CAR): controla um inimigo por pouco tempo.
+Sussurro Sedutor (CAR): o alvo desiste de lutar.
+Ilusão Maior (INT/CAR): cria vários clones falsos.
+Confusão (INT): inimigos atacam uns aos outros.
+Artesão (INT/VIT)
+Forja (INT): cria e melhora equipamentos.
+Plantio Rápido (VIT/INT): acelera a produção da fazenda.
+Construção (INT): estruturas da base ficam prontas mais rápido.
+Reparo (INT/VIT): conserta itens sem custo alto.
+Paladino (FOR/SAB/CAR)
+Golpe Sagrado (FOR/SAB): dano que cura um aliado próximo.
+Aura de Coragem (CAR): aumenta o ataque dos aliados.
+Mãos Curativas (SAB): cura leve por toque.
+Escudo da Fé (SAB): absorve dano por alguns segundos.
+Bardo (CAR/DES/INT)
+Canção de Coragem (CAR): aumenta o ataque do grupo.
+Canção de Descanso (CAR/SAB): recupera mana do grupo.
+Acorde Dissonante (INT/CAR): dano em área que atordoa.
+Dança Ágil (DES/CAR): aumenta a esquiva do grupo.
+Combatente Arcano (FOR/INT/DES)
+Lâmina Encantada (FOR/INT): a arma causa dano mágico.
+Passo Arcano (DES/INT): avança sobre o inimigo causando dano.
+Barreira de Combate (INT/VIT): absorve dano.
+Explosão de Aço (FOR/INT): golpe que libera uma onda mágica.
+Explorador (DES/VIT/SAB)
+Rastrear (SAB): revela inimigos e recursos próximos.
+Sobrevivência (VIT): resiste a clima extremo e fome.
+Mapeamento (SAB/INT): revela pontos de interesse.
+Corrida (DES/VIT): viaja mais rápido pelo terreno.
+Mercador (CAR/INT/SAB)
+Negociar (CAR): melhores preços nas lojas.
+Avaliar (INT): identifica valor e raridade dos itens.
+Rota Comercial (INT/SAB): gera moeda de forma passiva.
+Suborno (CAR): evita um combate ou compra informação.
+Andarilho (todos iguais)
+Improviso (todos): usa uma habilidade de baixo nível de outra classe.
+Adaptação (todos): +1 em um atributo à escolha a cada 5 níveis.
+Instinto (SAB/DES): avisa sobre perigos próximos.
+Sorte do Viajante (CAR): mais itens e eventos raros.
+8. Progressão
+Nível máximo: 100. No 100 o jogador faz a Ascensão: enfrenta o deus NPC da sua raça para virar Deus.
+XP do nível n para n+1: 100 × n^1,5 (cerca de 4 milhões no total até o 100).
+Pontos de atributo: 5 por nível, multiplicados pelo valor da raça.
+Pontos de habilidade: 1 a cada 2 níveis; cada habilidade tem 10 ranks, +8% de efeito por rank.
+Marcos: 10 classe, 25 habilidades avançadas, 50 elite, 75 lendárias, 100 Ascensão.
+Nível
+XP para o próximo
+1
+100
+5
+1.118
+10
+3.162
+20
+8.944
+30
+16.432
+50
+35.355
+75
+64.952
+99
+98.489
+Fórmulas derivadas (calculadas, não salvas)
+Valor
+Fórmula
+Vida
+50 + VIT × 10 + nível × 5
+Mana
+20 + INT × 6 + SAB × 4 + nível × 2
+Dano corpo a corpo
+FOR × 2 + arma
+Dano à distância
+DES × 2 + arma
+Dano mágico
+INT × 2 + cajado
+Defesa
+VIT × 1,5 + armadura
+Esquiva
+DES × 0,2% (máximo 40%)
+Cura
+SAB × 2
+Sem arma, o bônus de arma é 0 (ou o da ferramenta inicial, seção 13.1). Exemplos no nível 1: Orc com 205 de vida e 90 de mana; Mago com 125 de vida e 184 de mana.
+9. Destruição de planeta, tributo de clemência e Fúria dos Deuses
+Apenas o Supremo pode destruir um planeta, com recompensas e penalizações pela administração galáctica.
+Quem estava no planeta migra para outro (de deus NPC ou player) ou espera algumas horas pela recriação.
+O jogador perde uma porcentagem do ouro (30%, confirmado) e uma quantidade total aleatória de itens comuns, normais e raros, com limite máximo. Itens únicos, superiores, lendários e supremos ficam com ele.
+Atributos não são reduzidos: todos os pontos são devolvidos para redistribuir. É a única forma de redistribuir sem gastar moeda do jogo.
+As moedas do jogo, compradas com dinheiro real, nunca são perdidas.
+9.1 Adoração, Fúria dos Deuses e tributo de clemência
+A Adoração é por planeta; a Fúria dos Deuses é um medidor do servidor. O Medo da Fase 2 continua por planeta.
+Adoração sobe com o tributo que os habitantes do planeta (Fase 1 e Deuses) doam em moeda do jogo ao Supremo e com a geração automática já implementada (16.16). Ela decai com o tempo, para a proteção não ser permanente.
+Fúria dos Deuses é a pressão do servidor contra os planetas. Ela acumula com as mortes contabilizadas no servidor (cada mob, jogador e NPC morto), com a falta de Adoração e com o envio de Glória aos Deuses. Enviar Glória ao Supremo reduz a Fúria.
+Cada Deus tem uma tabela de perfil: ações e mortes que aumentam a Bênção (favor) e ações e mortes que aumentam a Fúria. O Supremo de cada servidor também tem a sua, definida pelo perfil de raça dele.
+Bênção, aqui, é o favor acumulado da entidade; o modo bênção dos poderes climáticos (seção 6) é uma das ações que podem aumentá-la.
+Exemplo (Deus Druida): a morte de animais e a extração de madeira aumentam a Fúria; o plantio, a cura de animais e a preservação da natureza aumentam a Bênção.
+Jogadores da Fase 1 e Deuses podem enviar Glória: aos Deuses, aumenta a Fúria; ao Supremo, diminui. O jogador escolhe farmar Glória ou não (13.4).
+Bloqueio: se a Adoração do planeta for igual ou maior que a Fúria do servidor, o Supremo não consegue destruir aquele planeta.
+Liberação: se a Fúria ficar cerca de 25% acima da Adoração do planeta (limiar a calibrar), o Supremo pode lançar o Cometa Destruidor (9.2) contra o planeta mais vulnerável.
+Destino do tributo: uma parte abastece a Glória do Supremo (com teto diário), outra vira fundo para fabricar armas supremas para os habitantes do próprio planeta, entregues por meteoro (13.5).
+Riscos: quem paga mais protege o planeta de todos (pay-to-win), o envio de Glória aos Deuses pode aumentar a Fúria e o Supremo pode empurrar a Fúria de propósito. Mitigações: limite diário de doação por jogador, decaimento da Adoração e registro público na Sala de Log.
+9.2 Cometa Destruidor
+O Supremo lança um cometa poderoso que abre uma contagem regressiva até o planeta alvo. Ele é visível cruzando a galáxia, como o meteoro de arma lendária.
+Durante a contagem os habitantes podem doar para subir a Adoração e enviar Glória ao Supremo para reduzir a Fúria. Quanto menor a diferença, mais fraco fica o cometa e ele pode sair da rota de colisão, salvando o planeta.
+Interferência: além da Adoração, os Deuses e os jogadores podem defender o planeta com rituais, recursos e ataques ao cometa. Não há outro Supremo para colidir; o Supremo único é uma entidade do mundo, não um rival jogável.
+Proposta a confirmar: se o cometa chegar enfraquecido mas ainda colidir, a destruição é parcial, com perdas menores (seção 9).
+Como tudo no jogo, o evento afeta todos: deuses rivais e aliados também podem reagir.
+9.3 O Supremo único (NPC/mob)
+• Existe exatamente um Supremo no universo. Ele é uma entidade NPC/mob não rivalizada, não uma camada jogável: o jogador não vira Supremo, não assume o título e não controla suas ações.
+• O Supremo é invencível e não pode ser substituído. O encontro no núcleo é uma prova de resistência: o Deus sobrevive, protege o grupo e pode afastar o Supremo temporariamente, mas não o derrota.
+• Ele administra o universo com IA de mundo e eventos: decretos, cometas, armas supremas, mobs galácticos, armadilhas, cosmos/poeira estelar e destruição de planetas. As ações reagem à Adoração, à Fúria, à Bênção e aos desafios dos Deuses.
+• A árvore interna do Supremo (Marco 28A) define ranks, poderes, frequência e escala dos eventos; ela não é acessível ao jogador.
+• O Supremo de cada servidor tem um perfil de raça; a tabela dele define o que aumenta a Fúria (mortes, extração etc.) e o que aumenta a Bênção (ações e mortes alinhadas ao perfil).
+• Jogadores e Deuses podem enviar Glória ao Supremo para reduzir a Fúria, ou a um Deus para aumentá-la.
+• No multiplayer, há um Supremo por servidor, compartilhado por todos. Não há PvP pelo título nem outro Supremo no servidor.
+• O objetivo dos Deuses tem três frentes: enfrentar o Supremo no núcleo, influenciá-lo pelo tributo, pela Adoração e pelo envio de Glória, e disputar o ranking divino.
+10. Motor e estilo visual
+Motor: Godot 4.7.2 (win64, Forward+), GDScript, com OpenCode no app desktop apontando para a pasta do projeto. Dados (raças, classes, habilidades, itens) em JSON fora do código.
+Escalas gigantes: cenas separadas por camada (solo, planeta, galáxia) ou build de precisão dupla. Zoom contínuo e multiplayer por último.
+Multiplayer: começar single-player; depois multiplayer integrado do Godot ou Nakama.
+Estilo visual (aprovado e implementado no Marco 18): 3D estilizado low-poly com cel-shading, contorno inverted hull e água estilizada. A paleta, o orçamento de polígonos e as regras de integração estão em docs/estilo_visual.md. Arte com ComfyUI, Meshy/Tripo e Mixamo.
+Regras de trabalho: um sistema por vez e um commit no Git a cada passo.
+11. Marcos 1 a 9 (concluídos)
+Marco
+Entrega
+1
+Mapa 3D, personagem, câmera e 3 níveis de zoom
+2
+Criação de personagem (raça e gênero)
+3
+Atributos, nível e XP
+4
+Combate por turnos lateral
+5
+Habilidades
+6
+Salvar e carregar (com migração de saves antigos)
+7
+Primeira masmorra (cripta)
+8
+Inventário (tecla I) com pilhas, raridade e categoria; baú da cripta dá o Fragmento da Cripta
+9
+Poção de Vida Menor no combate: cura até 40, consome o turno, valor no JSON
+12. Roadmap (marcos 10 em diante)
+Bloco A: núcleo do personagem
+Marco
+Entrega
+10
+Pontos de atributo por nível (5 por nível) com multiplicadores da raça em JSON, fórmulas derivadas no combate, tela de atributos (tecla C) com botões + e confirmar, e zoom automático de perfil só nesta tela (volta exatamente à posição anterior ao fechar). O inventário (I) mantém o comportamento atual. Migração de saves.
+11
+Mana, custo, recarga e ranks das habilidades; pontos de habilidade (1 a cada 2 níveis). Sem zoom de perfil por enquanto.
+12
+As 9 raças completas, com habilidade inata e 5 habilidades cada
+13
+Equipamentos e raridades (comum, normal, raro, único, superior, lendário, supremo). Começa sem arma (só ferramenta de profissão, que vale +2 como arma improvisada); bônus de raro a supremo; só único, lendário e supremo têm habilidades.
+13A
+Farm e profissões por raça: ferramentas iniciais, afinidades (principal, secundárias e fracas) e achados raros com proteção contra azar
+14
+Escolha de classe no nível 10 (começar com 3 das 14); árvore de 5 estágios em 10/30/50/70/90, com 9 habilidades por linhagem.
+Bloco B: mundo
+Marco
+Entrega
+15
+Mapa maior com áreas, mobs variados e respawn
+16
+Cidade com NPCs, lojas, ouro e missões; negociação por Carisma. Status: concluído — 4 NPCs, diálogos, missões de coletar/entregar/derrotar e desconto por Carisma no mercado. A venda entre jogadores fica no Marco 29.
+17
+Masmorras maiores com chefe e saque por raridade. Status: concluído — masmorra infinita com chefes a cada 5 andares, elites e saque por raridade.
+Bloco C: arte e gestão
+Marco
+Entrega
+18
+Estilo visual: paleta, cel-shading e modelos low-poly no lugar das cápsulas. Status: concluído — paleta em visual_style.gd, shader cel com contorno, água estilizada e modelos low-poly (16.10).
+19
+Base e farm (zoom médio). Status: concluído — base com casa, cerca, 4 canteiros, plantio/colheita em tempo real, rendimento por Agricultura, achados raros e zoom médio (16.11).
+20
+Sala de Log (zoom máximo, estilo diorama). Status: concluído — sala com diorama giratório, registro público persistente, filtros por categoria e zoom máximo aproximado (16.12).
+Bloco D: economia e fim da Fase 1
+Marco
+Entrega
+21
+Glória (moeda premium) e redistribuição paga. Status: concluído — redistribuição paga com ouro na ficha (16.13); Glória premium no save e no HUD, sem compra com dinheiro real por enquanto.
+22
+Níveis até 100, Ascensão contra o deus NPC e estátua do jogador. Status: concluído — Ascensão no nível 100, altar na praça e estátua com o nick do jogador (16.14).
+Bloco E: Fase 2 (Deus)
+Marco
+Entrega
+23
+Planeta em estilo RTS, NPCs coletores (madeira, comida, ouro, mana); o Deus cria NPCs que aumentam o farm e abastecem a forja. Status: concluído — reino com 4 coletores, produção em tempo real e forja (16.15).
+24
+Mana, Adoração e medo (Fase 2); a mana vem da Adoração e é compartilhada, o medo acelera a produção e reduz a Adoração/mana. Status: concluído — medidores por planeta, desastre/bênção básicos e painel do reino (16.16).
+25
+Poderes climáticos dos 9 deuses; o desastre reduz e a bênção aumenta a população, com mana e recarga. Status: concluído — 9 poderes, escala por nível do deus e efeito no mundo (16.17).
+25A
+Árvore dos deuses: servos divinos (farm e forja), forja de armas únicas e lendárias e até 18 mobs globais (2 por raça ascendida). Status: concluído — 3 ramos, nível do deus e mundo (16.18).
+26
+Nave e voo em terceira pessoa (estilo Everspace): lançamento pelo Deus, cena separada, terceira pessoa, boost, planeta, estrelas e retorno ao mundo. Status: concluído — nave Aurora Estelar, voo e viagem persistida (16.19).
+Bloco F: Fase 3 (galáxia) e online
+Marco
+Entrega
+26
+Nave e voo em terceira pessoa (estilo Everspace)
+27
+Mapa galáctico e rota ao núcleo (sem modo administrador jogável)
+28
+Supremo único (NPC/mob), destruição de planeta, tributo de clemência e migração
+28A
+Árvore interna do Supremo: armas supremas, doação de arma lendária (meteoro), mobs galácticos, armadilhas e decretos
+28B
+Desafios dos Deuses e encontro de resistência com o Supremo (13.7)
+29
+Multiplayer online, NPC automático offline, súplicas ao Supremo e venda entre jogadores
+13. Farm, armas e desafios
+13.1 O jogador começa do zero
+Inicia sem arma. Os itens vêm de negociações, drops, vendas, baús e achados raros nos farms (uma espada dentro de uma árvore, um tridente no fundo de um lago).
+Confirmado: cada raça começa com a ferramenta da sua profissão principal (picareta, vara de pesca etc.). A ferramenta conta como arma improvisada de +2 de dano, sem raridade de combate e sem habilidades, para o combate inicial não depender só de FOR × 2.
+O farm do jogador funciona como o dos NPCs, com bônus por raça.
+13.2 Afinidades de farm (principal, secundária e fracas)
+Cada raça tem uma afinidade principal diferente, de acordo com seu perfil. As demais podem ser bônus ou penalidades, para equilibrar as raças: quem é muito bom em uma área é fraco em outras.
+Principal: +25% de coleta e o dobro de chance de achado raro.
+Secundária: +10% de coleta.
+Fraca: −15% a −25% de coleta (valores a calibrar).
+Raça
+Principal
+Secundária
+Fracas
+Ferramenta inicial
+Anões
+Mineração
+Forja
+Pesca −25%, Agricultura −15%
+Picareta
+Magos
+Alquimia
+Extração de mana
+Caça −25%, Lenha −15%
+Kit de alquimia
+Povo Lagarto
+Caça
+Couro e rastreio
+Forja −25%, Alquimia −15%
+Lança de caça
+Fadas
+Agricultura
+Coleta de ervas
+Mineração −25%, Lenha −15%
+Regador encantado
+Sereias
+Pesca
+Mergulho (pérolas e tesouros)
+Lenha −25%, Mineração −15%
+Vara de pesca
+Humanos
+Comércio
+Construção
+Caça de feras −10% (única penalidade, por serem generalistas)
+Bolsa de mercador
+Orcs
+Lenha
+Caça de grandes feras
+Alquimia −25%, Agricultura −15%
+Machado de lenha
+Elfos
+Coleta de ervas
+Lenha
+Mineração −25%, Forja −15%
+Cesto e foice
+Druidas
+Criação de animais
+Agricultura
+Forja −25%, Mineração −15%
+Cajado de pastor
+Proteção contra azar: a chance de achado raro aumenta a cada tentativa sem achado e zera quando ele acontece.
+13.3 Origem das armas por raridade
+Todas as armas têm bônus de rara a suprema. Só únicas, lendárias e supremas têm habilidades.
+Raridade
+Origem
+Habilidades
+Comum e normal
+Drops, lojas, baús comuns, negociação
+Não
+Rara
+Achados raros nos farms, baús, chefes
+Não
+Única
+Criada por Deuses (farm de ouro e Glória), com história e quest
+Sim
+Superior
+Forjada por artesãos ou drop de chefes (aprovado)
+Não
+Lendária
+Criada por Deuses (ouro e Glória), com história e quest; pode ser doada pelo Supremo
+Sim
+Suprema
+Criada pelo Supremo (farm de cosmos e poeira estelar)
+Sim
+As histórias e quests das únicas e lendárias serão criadas no futuro e dão aos deuses um objetivo a mais.
+13.4 Glória — moeda premium e poder do Supremo
+Glória é a moeda premium do jogo. O saldo do jogador e o saldo interno do Supremo são contas separadas da mesma moeda; o jogador não controla a Glória do Supremo. O Supremo acumula Glória a cada arma suprema que forja (valor fixo por arma e teto diário, proposta inicial de até 10 armas por dia, a calibrar) e essa Glória alimenta a árvore interna dele.
+O jogador da Fase 1 pode farmar Glória e escolher enviá-la a um Deus (aumenta a Fúria) ou ao Supremo (reduz a Fúria). O ouro comum não se converte em Glória para o jogador; a conversão de tributo em Glória é uma regra do Supremo. Por enquanto não há venda de Glória por dinheiro real nem loja premium; o campo gloria já existe no save e no HUD.
+O Supremo também converte parte do tributo de clemência (9.1) em Glória, com teto próprio.
+Parte do tributo é reservada para fabricar armas supremas para os habitantes do planeta; só o Supremo forja armas supremas (13.6).
+13.5 Meteoro de arma lendária
+O Supremo NPC pode doar uma arma lendária a um planeta: ela é lançada do núcleo galáctico, abre-se uma contagem regressiva e a arma viaja dentro de um meteoro visível cruzando a galáxia.
+Evento mundial (aprovado): deuses rivais e mobs galácticos do Supremo podem tentar interceptar o meteoro. O evento afeta todos, inclusive deuses aliados do jogador, que podem ajudar na defesa.
+13.6 Árvores de habilidades e poderes
+Deuses: criar NPCs (mais farm e forja); forjar armas únicas e lendárias; criar até 18 mobs globais (2 por raça ascendida); poderes climáticos (seção 6); coletar cosmos e poeira estelar em locais de alto risco e entregar ao Supremo, que forja as armas supremas; resistir ao Supremo.
+Supremo (NPC): forjar armas supremas; doar arma lendária (meteoro); criar mobs galácticos; armar armadilhas para barrar o Deus que tenta chegar ao núcleo (chuva de explosões solares, buracos de minhoca); destruir planetas e gerir o tributo (seção 9); emitir decretos galácticos; usar cosmos e poeira estelar para a árvore interna. A árvore interna do Supremo (Marco 28A) define ranks, custos e a escala desses poderes; o jogador não a acessa.
+13.7 Desafios dos Deuses e o Supremo único
+Deuses: ranking por Adoração, Bênção e população com recompensas por temporada; provas divinas semanais; templos e relíquias disputáveis; ameaças de mobs do Supremo e eventos galácticos; coleta de cosmos e poeira estelar para entregar ao Supremo.
+Supremo (NPC): defesa do núcleo contra Deuses que chegam; decretos galácticos temporários (tributo ou bênção de recursos); gestão da Fúria dos Deuses e das tabelas de perfil; cometas, armas e mobs. A árvore interna escala seus poderes e a frequência dos eventos.
+Encontro no núcleo: o Deus e seu grupo enfrentam o Supremo em uma prova de resistência. O Supremo não pode ser derrotado nem substituído; o sucesso rende recompensas supremas, prestígio e um afastamento temporário do Supremo. A derrota não tira o título de Deus.
+Influência e ranking: o tributo, a Adoração e o envio de Glória podem atrasar decretos e cometas e liberar bênçãos; o ranking divino sazonal compara Adoração, Bênção e população. O jogador não controla o Supremo, apenas reage e influencia o ambiente.
+13.8 Câmera de perfil
+Decisão: o zoom automático de perfil vale só para a tela de atributos (C). O inventário (I) continua como está, para não conflitar com seu zoom.
+Futuro: avaliar o zoom na árvore de habilidades e adicionar emoticons e ações do personagem ao equipar item ruim ou pôr atributo no lugar errado.
+14. Mudanças das versões (v3, v4, v4.1, v4.2, v4.3 e v4.4)
+v3 (histórico)
+Multiplicadores: conferido que bases somam 60 e multiplicadores somam 7,5 em todas as raças; 60 é a base antes dos multiplicadores, que valem só para pontos livres.
+Afinidades de farm: uma principal diferente por raça, com secundárias e penalidades para equilibrar (13.2).
+Armas superiores, 18 mobs globais e proteção contra azar nos achados: aprovados.
+Moeda do Supremo: teto diário aumentado; confirmado que é a mesma moeda da loja (13.4). Na v4.1 e na v4.2, a Glória do Supremo é poder interno do NPC; o jogador não controla essa Glória.
+Tributo de clemência: deixou de ser penalidade. Agora é um bloqueio por Adoração × Fúria dos Deuses, com o Cometa Destruidor e contagem regressiva em que os habitantes e os Deuses podem interferir (9.1 e 9.2). 30% de perda de ouro confirmado. A regra de 'outro Supremo' foi substituída na v4.1: só existe um Supremo NPC.
+Meteoro: o evento afeta todos, inclusive aliados (13.5).
+Marco 10: zoom de perfil só na tela de atributos (C); inventário inalterado. Marco 11 sem zoom de perfil.
+Princípio central adicionado no topo: tudo afeta todos.
+v4
+• Glória adicionada como moeda premium, separada do ouro; compra com dinheiro real adiada.
+• Ferramenta inicial confirmada como arma improvisada de +2 de dano.
+• Mapa procedural adotado como mundo canônico da Fase 1.
+• Documentados pesca, prece/mana, mercado, treinador, estábulo e masmorra infinita.
+• Documentada a árvore de classes em 5 estágios (10/30/50/70/90).
+• Marco 16 concluído: NPCs, diálogos, missões e negociação por Carisma; venda entre jogadores no Marco 29.
+• Marco 18 concluído: paleta, cel-shading com contorno, água estilizada e modelos low-poly no lugar das cápsulas.
+• Marco 19 concluído: base do jogador com casa, cerca, 4 canteiros, plantio e colheita em tempo real, rendimento por Agricultura, achados raros e zoom médio.
+• Marco 20 concluído: Sala de Log com diorama giratório, registro público persistente, filtros por categoria e zoom máximo (aproximado).
+• Marco 21 concluído: redistribuição paga com ouro na ficha (tecla C), com dois toques de confirmação, preservação dos bônus de classe e registro na Sala de Log. A Glória premium continua separada, sem compra com dinheiro real por enquanto.
+• Marco 22 concluído: Ascensão no nível 100 contra o deus NPC da raça, altar na praça, estátua com o nick do jogador e flag de Deus no save. A derrota não aplica penalidade.
+• Marco 23 concluído: planeta em estilo RTS, NPCs coletores de madeira, comida, ouro e mana, produção em tempo real, bônus de farm por coletor e forja abastecida. Acesso com G para quem concluiu a Ascensão.
+• Marco 24 concluído: mana divina compartilhada, Adoração e Medo por planeta, bônus de produção pelo medo, desastre e bênção básicos com recarga e medidores no painel do reino.
+• Marco 25 concluído: poderes climáticos dos 9 deuses, com desastre e bênção, população, medo/Adoração, dano e largura por nível do deus.
+• Marco 25A concluído: árvore dos deuses com servos divinos (farm e forja), forja de armas únicas e lendárias e até 18 mobs globais (2 por raça ascendida); cada rank sobe o nível do deus e fortalece o clima.
+• Marco 26 concluído: nave e voo em terceira pessoa no estilo Everspace, liberados ao Deus pela Ascensão; cena separada com planeta, estrelas, boost, HUD e retorno ao mundo, com a viagem salva.
+• Status real do roadmap consolidado na seção 15.
+• “Adoração” passa a nomear a admiração da Fase 2, para não conflitar com a moeda Glória.
+v4.1 — Supremo único (revisão da Fase 3)
+• A Fase 3 deixa de ter 3 Supremos jogáveis. Existe exatamente um Supremo, entidade NPC/mob, administrador do universo, invencível e não substituível.
+• O jogador não vira Supremo. A progressão jogável termina em Deus; o núcleo recebe o Deus para uma prova de resistência e para influenciar o Supremo, não para assumir o título.
+• O Supremo age com IA de mundo e eventos, reagindo à Adoração, à Fúria e aos desafios dos Deuses. Continuam valendo tributo de clemência, Cometa Destruidor, armas supremas, mobs galácticos, decretos, cosmos/poeira estelar e destruição de planetas.
+• A árvore do Marco 28A passa a ser interna do Supremo NPC; o Marco 28B vira desafios dos Deuses e encontro com o Supremo. O Marco 27 vira mapa galáctico e rota ao núcleo, sem modo administrador jogável.
+• No multiplayer, há um Supremo por servidor, compartilhado por todos. Não há PvP pelo título nem outro Supremo no servidor. Jogador offline vira NPC automático apenas nas camadas jogáveis (personagem/Deus).
+v4.2 — Fúria, Glória e perfis (revisão da Fase 3)
+• A Fúria dos Deuses é um medidor do servidor, separado do Medo por planeta da Fase 2. Ela acumula com mortes contabilizadas (mobs, jogadores e NPCs), com a falta de Adoração e com o envio de Glória aos Deuses; enviar Glória ao Supremo reduz a Fúria.
+• Cada Deus e o Supremo têm uma tabela de perfil de Fúria e Bênção, com as mortes e ações que agradam ou enfurecem cada um. Exemplo: o Deus Druida se enfurece com mortes de animais e extração de madeira e abençoa plantio, cura de animais e preservação.
+• A Glória continua sendo a moeda premium, agora com saldos separados: o saldo do jogador e o poder interno do Supremo são contas distintas. O jogador pode farmar Glória e enviá-la a um Deus ou ao Supremo.
+• Só o Supremo forja armas supremas; os Deuses coletam cosmos e poeira estelar e entregam a ele.
+• A Adoração sobe com o tributo e com a geração automática do 16.16.
+• Correções de nomenclatura e de itens obsoletos da seção 5.
+v4.3 — Marco 27 (mapa galáctico)
+• Marco 27 concluído: mapa galáctico e rota ao núcleo. A cena GalaxyMap mostra o planeta inicial, quatro paradas e o núcleo, com rota traçada e viagem animada; o acesso é a tecla M durante o voo da nave. O Supremo continua NPC/mob, sem modo administrador jogável.
+• O estado da galáxia fica no save (nave.nucleo_alcancado, nave.rota, nave.nos_visitados e nave.ultima_rota_em), e o HUD do voo mostra o atalho do mapa.
+• O Marco 27 prepara o 28A (árvore interna do Supremo NPC) e o 28B (desafios dos Deuses e encontro com o Supremo) sem dar controle do Supremo ao jogador.
+v4.4 — Marco 28A (árvore interna do Supremo NPC)
+• Marco 28A concluído: árvore interna do Supremo NPC. A árvore tem cinco ramos (Forja Suprema, Mobs Galácticos, Decretos Galácticos, Armadilhas do Núcleo e Cometa Destruidor), cada um com três ranks pagos em Glória, cosmos e poeira estelar. O Supremo decide sozinho quando evoluir e quando disparar um evento; o jogador não controla a árvore.
+• O estado do Supremo fica no save (supremo.gloria, cosmos, poeira, ranks, armas_hoje, eventos e historico). A Glória vem das armas supremas e do tributo, com teto diário; os recursos vêm da coleta dos Deuses.
+• O painel do reino ganhou um observatório read-only com Glória, cosmos, poeira, ranks, armas do dia e o perfil de Fúria/Bênção do Supremo. A Sala de Log tem a categoria Supremo.
+15. Estado de implementação e roadmap reconciliado (v4.4)
+Esta seção substitui a leitura linear das seções 11 e 12 para refletir o que está de fato no projeto em dezembro de 2026. A numeração dos marcos do repositório foi mantida; ela não coincide com a numeração interna antiga.
+Marco
+Entrega
+Status
+1–9
+Base: mapa, criação, atributos, combate, habilidades, save, cripta, inventário e poção
+Concluído
+10
+Pontos de atributo, fórmulas derivadas e tela de atributos (C)
+Concluído
+11
+Mana, custos, recarga, ranks e pontos de habilidade
+Concluído
+12
+As 9 raças completas, com inata e 5 habilidades cada
+Concluído
+13
+Equipamentos e raridades; começa sem arma e a ferramenta vale +2
+Concluído
+13A
+Farm e profissões por raça, afinidades e achados raros
+Concluído
+14
+Escolha de classe no nível 10 e árvore em 5 estágios
+Concluído
+15
+Mapa maior com áreas, mobs e respawn
+Concluído — substituído pelo mapa procedural (16.1)
+16
+Cidade com NPCs, lojas, ouro, missões e negociação
+Concluído — 4 NPCs, diálogos, missões de coletar/entregar/derrotar e negociação por Carisma. Venda entre jogadores no Marco 29.
+17
+Masmorras maiores com chefe e saque por raridade
+Concluído — masmorra infinita (16.7)
+18
+Estilo visual: cel-shading e modelos low-poly
+Concluído — paleta, cel-shading com contorno, água estilizada e modelos low-poly (16.10)
+19
+Base e farm
+Concluído — base com casa, cerca, 4 canteiros, plantio/colheita, rendimento por Agricultura, achados raros e zoom médio (16.11)
+20
+Sala de Log
+Concluído — Sala de Log com diorama, registro público, filtros por categoria e zoom máximo aproximado (16.12)
+21
+Glória (moeda premium) e redistribuição paga
+Concluído — redistribuição paga com ouro na ficha (16.13); Glória premium no save/HUD, sem compra com dinheiro real por enquanto
+22
+Níveis até 100, Ascensão e estátua do jogador
+Concluído — Ascensão contra o deus NPC da raça, estátua com o nick na praça e nível 100 (16.14)
+23
+Planeta em RTS e NPCs coletores
+Concluído — reino em estilo RTS, NPCs coletores e forja abastecida (16.15)
+24
+Mana, Adoração e medo (Fase 2)
+Concluído — mana compartilhada, Adoração/Medo por planeta, desastre e bênção básicos (16.16)
+25
+Poderes climáticos dos 9 deuses
+Concluído — 9 poderes climáticos, desastre/bênção com população e escala por nível do deus (16.17)
+25A
+Árvore dos deuses
+Concluído — árvore com servos, forja divina e mobs globais; nível do deus escala o clima (16.18)
+26
+Nave e voo em terceira pessoa
+Concluído — nave liberada ao Deus, voo em terceira pessoa com boost, planeta e retorno ao mundo (16.19)
+27
+Mapa galáctico e rota ao núcleo
+Não iniciado
+28
+Supremo único (NPC/mob), destruição de planeta e tributo
+Apenas ganchos em planet_generator.gd
+28A
+Árvore interna do Supremo (NPC)
+Não iniciado
+28B
+Desafios dos Deuses e encontro com o Supremo
+Não iniciado
+29
+Multiplayer, NPC offline, súplicas ao Supremo e venda entre jogadores
+Não iniciado
+Marcos 16, 18, 19, 20, 21, 22, 23, 24, 25, 25A, 26, 27 e 28A concluídos. Próxima ordem: 28B (desafios dos Deuses e encontro com o Supremo). O Marco 17 já está concluído pela masmorra infinita. A Fase 3 foi revista nas v4.1, v4.2, v4.3 e v4.4: existe um único Supremo NPC/mob, invencível e não jogável, e o jogador termina a progressão como Deus.
+16. Sistemas implementados fora do GDD v3
+16.1 Mapa procedural (mundo canônico da Fase 1)
+• O mundo da Fase 1 é gerado por seed, com 1024 m de lado, altura máxima de 16 m e nível do mar em 0. A seed padrão é 20261204.
+• Cinco biomas — campo, floresta, deserto, pântano e montanha — mais mar e praia. Cada bioma tem seus nós de coleta.
+• A geração é determinística e segue sempre a mesma ordem: terreno → biomas → água → cidades → nós → mobs. Mesma seed e mesmo tamanho geram o mesmo planeta.
+• O save v2 guarda a seed e o estado do planeta. A cidade inicial (Vale do Início) fica no centro achatado do mapa.
+• Este mapa substitui o “mapa maior com áreas” previsto no Marco 15.
+16.2 Arma inicial e ferramenta
+• O personagem começa sem arma de combate e recebe, já equipada no slot de arma, a ferramenta da profissão principal da raça.
+• A ferramenta vale +2 fixo de dano corpo a corpo, sem raridade de combate e sem habilidades (13.1 confirmado).
+• Armas reais usam o dano do próprio item. O +2 da ferramenta não se acumula com o dano do item.
+16.3 Glória — moeda premium e poder do Supremo
+• Glória é a moeda premium, separada do ouro. O campo gloria fica no save, começa em 0 e nunca fica negativo.
+• Ainda não há venda por dinheiro real nem loja premium; essa decisão fica para o futuro. O campo e o HUD já estão prontos.
+• A redistribuição de atributos é paga em ouro (16.13); a Glória não é usada nem convertida. A morte (seção 9) continua sendo a única redistribuição gratuita.
+• O HUD mostra o saldo de Glória; mercado, treinador e estábulo mostram ouro e Glória lado a lado.
+• O Supremo NPC recebe Glória por arma suprema e pelo tributo (13.4), como poder interno, com teto diário a calibrar; o jogador não controla essa Glória.
+• O jogador pode farmar Glória e enviá-la a um Deus (aumenta a Fúria) ou ao Supremo (reduz a Fúria), conforme 9.1 e 13.4.
+• Para não conflitar com a moeda, a admiração dos deuses da Fase 2 passa a ser chamada de Adoração.
+16.4 Pesca
+• Profissão de pesca com vara, pontos de pesca nos lagos e quatro estados: livre, espera, mordida e luta.
+• Minigame duplo com barra de tensão e zona de captura. Peixes raros têm luta mais difícil e janela de fisgada menor.
+• O peixe vai para o inventário e rende XP de profissão; a falha gasta durabilidade da vara.
+• A pesca não entra nos nós de coleta por bioma: é um ponto de lago.
+16.5 Prece e mana
+• Um santuário na Floresta serve a Deusa da Natureza. O jogador oferece itens, canaliza segurando E/Espaço/Enter e recebe bênção ou maldição.
+• Bênção: +30% de mana máxima por 5 minutos. Maldição: −20% por 5 minutos. A bênção dura até o fim do combate ou 5 minutos.
+• A devoção vai até 5; as ofertas são avaliadas por valor e a conclusão do combate atualiza o estado.
+• O sistema de mana do Marco 11 é a base; a prece é a primeira ligação entre mana e os deuses.
+16.6 Mercado, treinador de profissão e estábulo
+• Mercado na prefeitura: ouro inicial de 120, compra pelo preço da raridade, venda por 40% do valor e estoque fixo.
+• Treinador: níveis 1–10 por profissão, XP de coleta e treino pago em ouro. Cada nível dá +5% de coleta e +0,5% de chance de achado raro.
+• Estábulo: três montarias, compra e ativação, multiplicador de velocidade e visual da montaria. A tecla M monta e desmonta.
+• Os três serviços ficam na cidade inicial e abrem pelo painel da prefeitura (E).
+16.7 Masmorra infinita
+• Andares gerados por seed. A dificuldade cresce por andar: +18% de vida, +12% de dano e +15% de XP.
+• Elites a partir do andar 2; chefe a cada 5 andares (vida ×2, dano ×1,5, XP ×4 e escala 2,2).
+• Saque por raridade: 20% de chance base, +1% por andar e +25% para elites. Ferramenta e Único ficam fora do saque aleatório.
+• Cada andar tem baú e o progresso fica salvo no personagem. Este sistema conclui o Marco 17.
+16.8 Árvore de classes em 5 estágios
+• Cada raça começa com 3 das 14 classes no nível 10 e evolui a linhagem em 5 escolhas: 10, 30, 50, 70 e 90.
+• A estrutura é binária: 1 classe inicial → 2 → 4 → 8 → 16 formas finais por linhagem.
+• Cada estágio adiciona habilidades e soma +30% de poder às melhorias; os ranks de habilidade vão de 1 a 10.
+• As 14 classes do GDD continuam sendo os arquétipos; a árvore de 5 estágios é a forma concreta de escolhê-las.
+16.9 Cidade e serviços (Marco 16 — concluído)
+• A cidade inicial é o Vale do Início, capital dos humanos, com prefeitura e serviços de mercado, treinador e estábulo.
+• O painel da prefeitura (E) mostra nome, povo, tipo, descrição e serviços.
+• O Marco 16 foi concluído: 4 NPCs na cidade (prefeito, mercadora, treinador e tratadora), diálogos, missões de coletar/entregar/derrotar, HUD de missão e negociação por Carisma no mercado.
+• A venda entre jogadores fica para o Marco 29 (multiplayer), não para o 16.
+16.10 Estilo visual (Marco 18 — concluído)
+• Paleta oficial em scripts/visual_style.gd (Estilo.PALETA), com cores de terreno, personagem, interface e uma cor por raça. Os helpers caixa, esfera, cilindro e cone já aplicam o material cel-shading.
+• Shader único de cel-shading (shaders/cel_shading.gdshader): 4 bandas de luz, rim light e brilho opcional para cristais, tochas e magia.
+• Contorno inverted hull (shaders/cel_outline.gdshader) como next_pass de todo material opaco: cull_front, unshaded e vértice crescido pelo normal.
+• Água estilizada e transparente (shaders/agua.gdshader) no mar e nos pontos de pesca, com ondulação leve. Água não recebe contorno.
+• Jogador, NPCs, mobs, figuras de combate e o guardião da cripta usam modelos low-poly (caixas, esferas e cilindros) no lugar das cápsulas. A colisão do jogador continua em CapsuleShape3D.
+• Orçamento de polígonos e regras de integração documentados em docs/estilo_visual.md. O teste tests/teste_marco18_estilo.gd cobre paleta, materiais, contorno, água e ausência de cápsulas visuais.
+16.11 Base e farm (Marco 19 — concluído)
+• A base do jogador fica perto da cidade inicial, no platô achatado: casa, cerca e 4 canteiros. O painel abre com E e usa o zoom médio (nível 1).
+• Plantar consome 1 unidade da própria colheita como semente; crescer e colher usam o relógio real (trigo 45 s, cenoura 60 s, abóbora 90 s).
+• O rendimento da colheita usa o multiplicador de Agricultura (raça, ferramenta equipada e nível de profissão) e pode gerar achado raro (fruta solar ou semente eterna).
+• A primeira normalização entrega 1 trigo, 1 cenoura e 1 abóbora para o ciclo começar; a colheita rende XP de Agricultura.
+• O estado dos canteiros fica salvo no personagem e o teste tests/teste_marco19_base.gd cobre dados, plantio, crescimento, colheita, rendimento por raça, achado raro, visual e zoom médio.
+16.12 Sala de Log (Marco 20 — concluído)
+• A Sala de Log fica a oeste da cidade inicial, espelhando a base a leste. É uma sala aberta com um diorama giratório do mundo (cidade, floresta, montanha, água e um pequeno herói) e um livro de registro.
+• O painel abre com E e usa o zoom máximo (aproximado, nível 0), mirando o diorama. Ao fechar, a câmera devolve o nível que o jogador tinha escolhido.
+• O registro público é persistente no save (personagem["log"]), com limite de 200 entradas e as categorias Geral, Combate, Missões, Mercado, Profissões, Prece, Base, Montaria, Glória e Masmorra.
+• As ações existentes gravam no registro: missões aceitas/entregues, compras e vendas, treino, montarias, coleta/pesca, prece, plantio/colheita, vitórias/derrotas em combate, baú/descida na masmorra e subida de nível/classe.
+• O painel filtra por categoria e mostra as entradas mais recentes primeiro. O teste tests/teste_marco20_sala_log.gd cobre o registro, o diorama, o zoom e um gancho real de plantio.
+• O GDD prevê a Sala de Log como registro público do tributo na Fase 2 (seção 9.1); o registro já está pronto para receber esses eventos.
+16.13 Redistribuição paga (Marco 21 — concluído)
+• A redistribuição de atributos é paga em ouro, nunca em Glória. O custo é 50 + 15 por nível acima do 1 (a calibrar), então cresce com o nível do personagem.
+• A ação devolve todos os pontos livres já gastos e restaura os atributos à base racial. Os bônus de classe ficam na base e não são redistribuídos.
+• O botão fica na ficha (tecla C) e pede dois toques: o primeiro mostra o custo e a confirmação; o segundo cobra o ouro e devolve os pontos. Sem pontos gastos o botão fica desabilitado.
+• A redistribuição grava uma entrada na categoria Geral da Sala de Log. O save guarda os atributos na base e o saldo livre.
+• A Glória continua sendo a moeda premium separada do ouro, sem compra com dinheiro real por enquanto. O teste tests/teste_marco21_redistribuicao.gd cobre o custo, a devolução, os bônus de classe, a UI, o log e a persistência.
+16.14 Ascensão e estátua (Marco 22 — concluído)
+• No nível 100 o personagem pode usar o Altar da Ascensão, na praça da cidade inicial, para enfrentar o deus NPC da sua raça. Abaixo do nível 100 o botão fica desabilitado.
+• Cada uma das 9 raças tem um deus NPC em data/deuses.json, com nome, título, descrição, vida, dano e escala próprios. O combate usa o mesmo sistema existente, com tipo "ascensao" e sem XP comum.
+• Ao vencer, o personagem vira Deus: o save guarda ascensao.concluida, o deus vencido, a raça e o instante, além da flag deus. A derrota não aplica penalidade e a Ascensão pode ser tentada de novo.
+• A Fase 1 do personagem vira uma estátua com o nick do jogador na praça da cidade, recriada do save a cada entrada no mundo. A ficha mostra o deus alcançado.
+• O teste tests/teste_marco22_ascensao.gd cobre os 9 deuses, as regras, o altar/painel, a estátua e o gancho real de combate (vitória e derrota).
+16.15 Reino em estilo RTS e NPCs coletores (Marco 23 — concluído)
+• O planeta ganha uma camada de gestão em estilo RTS, aberta com G por um personagem que concluiu a Ascensão. A câmera sobe para uma visão alta e afastada da base do Deus.
+• O Deus cria NPCs coletores de madeira, comida, ouro e mana em data/coletores.json. Cada tipo tem custo, produção por minuto e descrição; a população do planeta começa em 6.
+• Os coletores produzem em tempo real, mesmo com o painel fechado, e o tempo offline é limitado. 75% da produção fica no reino e 25% da madeira, do ouro e da mana abastece a forja; a comida sustenta a população.
+• Cada coletor aumenta o farm do jogador em +2%, aplicado ao multiplicador de coleta das profissões. O painel mostra recursos, forja, população e o bônus acumulado.
+• Os coletores aparecem no mundo como NPCs low-poly ao redor da base, com rótulo do recurso. O teste tests/teste_marco23_coletores.gd cobre dados, produção, forja, criação, bônus, persistência e o painel RTS.
+16.16 Mana, Adoração e Medo (Marco 24 — concluído)
+• O GDD chama de Adoração a admiração da Fase 2, para não confundir com a moeda premium Glória. Cada planeta tem Adoração e Medo; a mana divina é compartilhada entre os planetas do deus. A Fúria dos Deuses (9.1) é um medidor do servidor, separado do Medo por planeta.
+• Todo desastre gera medo. O medo aumenta a produção de madeira, comida e ouro (até +50% com medo 100), mas reduz a Adoração e a mana recebida (até -50%). Os NPCs só perdem medo com bênçãos.
+• A mana vem da Adoração: regenera 0,5 por ponto de Adoração por minuto. A Adoração sobe 2/min + 0,5/min por coletor e cai 0,05/min por ponto de medo. A mana máxima é 100 + 20 por coletor.
+• Desastre básico: +25 de medo, -10 de Adoração, 30 de mana e recarga de 60 s. Bênção básica: -25 de medo, +5 de Adoração, 20 de mana e recarga de 60 s. Os poderes climáticos completos, com dano e largura por nível do deus, ficam no Marco 25.
+• O painel do reino (G) mostra Adoração, Medo, mana e o efeito do medo, com botões de desastre e bênção. O HUD do Deus resume os medidores. O teste tests/teste_marco24_divino.gd cobre dados, normalização, regeneração, medidores por planeta, mana compartilhada, bônus de produção, desastre e bênção, persistência e integração no painel.
+16.17 Poderes climáticos dos 9 deuses (Marco 25 — concluído)
+• Cada um dos 9 deuses tem um poder climático em data/poderes_climaticos.json, com dois modos do mesmo poder: o desastre reduz a população e a bênção a aumenta. Os dois gastam mana divina compartilhada e têm recarga por planeta.
+• O desastre remove habitantes (coletores) do reino, gera 35 de medo e reduz 15 de Adoração. A bênção devolve habitantes, remove 35 de medo e soma 10 de Adoração; ela respeita o limite de população do planeta.
+• Dano, população e largura crescem com o nível do deus: +0,5 de dano/população e +2 m de largura por nível. O nível fica em ascensao.nivel_deus, começa em 1 e será evoluído pela árvore dos deuses (Marco 25A).
+• Custos e recargas: desastre 40 de mana e 90 s; bênção 30 de mana e 90 s. As recargas são por planeta e a mana é compartilhada entre eles.
+• O painel do reino (G) mostra o poder da raça, o nível do deus e os dois botões. O mundo desenha um anel low-poly com a largura do poder. O teste tests/teste_marco25_clima.gd cobre dados, mapeamento, escala por nível, cooldowns, população, persistência e a integração no painel e no mundo.
+16.18 Árvore dos deuses (Marco 25A — concluído)
+• A árvore tem três ramos em data/arvore_deuses.json, com três ranks cada: Servos Divinos (mais farm e forja), Forja Divina (armas únicas e lendárias) e Mobs Globais (até 18 mobs, 2 por raça ascendida).
+• Cada rank custa Adoração e recursos da forja do reino (madeira, ouro e mana). A Glória continua separada e não é usada na árvore. Comprar um rank também sobe ascensao.nivel_deus em 1, então a árvore fortalece os poderes climáticos do Marco 25; a árvore completa leva ao nível 10.
+• Servos Divinos: cada rank cria um NPC perto da base (16.18 usa scripts/divine_servant.gd). O servo soma +5%/+10%/+15% de farm e +10%/+20%/+30% de forja, aumentando a fração da produção que chega ao estoque da forja.
+• Forja Divina: o rank 1 forja a arma única Lâmina da Aurora; os ranks 2 e 3 forjam as lendárias Machado do Trovão e Cetro Estelar. As armas vão para a mochila e podem ser equipadas como qualquer outra.
+• Mobs Globais: o rank 1 libera 3 raças (6 mobs), o rank 2 libera 6 raças (12 mobs) e o rank 3 libera as 9 (18 mobs), sempre 2 por raça. Cada mob é salvo com a posição, recriado no mundo e combatido como um mob comum, com respawn próprio.
+• O painel do reino (G) mostra o nível do deus, os bônus de farm/forja, o próximo rank de cada ramo com o custo e o contador de mobs globais. O teste tests/teste_marco25a_arvore_deuses.gd cobre dados, custos, servos, forja, limite de mobs, escala do clima, persistência e a integração no painel e no mundo.
+16.19 Nave e voo em terceira pessoa (Marco 26 — concluído)
+• A nave Aurora Estelar é liberada quando a Ascensão está concluída: só um Deus chega ao núcleo galáctico em modo navegação (seção 4). O lançamento fica na tecla L, no mundo; os dados ficam em data/nave.json e o estado em scripts/ship_system.gd.
+• O voo é uma cena separada (scenes/ShipFlight.tscn, scripts/ship_flight.gd), em terceira pessoa no estilo Everspace: W/S aceleram e freiam, A/D e as setas giram, ↑/↓ inclinam, Shift dá boost e arrastar com o botão esquerdo mira. A câmera persegue a nave com suavização e o FOV abre no boost.
+O farol é só um gancho visual: o mapa galáctico e a viagem ao núcleo foram implementados no Marco 27 (16.20).
+• A nave é limitada à órbita (não entra no planeta) e ao espaço próximo; Esc volta ao Main.tscn. Ao voltar, a viagem é registrada no save (nave.viagens, distancia_total, ultima_distancia, ultima_viagem_em e velocidade_maxima) e o personagem continua no mesmo lugar do planeta.
+• O HUD do mundo mostra a nave (L) para Deuses, e o teste tests/teste_marco26_nave.gd cobre dados, liberação pela Ascensão, registro e persistência da viagem, cena de voo, movimento, boost e a integração no mundo.
+16.20 Mapa galáctico e rota ao núcleo (Marco 27 — concluído)
+• O mapa galáctico é uma cena separada (scenes/GalaxyMap.tscn, scripts/galaxy_map.gd), aberta com M durante o voo da nave (Marco 26). Só um Deus entra; a cena desenha a galáxia, as estrelas e a rota ao núcleo.
+• Os dados ficam em data/galaxia.json: galáxia, núcleo, planeta inicial, quatro paradas (órbita de Aether, cinturão de poeira, mar de estrelas e portal do núcleo), rota e textos. As posições são normalizadas (0..1) e a rota vai do planeta ao núcleo.
+• O jogador seleciona um nó, traça a rota e viaja. A viagem é animada por uma barra de progresso; ao chegar ao núcleo, o save grava nave.nucleo_alcancado, a rota final e os nós visitados.
+• O Supremo não é jogável: o mapa é só navegação e preparação. O encontro com ele fica no Marco 28B e a árvore interna dele no 28A.
+• O HUD do voo mostra 'Mapa galáctico (M)'; a tecla M abre o mapa e Esc ou M no mapa voltam ao voo. O teste tests/teste_marco27_galaxia.gd cobre dados, normalização, liberação, rota, persistência, cena, viagem e integração com o voo.
+16.21 Árvore interna do Supremo NPC (Marco 28A — concluído)
+• A árvore interna do Supremo (Marco 28A) é um sistema autônomo em scripts/supremo_system.gd e data/supremo.json. O Supremo é NPC/mob, invencível e não jogável; não há botão de compra nem controle do jogador.
+• Cinco ramos com três ranks cada: Forja Suprema (armas por dia), Mobs Galácticos (número e escala), Decretos Galácticos (duração), Armadilhas do Núcleo (barreiras) e Cometa Destruidor (poder e recarga). Os custos são em Glória, cosmos e poeira estelar.
+• A Glória interna sobe com cada arma suprema (valor fixo e teto diário) e com a conversão de tributo (com teto diário). Os Deuses entregam cosmos e poeira estelar; o Supremo usa os dois para evoluir a árvore.
+• Os eventos têm rank mínimo e recarga; o rank aumenta a escala e reduz a recarga. A decisão autônoma escolhe o rank mais barato disponível e, sem recursos, dispara o primeiro evento pronto.
+• O observatório do reino é read-only: mostra o status e o perfil de Fúria/Bênção, sem botões. A Sala de Log registra armas, tributos, coletas, ranks e eventos na categoria Supremo. O teste tests/teste_marco28a_supremo.gd cobre dados, normalização, Glória, tributo, coleta, custos, ranks, escala, eventos, decisão, persistência e integração.
+17. Prompt para retomar em outro chat
+Estou desenvolvendo um MMORPG em Godot 4.7.2 (GDScript, dados em JSON) na pasta C:\Users\User\Desktop\mmorpg-multi-escala. Siga o GDD v4.4 e não proponha sistemas fora dele. O projeto já tem: mapa procedural (1024 m, seed 20261204, save v2), 9 raças, 14 classes com árvore de 5 estágios, atributos, mana, habilidades, equipamentos e raridades, farm e profissões, pesca, prece/mana, mercado com negociação por Carisma, treinador de profissão, estábulo, masmorra infinita, a moeda premium Glória (sem compra por dinheiro real por enquanto), o Marco 16 concluído (4 NPCs, diálogos e missões de coletar/entregar/derrotar), o Marco 18 concluído (paleta, cel-shading com contorno, água estilizada e modelos low-poly), o Marco 19 concluído (base com casa, cerca, 4 canteiros, plantio/colheita em tempo real, rendimento por Agricultura, achados raros e zoom médio) e o Marco 20 concluído (Sala de Log com diorama giratório, registro público persistente, filtros por categoria e zoom máximo aproximado), o Marco 21 concluído (redistribuição paga com ouro na ficha, Glória premium no save/HUD sem compra com dinheiro real) e o Marco 22 concluído (Ascensão contra o deus NPC da raça e estátua do jogador na praça). O Marco 23 também está concluído (planeta em estilo RTS, NPCs coletores de madeira, comida, ouro e mana, e forja abastecida). O Marco 24 também está concluído (mana divina compartilhada, Adoração e Medo por planeta, bônus de produção pelo medo e desastre/bênção básicos). O Marco 25 também está concluído (poderes climáticos dos 9 deuses, desastre/bênção com população, dano e largura por nível do deus). O Marco 25A também está concluído (árvore dos deuses com servos divinos que aumentam farm e forja, forja de armas únicas e lendárias e até 18 mobs globais, 2 por raça ascendida; cada rank sobe o nível do deus). O Marco 26 também está concluído (nave e voo em terceira pessoa no estilo Everspace: lançamento pelo Deus, cena separada com planeta, estrelas, boost, HUD e retorno ao mundo; a viagem fica salva). O Marco 27 também está concluído (mapa galáctico e rota ao núcleo em cena separada, aberto com M durante o voo; o estado da galáxia fica no save e o Supremo continua NPC/mob e não jogável). O Marco 28A também está concluído (árvore interna do Supremo NPC com cinco ramos, ranks pagos em Glória/cosmos/poeira estelar, eventos com escala e frequência, decisão autônoma e observatório read-only no reino; o jogador não controla a árvore). Na Fase 3, existe um único Supremo NPC/mob, administrador invencível do universo; o jogador não vira Supremo. O Supremo mantém tributo/Adoração/Fúria, Cometa Destruidor, armas supremas, mobs galácticos, decretos, cosmos/poeira estelar e destruição de planetas, com árvore interna própria. A Fúria dos Deuses é um medidor do servidor alimentado por mortes (mobs, jogadores e NPCs), pela falta de Adoração e pelo envio de Glória aos Deuses; enviar Glória ao Supremo reduz a Fúria. Cada Deus e o Supremo têm uma tabela de perfil de Fúria e Bênção. A Glória é a mesma moeda, com saldos separados entre jogador e Supremo; só o Supremo forja armas supremas. O objetivo dos Deuses é enfrentá-lo no núcleo em uma prova de resistência, influenciá-lo e disputar o ranking divino; no multiplayer, há um Supremo por servidor. O próximo marco é o 28B (desafios dos Deuses e encontro com o Supremo). A venda entre jogadores fica para o Marco 29. A cada marco: rodar os testes, commitar, criar tag anotada, dar push e push das tags. Responda em português; código, comentários e UI em PT.
+
