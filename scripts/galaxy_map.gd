@@ -41,6 +41,7 @@ var _barra_viagem: ProgressBar
 var _botao_tracar: Button
 var _botao_viajar: Button
 var _botao_supremo: Button
+var _botao_observatorio: Button
 var _botao_voltar: Button
 
 
@@ -119,6 +120,13 @@ func _criar_ui() -> void:
 	_botao_supremo.disabled = true
 	_botao_supremo.pressed.connect(_ao_enfrentar_supremo)
 	caixa.add_child(_botao_supremo)
+
+	# Marcos 58–60: em vez de uma nave, a Fase 3 ganha o Observatório de Aether,
+	# uma fantasia medieval de gestão de planetas, fé e terraformação.
+	_botao_observatorio = Button.new()
+	_botao_observatorio.text = "Abrir Observatório de Aether"
+	_botao_observatorio.pressed.connect(_ao_abrir_observatorio)
+	caixa.add_child(_botao_observatorio)
 
 	_barra_viagem = ProgressBar.new()
 	_barra_viagem.min_value = 0.0
@@ -318,6 +326,13 @@ func _atualizar_botao_supremo() -> void:
 	)
 	_botao_supremo.disabled = not bool(checagem.get("ok", false))
 	_botao_supremo.tooltip_text = str(checagem.get("texto", ""))
+
+
+func _ao_abrir_observatorio() -> void:
+	if personagem.is_empty():
+		return
+	SaveSystem.salvar(personagem)
+	get_tree().change_scene_to_file("res://scenes/CosmosManagement.tscn")
 
 
 func _ao_enfrentar_supremo() -> void:

@@ -1,0 +1,48 @@
+{
+  "regras": {
+    "planetas_max": 9,
+    "temperatura_min": -30,
+    "temperatura_max": 60,
+    "umidade_min": 0,
+    "umidade_max": 100,
+    "vida_min": 0,
+    "vida_max": 100,
+    "populacao_max": 100000,
+    "fe_inicial": 80,
+    "horas_por_ciclo": 1,
+    "ganho_fe_por_vida_hora": 0.02,
+    "crescimento_populacao_hora": 0.01,
+    "custo_terraforma": 8,
+    "custo_semear": 12,
+    "custo_criar_fe": 40,
+    "custo_criar_ouro": 200,
+    "planetas_iniciais": 1
+  },
+  "biomas": [
+    {"id": "tundra", "nome": "Tundra", "cor": "bcd7e6", "temp_max": 5, "umid_min": 0},
+    {"id": "deserto", "nome": "Deserto", "cor": "e0c070", "temp_min": 28, "umid_max": 30},
+    {"id": "pantano", "nome": "Pântano", "cor": "6f8f5a", "umid_min": 70},
+    {"id": "floresta", "nome": "Floresta", "cor": "5f9e5a", "vida_min": 45, "umid_min": 45},
+    {"id": "planicie", "nome": "Planície", "cor": "9fbf72", "vida_min": 0}
+  ],
+  "eventos": [
+    {"id": "aurora", "nome": "Aurora de Aether", "texto": "Uma aurora medieval atravessa as constelações e renova a fé.", "bonus_fe": 6},
+    {"id": "seca", "nome": "Seca Antiga", "texto": "Os rios baixam e os campos pedem chuva.", "bonus_vida": -4},
+    {"id": "peregrinos", "nome": "Peregrinos", "texto": "Peregrinos chegam em caravanas e fortalecem a fé do planeta.", "bonus_populacao": 30, "bonus_fe": 3},
+    {"id": "pragas", "nome": "Praga", "texto": "Uma praga atinge os celeiros; a vida recua.", "bonus_vida": -6, "bonus_populacao": -20}
+  ],
+  "textos": {
+    "titulo": "Observatório de Aether",
+    "subtitulo": "Governar o cosmos por constelações, fé e terra — sem naves.",
+    "sem_personagem": "Nenhum personagem salvo. Crie um personagem na Fase 1 antes de abrir o observatório.",
+    "criar": "Semear um novo planeta nas constelações",
+    "terraforma": "Terraformar",
+    "semear_vida": "Semear vida",
+    "destruir": "Desfazer o planeta",
+    "voltar": "Voltar ao mapa das constelações",
+    "planeta_inicial": "Planeta de origem: não pode ser desfeito pelo observatório.",
+    "sem_fe": "Fé insuficiente.",
+    "sem_ouro": "Ouro insuficiente.",
+    "limite": "O observatório já governa o número máximo de planetas."
+  }
+}
