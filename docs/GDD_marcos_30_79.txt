@@ -528,3 +528,32 @@ masmorra continua abrindo o combate por turnos.
 - Nada de assets, textos, nomes ou artes de jogos de terceiros.
 - Cada marco termina com commit, tag anotada e push.
 - O jogo deve continuar jogável mesmo se um sistema novo falhar.
+
+
+---
+
+# Status de implementação
+
+Todos os 50 marcos (30-79) estão implementados e cobertos por testes
+headless. A ordem abaixo é a mesma dos commits/tags do repositório.
+
+| Faixa | Entrega | Teste | Tag |
+| --- | --- | --- | --- |
+| 30-31, 47 | Ícones, grade, filtros, detalhe/comparação e mundo hack-and-slash | `teste_marco30_inventario_icones.gd` | `revisao-30-31-47` |
+| 32-34, 36-37 | Equipamento visível, conjuntos, baús/peso, acessibilidade aplicada e codex | `teste_marco32_37_inventario_profundo.gd` | `revisao-32-37-inventario-profundo` |
+| 35 | Ícones de habilidades/estados e barra de estados | `teste_marco35_habilidades_ui.gd` | `revisao-35-ui-habilidades` |
+| 38-46 | Combate tático por turnos na masmorra | `teste_marco38_tatico.gd` | `revisao-38-46-tatico` |
+| 48-53 | Conselho de Guerra RTS | `teste_marco48_rts.gd` | `revisao-48-53-rts` |
+| 54-57 | Muralhas, cerco, formações, avatar e diplomacia | `teste_marco54_rts_profundo.gd` | `revisao-54-57-rts-profundo` |
+| 58-60 | Observatório e cosmos medieval | `teste_marco58_cosmos.gd` | `revisao-58-60-cosmos` |
+| 61-69 | Espécies, templos, catástrofes, rotas, relíquias e finais | `teste_marco61_cosmos_profundo.gd` | `revisao-61-69-cosmos-profundo` |
+| 70-79 | Save/migração, áudio, mundo vivo, eventos, leilão, guildas, online local, performance e localização | `teste_marco70_fundacao.gd` | `revisao-70-79-fundacao` |
+
+Regras mantidas em todas as faixas:
+
+- O save antigo é migrado sem perder inventário, equipamento, profissões,
+  reino, RTS, cosmos ou posição no mundo.
+- Masmorra, núcleo, arena, treino, ascensão e Supremo usam turnos; o mundo
+  aberto usa ação em tempo real.
+- Nenhum asset, nome, texto ou arte de jogo de terceiros foi copiado.
+- O jogo continua jogável quando um sistema novo não tem dados de arte.
