@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/enemies/inimigos pequenos/Spider.fbx" id="2_model"]
+
+[node name="EscorpiaoAreia" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, 1)
+visual_scale = 16.0
+tint = Color(0.788235, 0.635294, 0.290196, 1)
+use_tint = true
+anim_names = {"idle": "SpiderArmature|Spider_Idle", "attack": "SpiderArmature|Spider_Attack", "hit": "", "defend": "", "death": "SpiderArmature|Spider_Death"}
+
+[node name="Modelo" parent="." instance=ExtResource("2_model")]

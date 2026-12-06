@@ -91,6 +91,10 @@ static func config_encontro(mob: Dictionary, spawn_id: String, cena_retorno: Str
 	return {
 		"id": spawn_id,
 		"mob_id": str(mob.get("id", "")),
+		# Cor e tipo visual são só para escolher a cena animada no combate;
+		# vida, dano, XP, escala, nível e respawn continuam iguais.
+		"cor": str(mob.get("cor", "9e3f3f")),
+		"visual": str(mob.get("visual", "fera")),
 		"nome": str(mob.get("nome", "Monstro")),
 		"vida": maxi(1, int(mob.get("vida", 50))),
 		"dano": maxi(1, int(mob.get("dano", 10))),

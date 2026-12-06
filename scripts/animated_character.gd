@@ -177,6 +177,24 @@ func tocar_ajoelhado() -> void:
 	tocar(ANIM_AJOELHADO)
 
 
+# Nomes reais dos clipes, usados pelo combate para esperar a duração certa
+# sem precisar saber qual modelo (personagem ou criatura) está em cena.
+func nome_idle() -> String:
+	return ANIM_IDLE
+
+
+func nome_ataque(rapido: bool = false) -> String:
+	return ANIM_ATAQUE_RAPIDO if rapido else ANIM_ATAQUE
+
+
+func nome_dano() -> String:
+	return ANIM_DANO
+
+
+func nome_morte() -> String:
+	return ANIM_MORTE
+
+
 # Duração real da animação considerando a velocidade de reprodução.
 func duracao(nome: String, velocidade: float = 1.0) -> float:
 	if _anim == null or not _anim.has_animation(nome):

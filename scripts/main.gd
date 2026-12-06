@@ -186,6 +186,8 @@ var dados_areas: Dictionary = {}
 var dados_mobs: Dictionary = {}
 var areas_mundo: Array = []
 var mobs_no_mundo: Array = []
+# Animais do mundo: não entram no save; são recriados a cada entrada.
+var animais_no_mundo: Array = []
 var rotulo_area: Label
 var _area_atual_id := ""
 # Base e farm (Marco 19): base perto da cidade, 4 canteiros e zoom médio.
@@ -291,6 +293,7 @@ func _ready() -> void:
 	_criar_mobs()
 	_criar_mobs_globais()
 	_criar_cidade()
+	_criar_animais()
 	_criar_altar_ascensao()
 	_criar_estatua_ascensao()
 	_criar_base()
@@ -638,6 +641,43 @@ func _criar_mobs() -> void:
 			mobs_no_mundo.append(no)
 			if _respawn_pendente(id_spawn):
 				no.call("definir_disponivel", false)
+
+
+# Animais espalhados ao redor da cidade inicial. Eles não entram no save:
+# a cada entrada no mundo os mesmos pontos são recriados, e o passeio usa
+# uma seed derivada do nome da cena (sem gravar posição).
+func _criar_animais() -> void:
+	var definicoes := [
+		{"cena": "res://scenes/animals/Alpaca.tscn", "offset": Vector2(22.0, 16.0)},
+		{"cena": "res://scenes/animals/Cow.tscn", "offset": Vector2(-24.0, 18.0)},
+		{"cena": "res://scenes/animals/Deer.tscn", "offset": Vector2(32.0, -14.0)},
+		{"cena": "res://scenes/animals/Fox.tscn", "offset": Vector2(-30.0, -22.0)},
+		{"cena": "res://scenes/animals/Husky.tscn", "offset": Vector2(18.0, -30.0)},
+		{"cena": "res://scenes/animals/ShibaInu.tscn", "offset": Vector2(-18.0, 30.0)},
+		{"cena": "res://scenes/animals/Stag.tscn", "offset": Vector2(38.0, 8.0)},
+		{"cena": "res://scenes/animals/Horse.tscn", "offset": Vector2(-36.0, 6.0)},
+	]
+	for definicao in definicoes:
+		var caminho := str(definicao.get("cena", ""))
+		var cena := load(caminho) as PackedScene
+		if cena == null:
+			continue
+		var offset: Vector2 = definicao.get("offset", Vector2.ZERO)
+		var x := _posicao_inicial.x + offset.x
+		var z := _posicao_inicial.z + offset.y
+		var altura := GeradorPlaneta.altura(x, z)
+		if altura < 0.2:
+			# Caiu no mar ou numa praia muito baixa: deixa este animal fora.
+			continue
+		var no := cena.instantiate() as Node3D
+		if no == null:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = absi(hash(caminho))
+		no.position = Vector3(x, altura, z)
+		no.rotation.y = rng.randf_range(0.0, TAU)
+		add_child(no)
+		animais_no_mundo.append(no)
 
 
 # Mobs globais criados pela árvore dos deuses (Marco 25A). Ficam no save com
@@ -3011,6 +3051,9 @@ func _definir_interacao_aba(ativa: bool) -> void:
 func _aplicar_bloqueio_e_rotulos(ativa: bool) -> void:
 	if is_instance_valid(jogador_atual):
 		jogador_atual.call("definir_interacao_ativa", ativa)
+	for animal in animais_no_mundo:
+		if is_instance_valid(animal):
+			animal.call("definir_rotulo_visivel", not ativa)
 	for no in nos_farm:
 		if is_instance_valid(no):
 			no.call("definir_rotulo_visivel", not ativa)
@@ -3237,17 +3280,23 @@ func _atualizar_prompt_farm() -> void:
 		rotulo_interacao.text = Prece.texto_prompt(personagem)
 		return
 	var no := _no_farm_proximo()
-	if no == null:
-		rotulo_interacao.text = ""
+	if no != null:
+		var prof_id := str(no.get("profissao_id"))
+		var raca_id := str(personagem.get("raca_id", ""))
+		var multiplicador := Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id)
+		rotulo_interacao.text = "E — coletar %s  (%s, ×%.2f)" % [
+			str(no.get("nome_profissao")),
+			Profissoes.texto_afinidade(dados_profissoes, raca_id, prof_id),
+			multiplicador
+		]
 		return
-	var prof_id := str(no.get("profissao_id"))
-	var raca_id := str(personagem.get("raca_id", ""))
-	var multiplicador := Profissoes.multiplicador_coleta(personagem, dados_profissoes, prof_id)
-	rotulo_interacao.text = "E — coletar %s  (%s, ×%.2f)" % [
-		str(no.get("nome_profissao")),
-		Profissoes.texto_afinidade(dados_profissoes, raca_id, prof_id),
-		multiplicador
-	]
+	# Animal é a interação de menor prioridade: só aparece se não houver
+	# mob, pesca, cidade, NPC, santuário ou nó de coleta por perto.
+	var animal := _animal_proximo()
+	if animal != null:
+		rotulo_interacao.text = str(animal.call("texto_interacao"))
+		return
+	rotulo_interacao.text = ""
 
 
 # Mob vivo mais próximo dentro do alcance de combate.
@@ -3262,6 +3311,22 @@ func _mob_proximo() -> Node:
 		var distancia := jogador_atual.global_position.distance_to(mob.global_position)
 		if distancia < melhor_distancia:
 			melhor = mob
+			melhor_distancia = distancia
+	return melhor
+
+
+# Animal mais próximo dentro do alcance de observação/interação.
+func _animal_proximo() -> Node:
+	if not is_instance_valid(jogador_atual):
+		return null
+	var melhor: Node = null
+	var melhor_distancia := 3.2
+	for animal in animais_no_mundo:
+		if not is_instance_valid(animal):
+			continue
+		var distancia := jogador_atual.global_position.distance_to(animal.global_position)
+		if distancia < melhor_distancia:
+			melhor = animal
 			melhor_distancia = distancia
 	return melhor
 
@@ -3306,10 +3371,23 @@ func _ao_pressionar_coletar() -> void:
 		_abrir_prece(santuario)
 		return
 	var no := _no_farm_proximo()
-	if no == null:
-		_mostrar_mensagem_farm("Nenhum nó de coleta ao alcance. Chegue perto e tente de novo.", Color("ffd8a8"))
+	if no != null:
+		_iniciar_minigame(no)
 		return
-	_iniciar_minigame(no)
+	var animal := _animal_proximo()
+	if animal != null:
+		_observar_animal(animal)
+		return
+	_mostrar_mensagem_farm("Nenhum nó de coleta ao alcance. Chegue perto e tente de novo.", Color("ffd8a8"))
+
+
+# Gancho de interação com animal: não dá item nem XP, só mostra o ponto
+# de caça/pesca que será usado no futuro. Nada é gravado no save.
+func _observar_animal(animal: Node) -> void:
+	if not is_instance_valid(animal):
+		return
+	var resultado: Dictionary = animal.call("interagir")
+	_mostrar_mensagem_farm(str(resultado.get("mensagem", "Animal observado.")), Color("d9f7cf"))
 
 
 # Abre a barra de precisão. A velocidade considera afinidade, ferramenta e

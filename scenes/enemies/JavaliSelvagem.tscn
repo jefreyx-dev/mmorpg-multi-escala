@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/animals/Bull.gltf" id="2_model"]
+
+[node name="JavaliSelvagem" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, 1)
+visual_scale = 0.392
+anim_names = {"idle": "Idle", "attack": "Attack_Headbutt", "hit": "Idle_HitReact1", "defend": "", "death": "Death"}
+
+[node name="Modelo" parent="." instance=ExtResource("2_model")]

@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/animals/Quaternius animais do mar/Fish1.fbx" id="2_model"]
+
+[node name="ModeloPeixe1" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, 1)
+visual_scale = 10.0
+anim_names = {"idle": "Armature|Swim", "attack": "", "hit": "", "defend": "", "death": ""}
+
+[node name="Modelo" parent="." instance=ExtResource("2_model")]

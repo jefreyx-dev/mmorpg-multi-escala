@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/animal.gd" id="1_animal"]
+
+[node name="ShibaInu" type="Node3D"]
+script = ExtResource("1_animal")
+caminho_modelo = "res://assets/animals/ShibaInu.gltf"
+altura_alvo = 0.7
+nome_animal = "Shiba Inu"
+raio_passeio = 6.0
+velocidade_passeio = 1.2
+texto_prompt = "E — observar o shiba inu (caça em breve)"

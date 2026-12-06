@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/animal.gd" id="1_animal"]
+
+[node name="Bull" type="Node3D"]
+script = ExtResource("1_animal")
+caminho_modelo = "res://assets/animals/Bull.gltf"
+altura_alvo = 1.8
+nome_animal = "Touro"
+raio_passeio = 9.0
+velocidade_passeio = 1.0
+texto_prompt = "E — observar o touro (caça em breve)"

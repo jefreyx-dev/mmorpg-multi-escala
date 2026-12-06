@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/enemies/inimigos pequenos/Rat.fbx" id="2_model"]
+
+[node name="ModeloRato" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, 1)
+visual_scale = 15.0
+anim_names = {"idle": "RatArmature|Rat_Idle", "attack": "RatArmature|Rat_Attack", "hit": "", "defend": "", "death": "RatArmature|Rat_Death"}
+
+[node name="Modelo" parent="." instance=ExtResource("2_model")]

@@ -47,6 +47,10 @@ var recompensa_xp := XP_INIMIGO_TREINO
 var nome_inimigo := "Guardião de treino"
 var id_encontro := ""
 var mob_id := ""
+# Visual do inimigo (Marco 28B visual): mobs.json passa a cor e o tipo;
+# os valores de combate continuam vindo dos mesmos campos de sempre.
+var cor_inimigo := Color("9e3f3f")
+var visual_inimigo := "fera"
 var cena_retorno := CENA_MUNDO
 # Destino só da derrota (opcional): se o encontro definir "cena_derrota",
 # o botão "Voltar ao mundo" depois de uma derrota leva para lá, e não
@@ -58,6 +62,10 @@ var tipo_encontro := "masmorra"
 var respawn_segundos := 0.0
 var nivel_inimigo := 0
 var defendendo := false
+# Defesa opcional do inimigo (config "defende": true). A IA padrão não
+# usa; o gancho fica pronto para encontros que queiram um mob defensivo.
+var defende_inimigo := false
+var defendeu_uma_vez := false
 var turno_ocupado := false
 var combate_encerrado := false
 
@@ -120,11 +128,20 @@ func _aplicar_configuracao_encontro() -> void:
 	escala_inimigo = clampf(float(encontro.get("escala", escala_inimigo)), 0.5, 5.0)
 	id_encontro = str(encontro.get("id", ""))
 	mob_id = str(encontro.get("mob_id", ""))
+	# Cor e tipo visual são opcionais: encontros antigos continuam usando
+	# o humanoide vermelho padrão.
+	var cor_texto := str(encontro.get("cor", "9e3f3f"))
+	if Color.html_is_valid(cor_texto):
+		cor_inimigo = Color(cor_texto)
+	visual_inimigo = str(encontro.get("visual", "fera"))
 	cena_retorno = str(encontro.get("cena_retorno", CENA_MUNDO))
 	cena_derrota = str(encontro.get("cena_derrota", ""))
 	tipo_encontro = str(encontro.get("tipo", "masmorra"))
 	respawn_segundos = maxf(0.0, float(encontro.get("respawn", 0.0)))
 	nivel_inimigo = maxi(0, int(encontro.get("nivel", 0)))
+	# Opcional: encontros podem pedir que o mob defenda uma vez antes de
+	# atacar. Sem a chave, o comportamento antigo (sempre atacar) continua.
+	defende_inimigo = bool(encontro.get("defende", false))
 
 
 # Arena lateral simples feita com formas 3D e materiais de cor chapada.
@@ -161,10 +178,7 @@ func _criar_cenario() -> void:
 		Vector3(-3.2, 0.0, 0.0), -PI * 0.5, _genero_jogador(),
 		1.2, Color.WHITE, false, Color("3b6fd4"), Color("f2c14e")
 	)
-	modelo_inimigo = _criar_personagem_animado(
-		Vector3(3.2, 0.0, 0.0), PI * 0.5, "Masculino",
-		1.2, Color(1.0, 0.55, 0.55), true, Color("9e3f3f"), Color("d9b58c")
-	)
+	modelo_inimigo = _criar_inimigo_animado(Vector3(3.2, 0.0, 0.0), PI * 0.5)
 	modelo_inimigo.scale = Vector3.ONE * escala_inimigo
 	_configurar_camera(camera)
 
@@ -206,15 +220,42 @@ func _criar_personagem_animado(posicao: Vector3, rotacao_y: float, genero: Strin
 	return figura
 
 
+# O inimigo usa a cena específica do mob (animal ou humanoide). A cena já
+# traz o AnimationPlayer e o cel-shading; o combate só aplica a escala do
+# encontro. Se a cena não carregar, mantém o humanoide animado antigo.
+func _criar_inimigo_animado(posicao: Vector3, rotacao_y: float) -> Node3D:
+	# O catálogo lê data/mob_visuals.json e devolve um MobVisual com o
+	# modelo, a escala, a cor e as animações reais do mob.
+	var visual := MobVisuals.instanciar(mob_id, cor_inimigo)
+	if visual != null:
+		visual.position = posicao
+		visual.rotation.y = rotacao_y
+		add_child(visual)
+		return visual
+	# Fallback: se o JSON/cena falhar, mantém o humanoide animado antigo.
+	return _criar_personagem_animado(
+		posicao, rotacao_y, "Masculino", 1.2, cor_inimigo, true,
+		cor_inimigo.darkened(0.3), Color("d9b58c")
+	)
+
+
 # --- Atalhos de animação (funcionam mesmo se o modelo for o fallback) ---
 
 func _tocar_idle(modelo: Node3D) -> void:
-	if modelo != null and modelo.has_method("tocar_idle"):
+	if modelo == null:
+		return
+	if modelo.has_method("play_idle"):
+		modelo.call("play_idle")
+	elif modelo.has_method("tocar_idle"):
 		modelo.call("tocar_idle")
 
 
 func _tocar_morte(modelo: Node3D) -> void:
-	if modelo != null and modelo.has_method("tocar_morte"):
+	if modelo == null:
+		return
+	if modelo.has_method("play_death"):
+		modelo.call("play_death")
+	elif modelo.has_method("tocar_morte"):
 		modelo.call("tocar_morte")
 
 
@@ -229,8 +270,20 @@ func _tocar_magia(modelo: Node3D) -> void:
 
 
 func _tocar_defesa(modelo: Node3D) -> void:
-	if modelo != null and modelo.has_method("tocar_defesa"):
+	if modelo == null:
+		return
+	if modelo.has_method("play_defend"):
+		modelo.call("play_defend")
+	elif modelo.has_method("tocar_defesa"):
 		modelo.call("tocar_defesa")
+
+
+# Gancho de defesa do mob. A IA atual sempre ataca; quando uma IA de
+# defesa for adicionada, ela chama este método e o clipe real do modelo
+# (ou o movimento por código) toca antes de voltar ao idle.
+func _defender_inimigo() -> void:
+	if modelo_inimigo != null and modelo_inimigo.has_method("play_defend"):
+		await modelo_inimigo.call("play_defend")
 
 
 # Espera a duração do clipe no modelo; sem modelo animado, usa um tempo curto.
@@ -241,10 +294,16 @@ func _esperar_animacao(modelo: Node3D, nome: String, velocidade: float = 1.0) ->
 	await get_tree().create_timer(maxf(0.15, tempo)).timeout
 
 
-# Ataque corpo a corpo: avanço curto + clipe. O inimigo usa o soco (mais
-# rápido); o jogador usa o golpe de espada.
-func _animar_golpe(modelo: Node3D, posicao_avanco: float, rapido: bool = false) -> void:
+# Ataque corpo a corpo: avanço curto + clipe. O MobVisual cuida do
+# ataque e do alvo; o jogador humanoide continua usando o tween antigo.
+func _animar_golpe(modelo: Node3D, posicao_avanco: float, rapido: bool = false,
+		alvo: Node3D = null) -> void:
 	if modelo == null:
+		return
+	if modelo.has_method("play_attack"):
+		# 1.4 acompanha o ritmo antigo do inimigo (Punch_Jab a 1.4x);
+		# "rapido" escolhe a variante attack_rapido quando existir.
+		await modelo.call("play_attack", alvo, 1.4 if rapido else 1.0, rapido)
 		return
 	if modelo.has_method("tocar_ataque"):
 		modelo.call("tocar_ataque", rapido)
@@ -253,26 +312,40 @@ func _animar_golpe(modelo: Node3D, posicao_avanco: float, rapido: bool = false) 
 	animacao.tween_property(modelo, "position:x", posicao_avanco, 0.12)
 	animacao.tween_property(modelo, "position:x", posicao_inicial, 0.16)
 	var nome := "Punch_Jab" if rapido else "Sword_Attack"
+	if modelo.has_method("nome_ataque"):
+		nome = str(modelo.call("nome_ataque", rapido))
 	await _esperar_animacao(modelo, nome, 1.4)
 	_tocar_idle(modelo)
 
 
-# Recebeu dano sem morrer: toca Hit_Chest e volta ao idle.
+# Recebeu dano sem morrer: toca o clipe de dano do modelo e volta ao idle.
 func _animar_dano(modelo: Node3D) -> void:
 	if modelo == null:
 		return
+	if modelo.has_method("play_hit"):
+		await modelo.call("play_hit")
+		return
 	if modelo.has_method("tocar_dano"):
 		modelo.call("tocar_dano")
-	await _esperar_animacao(modelo, "Hit_Chest", 1.0)
+	var nome := "Hit_Chest"
+	if modelo.has_method("nome_dano"):
+		nome = str(modelo.call("nome_dano"))
+	await _esperar_animacao(modelo, nome, 1.0)
 	_tocar_idle(modelo)
 
 
-# Morte: toca Death01 e deixa o clipe terminar antes de mostrar o resultado.
+# Morte: toca o clipe real e espera terminar antes de mostrar o resultado.
 func _animar_morte(modelo: Node3D) -> void:
 	if modelo == null:
 		return
+	if modelo.has_method("play_death"):
+		await modelo.call("play_death")
+		return
 	_tocar_morte(modelo)
-	await _esperar_animacao(modelo, "Death01", 1.0)
+	var nome := "Death01"
+	if modelo.has_method("nome_morte"):
+		nome = str(modelo.call("nome_morte"))
+	await _esperar_animacao(modelo, nome, 1.0)
 
 
 func _criar_figura(cor_corpo: Color, cor_cabeca: Color) -> Node3D:
@@ -474,7 +547,7 @@ func _ao_atacar():
 	vida_inimigo = maxi(0, vida_inimigo - dano)
 	rotulo_estado.text = "%s ataca e causa %d de dano." % [personagem.get("nome", "Você"), dano]
 	_atualizar_barras()
-	await _animar_golpe(modelo_jogador, -2.25)
+	await _animar_golpe(modelo_jogador, -2.25, false, modelo_inimigo)
 	if vida_inimigo <= 0:
 		await _animar_morte(modelo_inimigo)
 		_finalizar_combate(true, false)
@@ -538,7 +611,16 @@ func _turno_inimigo():
 		await get_tree().create_timer(0.5).timeout
 		_iniciar_turno_jogador()
 		return
-	await _animar_golpe(modelo_inimigo, 2.25, true)
+	# Defesa opcional: só acontece se o encontro pedir "defende": true.
+	if defende_inimigo and not defendeu_uma_vez:
+		defendeu_uma_vez = true
+		rotulo_estado.text = "%s se prepara para defender." % nome_inimigo
+		_atualizar_barras()
+		await _defender_inimigo()
+		await get_tree().create_timer(0.2).timeout
+		_iniciar_turno_jogador()
+		return
+	await _animar_golpe(modelo_inimigo, 2.25, true, modelo_jogador)
 	var defesa := maxf(0.0, float(atributos_derivados["defesa"]))
 	var reducao := defesa / (defesa + ESCALA_DEFESA)
 	var dano := maxi(1, roundi(float(dano_inimigo) * (1.0 - reducao)))
@@ -753,7 +835,7 @@ func _ao_usar_habilidade(indice: int) -> void:
 				await _esperar_animacao(modelo_jogador, "Spell_Simple_Shoot", 1.2)
 				_tocar_idle(modelo_jogador)
 			else:
-				await _animar_golpe(modelo_jogador, -2.25)
+				await _animar_golpe(modelo_jogador, -2.25, false, modelo_inimigo)
 		"cura":
 			var cura := maxi(1, roundi(float(atributos_derivados["cura"]) * poder * multiplicador \
 				* SistemaRacas.multiplicador_cura(_raca_id())))

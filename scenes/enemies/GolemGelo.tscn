@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemy_human.gd" id="2_humano"]
+
+[node name="GolemGelo" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, -1)
+apply_cel_shading = false
+anim_names = {"idle": "Idle", "attack": "Sword_Attack", "hit": "Hit_Chest", "defend": "Spell_Simple_Enter", "death": "Death01"}
+
+[node name="Humanoide" type="Node3D" parent="."]
+script = ExtResource("2_humano")
+genero_visual = "Masculino"
+escala_visual = 1.1
+tom_visual = Color(0.498039, 0.721569, 0.847059, 1)
+tingir_visual = true

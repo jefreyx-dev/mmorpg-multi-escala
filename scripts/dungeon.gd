@@ -437,6 +437,9 @@ func _iniciar_combate_do_guardiao() -> void:
 	SaveSystem.salvar(personagem)
 	get_tree().set_meta("config_encontro", {
 		"id": ID_GUARDIAO,
+		"mob_id": "guardiao_cripta",
+		"cor": "654b55",
+		"visual": "golem",
 		"nome": "Guardião da Cripta",
 		"vida": 150,
 		"dano": 28,

@@ -472,6 +472,11 @@ static func sortear_saque_mob(monstro: Dictionary, andar: int, catalogo: Diction
 static func config_encontro(monstro: Dictionary, andar: int) -> Dictionary:
 	return {
 		"id": str(monstro.get("id_encontro", id_encontro(andar, 0))),
+		# O id do mob base escolhe a cena animada; os números continuam
+		# vindo dos campos já escalados pelo andar.
+		"mob_id": str(monstro.get("id", "")),
+		"cor": str(monstro.get("cor", "9e3f3f")),
+		"visual": str(monstro.get("visual", "fera")),
 		"nome": str(monstro.get("nome", "Monstro")),
 		"vida": maxi(1, int(monstro.get("vida", 50))),
 		"dano": maxi(1, int(monstro.get("dano", 10))),

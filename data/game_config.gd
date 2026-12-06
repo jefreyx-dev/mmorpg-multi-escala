@@ -63,6 +63,7 @@ const SHADER_AGUA = preload("res://shaders/agua.gdshader")
 
 # Cache por cor: evita criar centenas de materiais iguais (grama, pedra...).
 static var _materiais: Dictionary = {}
+static var _materiais_modelos: Dictionary = {}
 static var _materiais_agua: Dictionary = {}
 static var _materiais_brilhantes: Dictionary = {}
 
@@ -79,6 +80,33 @@ static func criar_material(cor: Color) -> ShaderMaterial:
 	contorno.shader = SHADER_CONTORNO
 	material.next_pass = contorno
 	_materiais[chave] = material
+	return material
+
+
+# Material cel-shading para modelos importados (animais e inimigos).
+# Mantém a textura original quando ela existe e ajusta a largura do
+# contorno para a escala do modelo: o shader de contorno cresce em
+# unidades locais, então dividimos pela escala para o traço ficar
+# constante no mundo.
+static func criar_material_modelo(cor: Color, escala: float,
+		textura: Texture2D = null) -> ShaderMaterial:
+	var caminho_textura := ""
+	if textura != null:
+		caminho_textura = textura.resource_path
+	var chave := "%s|%.4f|%s" % [cor.to_html(), escala, caminho_textura]
+	if _materiais_modelos.has(chave):
+		return _materiais_modelos[chave] as ShaderMaterial
+	var material := ShaderMaterial.new()
+	material.shader = SHADER_CEL
+	material.set_shader_parameter("albedo", cor)
+	material.set_shader_parameter("usar_textura", textura != null)
+	if textura != null:
+		material.set_shader_parameter("textura", textura)
+	var contorno := ShaderMaterial.new()
+	contorno.shader = SHADER_CONTORNO
+	contorno.set_shader_parameter("largura", 0.018 / maxf(0.01, escala))
+	material.next_pass = contorno
+	_materiais_modelos[chave] = material
 	return material
 
 

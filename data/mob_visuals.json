@@ -1,0 +1,161 @@
+{
+  "javali_selvagem": {
+    "scene": "res://scenes/enemies/JavaliSelvagem.tscn",
+    "model": "res://assets/animals/Bull.gltf",
+    "scale": 0.392,
+    "facing_forward": "+Z",
+    "tint": "",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Attack_Headbutt",
+      "hit": "Idle_HitReact1",
+      "defend": "",
+      "death": "Death"
+    }
+  },
+  "lobo_cinzento": {
+    "scene": "res://scenes/enemies/LoboCinzento.tscn",
+    "model": "res://assets/animals/Wolf.gltf",
+    "scale": 0.410,
+    "facing_forward": "+Z",
+    "tint": "",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Attack",
+      "hit": "Idle_HitReact1",
+      "defend": "",
+      "death": "Death"
+    }
+  },
+  "aranha_gigante": {
+    "scene": "res://scenes/enemies/AranhaGigante.tscn",
+    "model": "res://assets/enemies/inimigos pequenos/Spider.fbx",
+    "scale": 18.0,
+    "facing_forward": "+Z",
+    "tint": "4a3a55",
+    "animations": {
+      "idle": "SpiderArmature|Spider_Idle",
+      "attack": "SpiderArmature|Spider_Attack",
+      "hit": "",
+      "defend": "",
+      "death": "SpiderArmature|Spider_Death"
+    }
+  },
+  "escorpiao_areia": {
+    "scene": "res://scenes/enemies/EscorpiaoAreia.tscn",
+    "model": "res://assets/enemies/inimigos pequenos/Spider.fbx",
+    "scale": 16.0,
+    "facing_forward": "+Z",
+    "tint": "c9a24a",
+    "animations": {
+      "idle": "SpiderArmature|Spider_Idle",
+      "attack": "SpiderArmature|Spider_Attack",
+      "hit": "",
+      "defend": "",
+      "death": "SpiderArmature|Spider_Death"
+    }
+  },
+  "mumia_errante": {
+    "scene": "res://scenes/enemies/MumiaErrante.tscn",
+    "model": "res://assets/characters/Superhero_Male_FullBody.gltf",
+    "scale": 1.0,
+    "facing_forward": "-Z",
+    "tint": "d8cba8",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Sword_Attack",
+      "attack_rapido": "Punch_Jab",
+      "hit": "Hit_Chest",
+      "defend": "Spell_Simple_Enter",
+      "death": "Death01"
+    }
+  },
+  "serpente_lodo": {
+    "scene": "res://scenes/enemies/SerpenteLodo.tscn",
+    "model": "res://assets/enemies/inimigos pequenos/Snake.fbx",
+    "scale": 30.0,
+    "facing_forward": "+Z",
+    "tint": "5a7a4a",
+    "animations": {
+      "idle": "SnakeArmature|Snake_Idle",
+      "attack": "SnakeArmature|Snake_Attack",
+      "hit": "",
+      "defend": "",
+      "death": ""
+    }
+  },
+  "sapo_venenoso": {
+    "scene": "res://scenes/enemies/SapoVenenoso.tscn",
+    "model": "res://assets/enemies/inimigos pequenos/Frog.fbx",
+    "scale": 20.0,
+    "facing_forward": "+Z",
+    "tint": "6a9a4a",
+    "animations": {
+      "idle": "FrogArmature|Frog_Idle",
+      "attack": "FrogArmature|Frog_Attack",
+      "hit": "",
+      "defend": "",
+      "death": "FrogArmature|Frog_Death"
+    }
+  },
+  "golem_gelo": {
+    "scene": "res://scenes/enemies/GolemGelo.tscn",
+    "model": "res://assets/characters/Superhero_Male_FullBody.gltf",
+    "scale": 1.0,
+    "facing_forward": "-Z",
+    "tint": "7fb8d8",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Sword_Attack",
+      "attack_rapido": "Punch_Jab",
+      "hit": "Hit_Chest",
+      "defend": "Spell_Simple_Enter",
+      "death": "Death01"
+    }
+  },
+  "yeti": {
+    "scene": "res://scenes/enemies/Yeti.tscn",
+    "model": "res://assets/characters/Superhero_Male_FullBody.gltf",
+    "scale": 1.0,
+    "facing_forward": "-Z",
+    "tint": "e8f0f2",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Sword_Attack",
+      "attack_rapido": "Punch_Jab",
+      "hit": "Hit_Chest",
+      "defend": "Spell_Simple_Enter",
+      "death": "Death01"
+    }
+  },
+  "guardiao_cripta": {
+    "scene": "res://scenes/enemies/GuardiaoCripta.tscn",
+    "model": "res://assets/characters/Superhero_Male_FullBody.gltf",
+    "scale": 1.0,
+    "facing_forward": "-Z",
+    "tint": "654b55",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Sword_Attack",
+      "attack_rapido": "Punch_Jab",
+      "hit": "Hit_Chest",
+      "defend": "Spell_Simple_Enter",
+      "death": "Death01"
+    }
+  },
+  "": {
+    "scene": "res://scenes/enemies/InimigoHumano.tscn",
+    "model": "res://assets/characters/Superhero_Male_FullBody.gltf",
+    "scale": 1.0,
+    "facing_forward": "-Z",
+    "tint": "9e3f3f",
+    "animations": {
+      "idle": "Idle",
+      "attack": "Sword_Attack",
+      "attack_rapido": "Punch_Jab",
+      "hit": "Hit_Chest",
+      "defend": "Spell_Simple_Enter",
+      "death": "Death01"
+    }
+  }
+}

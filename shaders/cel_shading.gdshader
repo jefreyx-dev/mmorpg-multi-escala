@@ -6,6 +6,10 @@ shader_type spatial;
 render_mode diffuse_lambert;
 
 uniform vec4 albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+// Textura opcional para os modelos importados que já vêm com pintura à mão.
+// O albedo continua funcionando como cor de tingimento (branco = original).
+uniform sampler2D textura : source_color, hint_default_white;
+uniform bool usar_textura = false;
 uniform float bandas : hint_range(2.0, 8.0, 1.0) = 4.0;
 uniform float suavidade : hint_range(0.0, 1.0) = 0.15;
 uniform float forca_rim : hint_range(0.0, 1.0) = 0.18;
@@ -14,7 +18,11 @@ uniform vec4 brilho : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float forca_brilho : hint_range(0.0, 8.0) = 0.0;
 
 void fragment() {
-	ALBEDO = albedo.rgb;
+	vec3 cor_base = albedo.rgb;
+	if (usar_textura) {
+		cor_base *= texture(textura, UV).rgb;
+	}
+	ALBEDO = cor_base;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);

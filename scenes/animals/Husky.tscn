@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/animal.gd" id="1_animal"]
+
+[node name="Husky" type="Node3D"]
+script = ExtResource("1_animal")
+caminho_modelo = "res://assets/animals/Husky.gltf"
+altura_alvo = 0.9
+nome_animal = "Husky"
+raio_passeio = 7.0
+velocidade_passeio = 1.2
+texto_prompt = "E — observar o husky (caça em breve)"

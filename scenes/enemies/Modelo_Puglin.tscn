@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/mob_visual.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/enemies/Bestiary - DG monsters/Puglin.glb" id="2_model"]
+
+[node name="ModeloPuglin" type="Node3D"]
+script = ExtResource("1_script")
+facing_forward = Vector3(0, 0, 1)
+visual_scale = 1.0
+
+[node name="Modelo" parent="." instance=ExtResource("2_model")]
